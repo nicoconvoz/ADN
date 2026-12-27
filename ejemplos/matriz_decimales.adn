@@ -1,0 +1,25 @@
+# Matrices de decimales: las cuentas se hacen con enteros por dentro y no se pierde ninguna cifra
+M principal
+# cada fila es un producto y cada columna, un comercio
+FII precio (10.25 9.99) (4.10 4.35) A
+# cada fila es un pedido y cada columna, un producto
+FII pedido (3 1) (2 5) A
+
+V "Lo que sale cada pedido en cada comercio:" A
+Z costo pedido BO precio A
+V costo A
+
+V "Un tercio de cada uno, y tres tercios:" A
+Z tercio costo JO 3 A
+V tercio A
+V tercio BO 3 A
+
+# el total junta por un lado los enteros y por otro las fracciones, y los une al salir del bucle
+Z total 0.0 A
+Z i 1 A
+Z j 1 A
+G i H<= 2, j H<= 2
+    Z total total BJ LF costo (i, j) A
+TAA
+V "Total:", total A
+TGA

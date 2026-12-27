@@ -56,7 +56,7 @@ es `0.3`, y un tercio por 3 es 1. Hay un ejemplo en [decimales.adn](../ejemplos/
   que contener a todas. `1 + 1/2 + … + 1/3000` termina con más de mil cifras, y son todas ciertas.
 - Una raíz casi nunca es una fracción: se guarda sin resolver, como cuenta la parte que sigue. Los logaritmos faltan.
 
-Medido contra las fracciones de Go (`big.Rat`), con el mismo resultado: ADN gasta entre 78 % y 92 % menos cómputo en sumas de
+Medido contra las fracciones de Go (`big.Rat`), con el mismo resultado: ADN gasta entre 78 % y 97 % menos cómputo en sumas de
 décimos, interés compuesto y sumas de inversos. Con fracciones de más de unas 12.000 letras gana Go: ahí conviene trabajar
 desde la raíz. Los números están en la
 [bitácora](bitacora.md). Los decimales del procesador son más rápidos que los dos, pero ahí `0.1 + 0.2` no es `0.3`.
@@ -120,9 +120,9 @@ Salvo el producto de dos matrices, vale para listas y para cualquier cantidad de
 no coinciden, el programa frena y dice la línea. Se mezclan en una sola cuenta: `Z c a BO b BJ a BO 2 A`. Para pasarle el
 resultado a una función, primero se guarda con `Z`.
 
-Todavía no está en la 1.5.0: las cuentas de matrices enteras con `DEC`. Un entero ya es un decimal, también adentro de una
-matriz, así que se mezclan: `INT` con `DEC` da `DEC`. `a JO 2` corta hacia cero si todo es entero, y es exacto si hay un decimal.
-Una matriz de decimales se crea con `FII a (n, n) Z DEC 0 A`. Por dentro, sus lugares guardan numeradores
+Un entero ya es un decimal, también adentro de una matriz, así que se mezclan: `INT` con `DEC` da `DEC`. `a JO 2` corta hacia cero si todo es entero, y es exacto si hay un decimal.
+Una matriz de decimales se crea con `FII a (n, n) Z DEC 0 A`, y hay un ejemplo en
+[matriz_decimales.adn](../ejemplos/matriz_decimales.adn). Por dentro, sus lugares guardan numeradores
 y la matriz entera comparte un solo denominador, así que sus cuentas son las de enteros. Si el denominador común no entra en el
 procesador, o hay raíces, se hace lugar por lugar, con el mismo resultado.
 

@@ -10,10 +10,10 @@
   devolver la suya.
 - En los bucles, los atajos sólo cuentan vueltas de contadores `INT`.
 - La raíz de algo que ya tiene raíces, y leer raíces desde el teclado.
-- Fracciones de más de 12.000 letras, donde Go gana, y sumas de decimales comunes más cerca de las hechas en centavos.
+- Fracciones de más de 12.000 letras, donde Go gana, y sumas de decimales más cerca de las hechas en centavos cuando el total se lee en cada vuelta.
 - `LOGAR`, archivos y el ADN madre.
 
-## Sin publicar: matrices enteras con decimales (2026-12-27)
+## 1.6.0: matrices enteras con decimales (2026-12-27)
 
 - **La idea es de Nicolás:** un valor es una variable doble, con numerador y denominador, y si el denominador es 1 es un entero.
   Las casillas guardan numeradores y la matriz entera se enlaza a un solo denominador (`calibre.inc`). Así sus cuentas son las
