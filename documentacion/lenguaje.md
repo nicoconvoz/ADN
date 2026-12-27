@@ -77,6 +77,39 @@ devuelve la mitad cuando usa un cuarto. Una matriz hecha con tamaño guarda sól
 a guardarse entera cuando su tabla ocuparía lo mismo. Medido: una `FX` de diez mil millones de lugares con un millón
 escritos ocupa 33 MB (51 MB mientras crece); una `FII` llena de 1000 × 1000, 8 MB.
 
+## Objetos y relaciones
+
+Todavía no están en la versión publicada (1.1.0): por ahora hay que construir el compilador.
+
+Un mapa une objetos con relaciones que tienen nombre. Cada relación se escribe una sola vez y se lee de los dos lados. En la
+pregunta, **lo que se deja afuera es la respuesta**. Hay un ejemplo en [mapa.adn](../ejemplos/mapa.adn).
+
+| Se escribe | Qué hace |
+|---|---|
+| `FW casa A` | un mapa vacío |
+| `FB casa (ana madre luis) A` | ana es madre de luis; escribirlo dos veces es lo mismo que una |
+| `LF casa (ana madre)` | de quién es madre |
+| `LF casa (madre luis)` | quién es la madre |
+| `LF casa (ana luis)` | qué los une, sin importar el orden |
+| `LF casa (ana madre vive)` | encadena: dónde viven sus hijos. También al revés: `(madre vive mendoza)` |
+| `LF casa (ana madre luis)` | `luis` si se llega a él, y si no, nada |
+| `FJ casa (ana madre luis) A` | corta esa relación |
+| `FJ casa (ana madre) A` | corta todas las que contestarían esa pregunta |
+| `FJ casa (ana) A` | saca a ana con todas sus relaciones |
+| `FH casa` / `V casa A` | cuántas relaciones hay; las muestra, una por renglón |
+
+- La respuesta es una lista de `TX`, sin repetidos y en el orden en que se escribió. Si no hay ninguna, viene vacía.
+- Adentro del paréntesis, una palabra es ella misma. Una de varias palabras va entre comillas: `"Buenos Aires"`. El valor de una
+  variable va entre paréntesis: `LF casa ((quien) madre)`. Si una palabra suelta también es una variable, no compila y lo avisa.
+- **Las banderas** (Nicolás): cada palabra lleva marcado si es objeto, relación o ambas cosas. Se prenden al usarla y se apagan
+  solas cuando se corta la última relación que la usaba así. Con eso se sabe cómo leer cada pregunta.
+- Si una palabra es ambas cosas, primero se la lee como relación. Con una coma, `(ana, madre)`, son dos objetos y se pregunta
+  qué los une.
+- Un mapa se copia con `Z`, entra en una función con `L casa FW` y se devuelve con `TAG`.
+
+Medido: una pregunta tarda unos 0,4 millonésimos de segundo, igual con 2.500 relaciones que con 20.000. Cada relación ocupa unos
+660 bytes, porque queda enganchada de todas las formas en que se la puede buscar.
+
 ## Bucles en una línea
 
 ```
@@ -124,7 +157,7 @@ ella. Mientras los lugares se pueden contar en el procesador, la posición es un
 
 El compilador reconoce estas palabras y avisa que faltan.
 
-- Fichas: `FW` define el molde.
+- Datos sueltos en los objetos de un mapa, como la edad de ana.
 - `DEC`, decimal exacto en base diez, y `LOGAR`, el logaritmo.
 - Unir textos, archivos y el ADN madre, la semilla que hace crecer el programa.
 

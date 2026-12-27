@@ -2,11 +2,20 @@
 
 ## Pendiente
 
-- **Objetos en un mapa conceptual** (Nicolás, 2026-12-27), en lugar de las fichas planas. Los objetos se unen con relaciones que
-  tienen nombre, y cada tipo de relación es una dimensión. Decidido: **toda relación se lee de los dos lados**. Se apoya en las
-  matrices sin tope, y encadenar relaciones es multiplicarlas. Cuidar: marcar por dónde ya se pasó al recorrer, soltar las
-  relaciones de un objeto que se borra, y que convivan con datos sueltos. Falta decidir cómo se escribe.
+- Publicar la versión con el mapa, y entonces poner la página al día.
+- Datos sueltos en los objetos (la edad de ana), y recorrer un mapa sin saber de antes cuántos pasos hay.
+- Una relación ocupa unos 660 bytes: ver si se puede achicar sin perder velocidad.
 - `DEC`, `LOGAR`, unir textos, archivos y el ADN madre.
+
+## Objetos en un mapa conceptual (2026-12-27)
+
+- **La idea es de Nicolás:** nada de fichas planas; objetos unidos por relaciones, y cada tipo de relación es una dimensión.
+  Toda relación se lee de los dos lados.
+- **Las banderas son suyas.** La primera propuesta obligaba a cada palabra a ser objeto o relación para siempre. Con una bandera
+  para cada cosa puede ser ambas. Se guardan como cuentas, así se apagan solas.
+- Cada relación cuelga de ocho cadenas, una por cada forma de dejar palabras afuera. Es una sola regla para preguntar y cortar.
+- `azar_mapa.js` compara contra un modelo aparte. De 15 roturas a propósito, las pruebas notan 13; las otras dos no
+  cambian ningún resultado.
 
 ## 1.1.0: cuentas de matrices, y formas sin tope (2026-12-27)
 

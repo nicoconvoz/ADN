@@ -56,6 +56,7 @@ table:
         dd rt_free, rt_keep, rt_list, rt_append, rt_drop, rt_shape, rt_grid
         dd rt_key, rt_key1, rt_get, rt_get1, rt_set, rt_copy, rt_size, rt_dim, rt_show
         dd rt_hold, rt_lower, rt_big_add, rt_big_sub, rt_big_mul, rt_append_int, rt_set_int, rt_grid_int, rt_math
+        dd rt_map, rt_map_add, rt_map_drop, rt_map_ask
 
 align 8
 imports:
@@ -511,6 +512,7 @@ rt_read_log:
 include 'estructuras.inc'
 include 'grandes.inc'
 include 'matrices.inc'
+include 'mapa.inc'
 
 align 16
 image_end:

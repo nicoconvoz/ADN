@@ -44,6 +44,7 @@ node pruebas/azar_listas.js   # listas y matrices al azar
 node pruebas/azar_matrices.js # cuentas con matrices enteras
 node pruebas/azar_inmensas.js # matrices con más lugares de los que cuenta el procesador
 powershell -ExecutionPolicy Bypass -File pruebas/memoria.ps1 # la memoria no crece con las vueltas
+node pruebas/azar_mapa.js     # objetos y relaciones
 node pruebas/azar_programas.js # programas enteros al azar
 node pruebas/azar_grandes.js  # números de cientos de cifras
 node pruebas/azar_puerta.js   # bucles al borde de los números chicos

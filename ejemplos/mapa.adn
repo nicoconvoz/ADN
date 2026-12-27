@@ -1,0 +1,13 @@
+# Objetos unidos por relaciones. Cada una se escribe una vez y se lee de los dos lados
+M principal
+FW casa A
+FB casa (ana madre luis) A
+FB casa (ana madre eva) A
+FB casa (luis vive mendoza) A
+FB casa (eva vive "Buenos Aires") A
+V "De quién es madre ana:", LF casa (ana madre) A
+V "Quién es la madre de luis:", LF casa (madre luis) A
+V "Qué une a ana con luis:", LF casa (ana luis) A
+V "Dónde viven sus hijos:", LF casa (ana madre vive) A
+V "Quién tiene un hijo en mendoza:", LF casa (madre vive mendoza) A
+TGA

@@ -2,7 +2,7 @@
 #   powershell -File pruebas/memoria.ps1 [compilador]
 $adn = if ($args[0]) { $args[0] } else { Join-Path $PSScriptRoot '..\compilador\adn.exe' }
 $dir = Join-Path ([IO.Path]::GetTempPath()) ([IO.Path]::GetRandomFileName()); [void](mkdir $dir)
-$start = "M doble`nL m FII INT A`nTAG m BJ m A`nM principal`nFII a (1 2) (3 4) A`nFII b (5 6) (7 8) A`nFII g (4611686018427387904000 1) (0 1) A`nFII z (1000000000000000000000000000000, 1000000000000000000000000000000) Z 0 A`nFZ z (999999999999999999999999999999, 777777777777777777777777777777) 9 A`nZ y z A`nZ c a A`nZ n 0 A`nG n H< VUELTAS`n"
+$start = "M doble`nL m FII INT A`nTAG m BJ m A`nM principal`nFII a (1 2) (3 4) A`nFII b (5 6) (7 8) A`nFII g (4611686018427387904000 1) (0 1) A`nFII z (1000000000000000000000000000000, 1000000000000000000000000000000) Z 0 A`nFZ z (999999999999999999999999999999, 777777777777777777777777777777) 9 A`nZ y z A`nZ c a A`nFW m A`nFB m (ana madre luis) A`nFB m (luis vive mendoza) A`nZ w m A`nZ n 0 A`nG n H< VUELTAS`n"
 $cases = [ordered]@{
   cuentas  = 'Z c a BJ b BO a JB (a BO 3) BJ MI doble (b) A'
   negada   = 'Z c (JB c) BJ (g JB g) A'
@@ -11,6 +11,9 @@ $cases = [ordered]@{
   muestra  = 'V a BJ g, MI doble (g) BO b A'
   copia    = "Z y z A`nFZ y (999999999999999999999999999999 JB n, 777777777777777777777777777777) n BJ 1 A"
   inmensa  = 'Z y z BO z BJ z JB z BO 2 A'
+  mapa     = 'V LF m (ana madre vive), LF m (vive mendoza), LF m (ana luis), LF m (ana madre luis) A'
+  corte    = "FB m (ana conoce eva) A`nFB m (eva conoce ana) A`nFJ m (eva) A"
+  copias   = "Z w m A`nFB w (uno une dos) A`nFJ w (ana) A`nFW q A`nFB q (uno dos tres) A"
   enlazada = 'Z y z BO y A'
 }
 $bad = 0

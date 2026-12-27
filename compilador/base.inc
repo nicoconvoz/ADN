@@ -43,5 +43,9 @@ B_APPEND_INT = 168
 B_SET_INT    = 172
 B_GRID_INT   = 176
 B_MATH       = 180
+B_MAP        = 184
+B_MAP_ADD    = 188
+B_MAP_DROP   = 192
+B_MAP_ASK    = 196
 
 ATOP = 96                       ; first free byte of the arena of big numbers, from rbx

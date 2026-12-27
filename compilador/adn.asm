@@ -638,6 +638,10 @@ next_token:
         lea rdx, [t_fin]
         cmp eax, K_FIN
         je .word_error
+        cmp eax, K_FW
+        jne .measure
+        mov [tok], K_F
+        mov [tok_val], MAP_DIMS
         jmp .measure
 .unknown:
         lea rdx, [t_unknown]
@@ -1637,9 +1641,13 @@ function_pass:
         push rcx
         call next_token
         pop rcx
+        xor eax, eax
+        cmp ecx, T_MAP
+        je .typed
 .plain: push rcx
         call type_name
         pop rcx
+.typed:
         or eax, ecx
         pop rdx
         mov [rdx+V_TYPE], eax
@@ -2517,6 +2525,9 @@ K_LF = K_WORD+34
 K_FH = K_WORD+35
 K_PENDING = K_WORD+36
 K_FIN = K_WORD+37
+K_FW = K_WORD+39                 ; a K_F with MAP_DIMS
+MAP_DIMS = 800000h
+T_MAP = MAP_DIMS shl 8          ; type of a map
 K_NOUGHT = K_WORD+38            ; only written by atajos.inc
 
 align 8
@@ -2525,7 +2536,7 @@ words:
         word_list 'TAG',K_TAG, 'TGA',K_TGA, 'M',K_M, 'L',K_L, 'T',K_T, 'Y',K_Y, 'X',K_X, 'A',K_A
         word_list 'C',K_C, 'P',K_P, 'KR',K_KR, 'DE',K_DE, 'NQ',K_NQ, 'BJ',K_BJ, 'JB',K_JB
         word_list 'BO',K_BO, 'JO',K_JO, 'OJ',K_OJ, 'TAA',K_TAA, 'INT',K_INT, 'TX',K_TX, 'LOG',K_LOG
-        word_list 'DEC',K_PENDING, 'FW',K_PENDING, 'FZ',K_FZ, 'FB',K_FB, 'FJ',K_FJ, 'FH',K_FH, 'LF',K_LF, 'LOGAR',K_PENDING, 'FIN',K_FIN
+        word_list 'DEC',K_PENDING, 'FW',K_FW, 'FZ',K_FZ, 'FB',K_FB, 'FJ',K_FJ, 'FH',K_FH, 'LF',K_LF, 'LOGAR',K_PENDING, 'FIN',K_FIN
         dq 0
 handlers:
         dd s_let - handlers, s_const - handlers, s_inner - handlers, s_show - handlers
@@ -2609,6 +2620,12 @@ t_need_comma    db 'falta una coma', 0
 t_few_args      db 'falta un argumento', 0
 t_many_args     db 'sobra un argumento', 0
 t_need_int      db 'se esperaba un número', 0
+t_map_word      db 'ahí va una palabra, un texto o un valor TX entre paréntesis', 0
+t_map_var       db 'esa palabra es una variable: para usar su valor va entre paréntesis', 0
+t_map_three     db 'una relación lleva tres palabras: objeto, relación y objeto', 0
+t_map_ask       db 'la pregunta lleva por lo menos dos palabras', 0
+t_map_cut       db 'para cortar van de una a tres palabras', 0
+t_map_comma     db 'la coma va sola entre dos objetos', 0
 t_dims          db 'tienen que tener las mismas dimensiones', 0
 t_two_dims      db 'el producto es entre matrices de dos dimensiones, o por un número', 0
 t_need_log      db 'se esperaba si o no', 0
@@ -2814,6 +2831,8 @@ skipped_len dd ?
 nest_digits rb 16
 nest_name   rb 2
 shown_rows  dd ?
+map_words   dd ?
+map_comma   dd ?
 any_structs dd ?                ; 1 = there are lists or matrices in the source
 name_count  dd ?                ; see atajos.inc
 names_done  dd ?

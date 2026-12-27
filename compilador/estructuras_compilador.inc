@@ -125,6 +125,8 @@ read_place:                             ; LF name coordinates
         call structure
         call note_read
         mov rbx, rax
+        cmp dword [rbx+V_TYPE], T_MAP
+        je ask_map
         call coordinates
         mov ecx, [rbx+V_SLOT]
         call emit_structure
@@ -210,8 +212,10 @@ s_append:                               ; FB name value A
         push r13
         mov r13d, [tok_line]
         call changed_structure
-        call one_dimension
         mov rbx, rax
+        cmp dword [rax+V_TYPE], T_MAP
+        je join_map
+        call one_dimension
         call expression
         movzx ecx, byte [rbx+V_TYPE]
         cmp eax, ecx
@@ -230,9 +234,13 @@ s_append:                               ; FB name value A
         jmp sentence_end
 
 s_drop:                                 ; FJ name A
+        push rbx
         push r13
         mov r13d, [tok_line]
         call changed_structure
+        mov rbx, rax
+        cmp dword [rax+V_TYPE], T_MAP
+        je cut_map
         call one_dimension
         mov ecx, [rax+V_SLOT]
         call emit_list
@@ -240,6 +248,7 @@ s_drop:                                 ; FJ name A
         call emit_line
         runtime B_DROP
         pop r13
+        pop rbx
         jmp sentence_end
 
 emit_variable_address:                  ; lea rdx,[rbx+slot of the structure being declared], and the line r15d
@@ -249,6 +258,7 @@ emit_variable_address:                  ; lea rdx,[rbx+slot of the structure bei
         mov ecx, r15d
         jmp emit_line
 
+; FW name A                        an empty map (mapa.inc)
 ; F name TYPE A                    an empty list
 ; F name value value... A          a list; with more dimensions, rows between parentheses
 ; F name (size, size...) Z value A a grid where every place starts with that value
@@ -273,6 +283,12 @@ s_struct:
         mov [s_slot], eax
         mov [s_type], 0
         call next_token
+        cmp [s_dims], MAP_DIMS
+        jne .shaped
+        call emit_variable_address
+        runtime B_MAP
+        jmp .named
+.shaped:
         mov eax, [tok]
         cmp eax, K_INT
         jb .values
@@ -546,4 +562,119 @@ whole_operation:
         mov [load_end], 0
         mov [cmp_end], 0
         pop rax
+        ret
+
+; ---------------------------------------------------------------- maps (mapa.inc)
+
+; (word word...) of the map in rbx: each one pushed. A name is itself, and so is a text; the value of a variable or of
+; any other TX goes between parentheses. -> [map_words] = how many, [map_comma] = 1 if two were separated by a comma
+words_of_map:
+        push r14
+        push r15
+        xor r14d, r14d
+        xor r15d, r15d
+        cmp [tok], K_OPEN
+        require e, t_need_open
+        call next_token
+.next:  mov eax, [tok]
+        cmp eax, K_CLOSE
+        je .end
+        cmp eax, K_COMMA
+        je .comma
+        cmp eax, K_NAME
+        je .name
+        cmp eax, K_YESNO
+        je .itself
+        cmp eax, K_STR
+        je .text
+        cmp eax, K_OPEN
+        require e, t_map_word
+        call next_token
+        call expression
+        cmp eax, T_TX
+        require e, t_map_word
+        cmp [tok], K_CLOSE
+        require e, t_need_close
+        call next_token
+        jmp .push
+.text:  call value
+        jmp .push
+.name:  call find_var
+        test rax, rax
+        require z, t_map_var
+.itself:
+        mov rdx, [tok_ptr]
+        mov r8d, [tok_len]
+        call add_text
+        mov ecx, 2
+        call emit_load
+        call next_token
+.push:  call emit_push
+        inc r14d
+        jmp .next
+.comma: cmp r14d, 1
+        require e, t_map_comma
+        test r15d, r15d
+        require z, t_map_comma
+        inc r15d
+        call next_token
+        jmp .next
+.end:   test r15d, r15d
+        jz .counted
+        cmp r14d, 2
+        require e, t_map_comma
+.counted:
+        mov [map_words], r14d
+        mov [map_comma], r15d
+        pop r15
+        pop r14
+        jmp next_token
+
+map_call:                               ; ecx = routine: with the words pushed, the map in rbx and the line r13d
+        push rcx
+        mov ecx, [rbx+V_SLOT]
+        call emit_structure
+        emit 0B9h                       ; mov ecx, how many
+        mov eax, [map_words]
+        emit_d eax
+        emit 41h, 0B9h                  ; mov r9d, comma
+        mov eax, [map_comma]
+        emit_d eax
+        mov ecx, r13d
+        call emit_line
+        pop rcx
+        call emit_runtime
+        mov eax, [map_words]
+        jmp emit_unpush
+
+join_map:                               ; FB name (object relation object) A
+        call words_of_map
+        cmp [map_words], 3
+        require e, t_map_three
+        mov ecx, B_MAP_ADD
+        jmp change_map
+cut_map:                                ; FJ name (words) A
+        call words_of_map
+        mov eax, [map_words]
+        dec eax
+        cmp eax, 3
+        require b, t_map_cut
+        mov ecx, B_MAP_DROP
+change_map:
+        call map_call
+        pop r13
+        pop rbx
+        jmp sentence_end
+
+ask_map:                                ; LF name (words): a new list of texts
+        call words_of_map
+        cmp [map_words], 2
+        require ae, t_map_ask
+        mov ecx, B_MAP_ASK
+        call map_call
+        mov [value_now], 0
+        mov [owned], 1
+        mov eax, 100h + T_TX
+        pop r13
+        pop rbx
         ret

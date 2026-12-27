@@ -1,0 +1,85 @@
+# espera: luis eva
+# espera: ana
+# espera: madre
+# espera: mendoza Buenos Aires
+# espera: ana
+# espera: argentina
+# espera: 
+# espera: 6
+# espera: luis
+# espera: 
+# espera: ana madre luis
+# espera: ana madre eva
+# espera: luis vive mendoza
+# espera: eva vive Buenos Aires
+# espera: mendoza queda argentina
+# espera: Buenos Aires queda argentina
+# espera: eva
+# espera: 5 6
+# espera: eva
+# espera: 4
+# espera: beto carla
+# espera: conoce madre
+# espera: beto
+# espera: ana
+# espera: 0
+# espera: beto
+# espera: 2 dos
+# Objetos unidos por relaciones que se leen de los dos lados. Lo que falta es la pregunta
+M hijos
+L m FW, quien TX A
+TAG LF m ((quien) madre) A
+
+M arma
+FW n A
+FB n (ana madre beto) A
+FB n (ana madre carla) A
+TAG n A
+
+M principal
+FW casa A
+FB casa (ana madre luis) A
+FB casa (ana madre eva) A
+FB casa (luis vive mendoza) A
+FB casa (eva vive "Buenos Aires") A
+FB casa (mendoza queda argentina) A
+FB casa ("Buenos Aires" queda argentina) A
+FB casa (ana madre luis) A
+V LF casa (ana madre) A
+V LF casa (madre luis) A
+V LF casa (ana luis) A
+V LF casa (ana madre vive) A
+V LF casa (madre vive mendoza) A
+V LF casa (ana madre vive queda) A
+V LF casa (nadie madre) A
+V FH casa A
+V LF casa (ana madre luis) A
+V LF casa (ana vive luis) A
+V casa A
+Z otra casa A
+FJ otra (ana madre luis) A
+V LF otra (ana madre) A
+V FH otra, FH casa A
+Z quien "ana" A
+FJ casa (luis) A
+V MI hijos (casa, quien) A
+V FH casa A
+Z casa MI arma () A
+V LF casa (ana madre) A
+# madre pasa a ser relación y también objeto
+FB casa (ana conoce madre) A
+FB casa (ana madre madre) A
+V LF casa (ana, madre) A
+FJ casa (ana madre madre) A
+FJ casa (ana madre carla) A
+V LF casa (ana madre) A
+V LF casa (conoce madre) A
+FJ casa (ana) A
+V FH casa A
+FB casa (ana madre beto) A
+Z x LF casa (ana madre) A
+Z i 1 A
+V LF x i A
+FB casa (uno sigue dos) A
+V FH casa, LF casa (uno sigue) A
+TGA

@@ -69,6 +69,10 @@ rt_free:
         jne .narrow
         call free_shape
 .narrow:
+        cmp qword [rax+D_MODE], MAP
+        jne .counted
+        call map_clear
+.counted:
         push rax
         mov rax, [rax+D_PTR]
         test rax, rax
@@ -733,6 +737,8 @@ make_dense:
 
 ; rax = structure -> rax = another one, equal and independent
 rt_copy:
+        cmp qword [rax+D_MODE], MAP
+        je map_copy
         push rsi
         push rdi
         push r13
@@ -847,8 +853,8 @@ own_long:                               ; rsi = where the integer is
 ; rdx = structure -> rax = its length (first dimension), an integer of the language
 rt_size:
         mov rax, [rdx+D_USED]
-        cmp qword [rdx+D_MODE], LIST
-        je rt_dim.plain
+        cmp qword [rdx+D_MODE], LIST    ; a map measures its relations
+        jae rt_dim.plain
         xor eax, eax
 ; rdx = structure, rax = which dimension (from 0) -> rax = its size, an integer of the language
 size_of:
@@ -873,6 +879,8 @@ rt_dim:
 ; rax = structure, ecx = type of its values: shows them separated by a space, each row in its line and an empty line
 ; between matrices
 rt_show:
+        cmp qword [rax+D_MODE], MAP
+        je map_show
         push rsi
         push rdi
         push r13
