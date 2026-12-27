@@ -1,0 +1,10 @@
+M principal
+Z k 3 A
+Z t 0 A
+Z i 1 A
+G i H<= 100000000
+    Z t t BJ k BO i A
+    Z i i BJ 1 A
+TAA
+V t A
+TGA

@@ -142,20 +142,29 @@ Medianas de siete corridas en un Pentium G5420, contra la primera versión del c
 | Bucle doble, 81 millones de vueltas | 881 ms | 162 ms |
 | Cuentas repetidas y dadas vuelta, 30 millones de vueltas | 1309 ms | 396 ms |
 
-Los mismos programas en ADN y en Go, con el mismo resultado (medianas de 9 corridas; 25 en los tres primeros):
+### ADN y Go
 
-| Programa | ADN | Go |
-|---|---|---|
-| Sumar de 1 a 300 millones | **88 ms** | 91 ms |
-| Lo mismo bajando, con `G i` | **88 ms** | 91 ms |
-| Sumar `k BO i`, 100 millones de vueltas | **32 ms** | 36 ms |
-| Lo mismo con un `k` de 39 cifras, 3 millones de vueltas | **5 ms** | 97 ms |
-| Factorial de 5000 y 300.000 vueltas con números grandes | **59 ms** | 125 ms |
-| Bucle doble en una línea, `G i, j H<= n`, sumando `i BO j`, 400 millones de vueltas | **116 ms** | 173 ms |
-| Bucle doble con resto y condición, 81 millones de vueltas | 162 ms | **119 ms** |
-| Cuatro productos con el mismo factor y un resto, 50 millones de vueltas | 146 ms | **69 ms** |
+Los programas están en [carrera](../carrera), escritos igual en los dos lenguajes. `correr.js` compara primero los resultados:
+si no son iguales, no hay tiempos. Medianas de 15 corridas, con Go 1.27.4, contando el arranque del programa.
+
+ADN junta solo los productos que comparten un factor y Go no. Por eso hay una tercera columna: Go con ese truco escrito a
+mano, para que los dos hagan la misma cantidad de productos.
+
+| Programa | Resultado | ADN | Go | Go a mano |
+|---|---|---|---|---|
+| Sumar de 1 a 300 millones | 45000000150000000 | **88 ms** | 92 ms | |
+| Lo mismo bajando, con `G i` | 45000000150000000 | **88 ms** | 91 ms | |
+| Sumar `3 BO i`, 100 millones de vueltas | 15000000150000000 | **32 ms** | 36 ms | 35 ms |
+| Lo mismo con un factor de 39 cifras, 3 millones de vueltas | 51 cifras | **5 ms** | 97 ms | 8 ms |
+| Bucle doble sumando `i BO j`, 400 millones de vueltas | 40004000100000000 | **116 ms** | 173 ms | 232 ms |
+| Factorial de 5000 y 300.000 vueltas con números grandes | 16.365 letras | **58 ms** | 124 ms | |
+| Bucle doble con resto y condición, 81 millones de vueltas | 234373526043429 | 159 ms | **119 ms** | |
+| Cuatro productos y un resto, 50 millones de vueltas | 998221 | 145 ms | **70 ms** | 67 ms |
+
+En el factor de 39 cifras, casi toda la ventaja es la relación: hecha a mano en Go, la diferencia es de 3 ms, y los dos
+tiempos son tan cortos que pesa el arranque. No averiguamos por qué el bucle doble a mano le sale más lento a Go.
 
 Una llave cuesta: en el bucle doble con resto, de 158 a 311 ms.
 
-En los números chicos, Go no avisa cuando una cuenta se pasa de 64 bits. En los grandes, Go usa `math/big` y hace todos
-los productos que ADN junta con la relación.
+Con `int64`, Go no avisa cuando una cuenta se pasa de 64 bits. En estos programas ninguna se pasa; los de números grandes
+usan `math/big`.

@@ -1,0 +1,10 @@
+M principal
+Z n 9000 A
+Z i 1 A
+Z j 1 A
+Z t 0 A
+G i H<= n, j H<= n
+    S (i BJ j) OJ 7 H== 0 T Z t t BJ i BO j A TAA
+TAA
+V t A
+TGA

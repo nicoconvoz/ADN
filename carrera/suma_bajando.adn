@@ -1,0 +1,9 @@
+M principal
+Z i 300000000 A
+Z t 0 A
+G i
+    Z t t BJ i A
+    Z i i JB 1 A
+TAA
+V t A
+TGA

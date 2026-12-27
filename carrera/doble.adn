@@ -1,0 +1,9 @@
+M principal
+Z i 20000 A
+Z j 1 A
+Z t 0 A
+G i, j H<= 20000
+    Z t t BJ i BO j A
+TAA
+V t A
+TGA

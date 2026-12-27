@@ -43,6 +43,7 @@ node pruebas/azar_programas.js # programas enteros al azar
 node pruebas/azar_grandes.js  # números de cientos de cifras
 node pruebas/azar_puerta.js   # bucles al borde de los números chicos
 node pruebas/azar_nidos.js    # bucles en una línea, con llaves
+node carrera/correr.js        # los mismos programas en ADN y en Go (necesita Go)
 ```
 
 La referencia del lenguaje, con lo que ya funciona y lo que falta, está en

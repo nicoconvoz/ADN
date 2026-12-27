@@ -1,0 +1,15 @@
+M principal
+Z f 1 A
+Z i 1 A
+G i H<= 5000
+    Z f f BO i A
+    Z i i BJ 1 A
+TAA
+Z c f OJ 1000000007 A
+Z i 1 A
+G i H<= 300000
+    Z c (c BO c BJ i) OJ 170141183460469231731687303715884105727 A
+    Z i i BJ 1 A
+TAA
+V c, f A
+TGA
