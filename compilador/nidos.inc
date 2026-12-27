@@ -24,6 +24,7 @@ N_KEY   = 40                    ; 0 if it has none
 N_KLEN  = 48
 N_KLINE = 52
 N_FIXED = 56                    ; 1 = the end is an operation, kept in a hidden variable; 2 = it is a variable
+N_HALF  = 60                    ; 1 = the half of the table was written before (atajos.inc)
 N_SIZE  = 64
 
 expand_loops:
@@ -127,6 +128,15 @@ nest_pass:                              ; -> rdi = size. rbx = first byte not co
 .plain: mov rdx, rsp
         call load_place
         add rsp, 64
+        call last_turn                  ; only the last turn may count
+        jc .block
+        inc [nests]
+        mov rcx, r14
+        call .copy
+        mov rbx, r14
+        mov eax, r15d
+        call put_line
+        call put_last_turn
         jmp .block
 
 .nest:  mov rdx, rsp
@@ -156,6 +166,7 @@ nest_pass:                              ; -> rdi = size. rbx = first byte not co
         mov dword [rsp+N_WAY], 0Fh
         mov qword [rsp+N_BOUND], 0
         mov dword [rsp+N_FIXED], 0
+        mov dword [rsp+N_HALF], 0
         mov qword [rsp+N_KEY], 0
         call next_token
         cmp [tok], K_CMP
@@ -231,6 +242,16 @@ nest_pass:                              ; -> rdi = size. rbx = first byte not co
 
         mov rcx, r14
         call .copy
+        cmp r13d, 2
+        jne .no_half
+        mov r10, rsp
+        lea r11, [rsp+N_SIZE]
+        call half_table
+        jc .no_half
+        mov dword [rsp+N_SIZE+N_HALF], 1
+        mov eax, r15d
+        call put_half
+.no_half:
         mov eax, r13d                   ; r12 = the entry of each one, from the outer one
         dec eax
         shl eax, 6                      ; N_SIZE
@@ -357,6 +378,7 @@ nest_pass:                              ; -> rdi = size. rbx = first byte not co
 .turned:
         put 'TAA '
         mov eax, [rsp+N_KIND]
+        mov ecx, [rsp+N_HALF]
         add rsp, N_SIZE
         cmp eax, 1
         je .closed
@@ -375,6 +397,10 @@ nest_pass:                              ; -> rdi = size. rbx = first byte not co
 .free:  call put_step
         jmp .shut
 .closed:
+        test ecx, ecx
+        jz .no_other
+        put 'TAA '
+.no_other:
         mov rbx, rsi                    ; past the TAA
         jmp .next
 

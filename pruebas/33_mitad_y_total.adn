@@ -1,0 +1,56 @@
+# espera: 101 101 25502500
+# espera: 0 101 3644529
+# espera: -505000 166650
+# espera: 600018 50001
+# espera: 98 0
+# espera: 6 3
+# Una tabla espejada suma lo mismo por la mitad; si no es espejo, va entera. Si sólo vale la última vuelta, va directo
+M principal
+Z t 0 A
+Z i 1 A
+Z j 1 A
+G i H<= 100, j H< 101
+    Z t t BJ i BO j A
+TAA
+V i, j, t A
+Z t 0 A
+Z i 100 A
+Z j 1 A
+G i, j H<= 100
+    S (j BJ i) OJ 7 H== 0 T Z t t BJ j BO i A TAA
+TAA
+V i, j, t A
+Z t 0 A
+Z u 0 A
+Z i 1 A
+Z j 1 A
+G i H<= 100, j H<= 100
+    Z t t BJ i JB 2 BO j A
+    S i H< j T Z u u BJ i A TAA
+TAA
+V t, u A
+Z k 3 A
+Z i 1 A
+G i H<= 50000
+    Z t (k BO i BJ k BO (i BJ 1) BJ k BO (i BJ 2) BJ k BO (i BJ 3)) OJ 1000003 A
+    Z i i BJ 1 A
+TAA
+V t, i A
+Z i 7 A
+G i
+    Z i i JB 1 A
+    Z t i BJ 98 A
+TAA
+V t, i A
+Z a 1 A
+Z b 2 A
+Z i 1 A
+G i H< 3
+    Z a b BO 3 A
+    Z b a A
+    Z a 6 A
+    Z b 3 A
+    Z i i BJ 1 A
+TAA
+V a, b A
+TGA

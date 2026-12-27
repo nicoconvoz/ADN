@@ -25,6 +25,7 @@ W_PLACE = 48                    ; to read x again
 W_BARE  = 104                   ; 1 = the loop is G i, which ends at 0
 W_AFTER = 108                   ; 1 = it is used after the counter moves, so it goes one step past the end
 W_SIZE  = 128
+WALK_PLACES = 6                 ; as many as registers
 
 ; ---------------------------------------------------------------- first pass
 
@@ -320,6 +321,7 @@ walks_born:
         push rbx
         push r13
         mov [walk_counter], 0
+        mov [walk_nth], 0
         xor r13d, r13d
 .next:  call next_walk
         jc .end
@@ -347,7 +349,28 @@ walks_born:
         xor r9d, r9d
         call add_named_var
         mov dword [rax+V_TYPE], T_INT
-        sub rax, [vars]
+        mov ecx, [walk_nth]             ; two of these loops never run at the same time, so they share the places
+        inc [walk_nth]
+        cmp ecx, WALK_PLACES
+        jae .own
+        lea r8, [walk_places+rcx*8]
+        cmp ecx, [walk_known]
+        jb .shared
+        inc [walk_known]
+        mov edx, [rax+V_ORDER]
+        mov [r8], edx
+        mov edx, [rax+V_SLOT]
+        mov [r8+4], edx
+        jmp .own
+.shared:
+        mov edx, [r8+4]
+        mov [rax+V_SLOT], edx
+        mov ecx, [r8]
+        mov [rax+V_ORDER], ecx
+        mov r8, [regs]
+        movzx ecx, byte [r8+rcx*2]
+        mov [rax+V_REG], ecx
+.own:   sub rax, [vars]
         pop rcx
         mov [rbx+rcx], eax
         ret

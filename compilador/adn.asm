@@ -977,6 +977,7 @@ include 'enteros.inc'
 include 'relacion.inc'
 include 'puerta.inc'
 include 'nidos.inc'
+include 'atajos.inc'
 include 'restos.inc'
 
 ; ---------------------------------------------------------------- expressions
@@ -1508,6 +1509,7 @@ function_pass:
         push rbx
         push r13
         mov [nborn], 0
+        mov [walk_known], 0
         mov [nentries], 0
         mov [njournal], 0
         mov [nsites], 0
@@ -2701,6 +2703,9 @@ walk_setup  dd ?
 rest_prev   dd ?
 rest_prev2  dd ?
 rest_after  dd ?
+walk_nth    dd ?
+walk_known  dd ?
+walk_places rq WALK_PLACES
 flags_of    dd ?
 alu_op      dd ?
 alu_kind    dd ?
@@ -2721,6 +2726,22 @@ in_struct   dd ?
 skipped_len dd ?
 nest_digits rb 16
 nest_name   rb 2
+name_count  dd ?                ; see atajos.inc
+names_done  dd ?
+turn_way    dd ?
+turn_len    dd ?
+turn_blen   dd ?
+turn_slen   dd ?
+half_line   dd ?
+half_blen   dd ?
+sym_bad     dd ?
+turn_name   dq ?
+turn_bound  dq ?
+turn_step   dq ?
+half_inner  dq ?
+half_outer  dq ?
+half_body   dq ?
+name_list   rb 16*MAX_NAMES
 out_handle  dq ?
 in_name     dq ?
 out_name    dq ?

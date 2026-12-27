@@ -26,7 +26,7 @@ for (let p = 0; p < N; p++) {
   const set = (v, x) => { src.push(`Z ${v} ${x} A`); e[v] = BigInt(x); };
   for (let b = 0; b < 14; b++) {
     if (rnd(5) < 3) { // a table
-      const lo = rnd(7) - 2, hi = lo + rnd(pick([3, 12, 45])), ways = [], first = {};
+      const lo = rnd(7) - 2, hi = lo + rnd(pick([4, 40, 70, 70])), ways = [], first = {};
       const item = (v, l, h) => { const w = rnd(5); set('n', w < 2 ? h : l); // n is only used by one of them
         const num = rnd(3); first[v] = 0;
         if (w === 0) { set(v, l); ways.push([v, `H<= ${h}`, x => x <= BigInt(h), 1n]); }
