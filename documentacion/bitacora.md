@@ -12,6 +12,33 @@
 - La raíz de una suma de raíces, y leer raíces desde el teclado.
 - Fracciones de más de 12.000 letras, donde Go gana, y sumas de decimales más cerca de las hechas en centavos cuando el total se lee en cada vuelta.
 - `LOGAR`, archivos y el ADN madre.
+- En la ventana: letras, botones, y que no aparezca la consola al lado.
+
+## Sin publicar: la ventana
+
+- **Pedido de Nicolás: una interfaz gráfica, a partir de Janax SO** y de cómo dibuja Hiperespacio. `FV p A` muestra una matriz de
+  enteros y `FL s A` duerme hasta que pase algo, o hasta el tiempo que se le pida (`ventana.inc`).
+- **`FV` y `FL` ya eran números romanos.** Se distinguen por el nombre: si existe, es la ventana; si es nuevo, es una declaración.
+  Antes repetir un nombre daba error, así que ningún programa cambia.
+- **La ventana vive en su propio hilo**, y contesta mientras el programa calcula. Lo que necesita de Windows se busca al abrir la
+  primera: el que no la usa no paga nada.
+- **Protección de brillo, pedido de Nicolás, en la ventana misma** y no en cada programa. La estela es la de los telares de
+  Hiperespacio. Medido desde afuera, con otra cuenta, en un programa que prende y apaga todo el dibujo:
+
+  | | Destellos en el peor segundo |
+  |---|---:|
+  | sin nada | 7 |
+  | sólo la estela | 7 |
+  | sólo el tope por casilla | 2 |
+  | los dos | 2 |
+
+  La estela sola suaviza lo que se mueve, pero no frena a quien prende y apaga: para eso está el tope.
+- **Lo que cuesta:** mostrar 696 × 1000 casillas, 1,6 millones de ciclos, menos de medio milésimo de segundo. En un Pentium G5420,
+  el cubo de los ejemplos gasta el 13 % de un núcleo mientras gira y nada cuando se frena. Con las 696.000 casillas cambiando
+  siempre, el 26 %. Son ciclos contados: el reloj de procesos de Windows, que va de a 15 milésimos, daba entre 7 y 30 % para lo mismo.
+- **Windows avisa que el mouse se movió aunque siga quieto.** Esos avisos despertaban al programa por nada; ya no pasan.
+- **Criterio, no medición:** 256 sucesos guardados, y medio segundo entre dos cambios de tamaño del dibujo.
+- **Pruebas:** `117_*` sin ventana, y `ventana.ps1` con una de verdad: colores, mouse, teclas, reloj, cierre, destellos y memoria.
 
 ## 1.7.0: todas las raíces, y matrices en capas (2026-12-27)
 

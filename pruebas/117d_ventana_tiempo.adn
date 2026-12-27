@@ -1,0 +1,6 @@
+# falla: línea 5: el tiempo no puede ser negativo
+M principal
+FI s INT A
+Z t JB 1 A
+FL s t A
+TGA

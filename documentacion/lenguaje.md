@@ -236,6 +236,48 @@ bits, y un texto de 1.000 letras simples, 28 más que sus letras.
 Medido: agregar un número o una palabra tarda unos 30 ns; armar `"Hola, " OB nombre OB 7` y compararlo con un texto, 167; leer los pedazos en orden, unos 30 por pedazo. Leer salteado hay que buscarlo
 desde el último leído o desde el comienzo: 3.600 ns de promedio entre 1.000 pedazos.
 
+## La ventana: `FV` y `FL`
+
+Una matriz de enteros es una imagen: cada lugar, un color. Viene de la pantalla de Janax SO, también de Nicolás.
+
+```
+FII p (120, 200) Z 0 A      # 120 filas por 200 columnas, en negro
+FI s INT A                  # acá queda anotado lo que pasa
+FZ p (3, 5) 16711680 A      # un punto rojo
+FV p A                      # muestra la matriz
+FL s A                      # duerme hasta que pase algo
+FL s 33 A                   # igual, pero a los 33 milésimos de segundo sigue
+```
+
+- **El color** es rojo × 65536 + verde × 256 + azul, cada uno de 0 a 255. Lo que pase de 16777215 no se ve y queda para el programa:
+  si cada casilla guarda capa × 16777216 + color, pintar sólo cuando el número es mayor deja adelante lo que está adelante.
+- **`FL`** deja cuatro números en la lista: qué pasó, fila, columna y detalle. La fila y la columna son 0 fuera del dibujo.
+
+| Qué | Pasó | Detalle |
+|---:|---|---|
+| 0 | el tiempo pedido | 0 |
+| 1 | el mouse cambió de casilla o de botones | botones apretados: 1 izquierdo, 2 derecho, 3 los dos |
+| 2, 3 | un botón bajó, o subió | 1 izquierdo, 2 derecho |
+| 4 | una tecla | su número en Windows: 37 a 40 son las flechas |
+| 5 | se cerró la ventana | 0 |
+| 6 | cambió de tamaño | 0; la fila y la columna traen el alto y el ancho en puntos de pantalla |
+| 7 | un carácter | su número en Unicode |
+| 8 | empezó o dejó de estar en uso | 1 o 0 |
+
+- **El tiempo va por latidos:** cada uno se cuenta desde el anterior, así lo que el programa tarda en dibujar no se suma.
+- **Dormir no gasta**, y mostrar lo mismo otra vez tampoco dibuja.
+- **Al cerrarla**, `FL` avisa una sola vez; si el programa vuelve a escuchar, termina. Un programa que nunca escucha deja su dibujo
+  hasta que se cierre la ventana.
+- `FV` y `FL` son también los números romanos 5 y 50: con un nombre nuevo declaran una matriz de esas dimensiones.
+
+**Protección de brillo.** Lo que se muestra es una meta, y la ventana va hacia ella: cada casilla avanza un cuarto del camino en cada
+paso, como una estela, y ninguna hace más de tres destellos por segundo, tampoco en rojo puro, aunque el programa lo intente. Es el
+máximo de la norma WCAG 2.3.1. Un cambio de blanco a negro tarda así algo más de medio segundo en completarse. Cuida a las personas,
+pero no es un certificado: quien sea fotosensible debe tener cuidado igual.
+
+Hay dos ejemplos: `pizarron.adn`, para dibujar con el mouse, y `cubo.adn`, un cubo que gira hecho sólo con enteros. Con la variable
+de entorno `ADN_SIN_VENTANA` puesta, el programa corre sin abrir ninguna.
+
 ## Bucles en una línea
 
 ```

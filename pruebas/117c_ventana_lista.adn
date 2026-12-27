@@ -1,0 +1,5 @@
+# error: línea 4: los sucesos se anotan en una lista de INT, FI
+M principal
+FI s 0.5 A
+FL s 10 A
+TGA

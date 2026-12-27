@@ -1,0 +1,24 @@
+# espera: 5 0 0 0
+# espera: 4
+# espera: 90
+# La batería corre sin ventana: mostrar no molesta, y escuchar avisa una sola vez que está cerrada
+M principal
+FII p (30, 40) Z 0 A
+FI s INT A
+FZ p (3, 4) 16711680 A
+FV p A
+Z i 1 A
+Z j 1 A
+G i H<= 30, j H<= 40
+    FZ p (i, j) JB i BO 1000000000000000000000000 A
+TAA
+FV p A
+FL s 33 A
+V LF s 1, LF s 2, LF s 3, LF s 4 A
+V FH s A
+# FV y FL también son números romanos: con un nombre nuevo, declaran
+FV cinco (3, 1, 2, 1, 1) Z 90 A
+V LF cinco (3, 1, 2, 1, 1) A
+FL s A
+V "acá no llega: nadie puede cerrar dos veces" A
+TGA

@@ -2897,6 +2897,8 @@ t_no_value      db 'esa función no devuelve un valor', 0
 t_roman         db 'ese número romano está mal escrito: va F'
 t_roman_right   rb 32
 t_struct        db 'eso no es una lista ni una matriz', 0
+t_image         db 'la ventana muestra una matriz de INT, FII', 0
+t_events        db 'los sucesos se anotan en una lista de INT, FI', 0
 t_single        db 'ahí va un valor suelto, no una lista ni una matriz', 0
 t_one_dim       db 'eso es sólo para listas de una dimensión', 0
 t_read_only     db 'lo que entra por L no se cambia: copialo con Z', 0

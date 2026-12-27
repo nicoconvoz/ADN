@@ -1,0 +1,56 @@
+# Un pizarrón: el botón izquierdo dibuja, el derecho borra y la barra espaciadora limpia todo
+M principal
+FII p (120, 200) Z 0 A
+FI s INT A
+Z tiza 16777215 A
+Z ancho 0 A
+Z fila 0 A
+Z columna 0 A
+Z sigue si A
+G sigue
+    FV p A
+    FL s A
+    U LF s 1
+    X 1, 2
+        S LF s 4 H> 0 C LF s 2 H> 0 T
+            S LF s 4 H== 1 T
+                Z tiza 16777215 A
+                Z ancho 0 A
+            Y
+                Z tiza 0 A
+                Z ancho 4 A
+            TAA
+            S LF s 1 H== 2 NQ fila H== 0 T
+                Z fila LF s 2 A
+                Z columna LF s 3 A
+            TAA
+            # el mouse salta casillas: se une con el lugar de antes
+            Z df LF s 2 JB fila A
+            Z dc LF s 3 JB columna A
+            Z pasos 1 A
+            S df BO df H> 1 T Z pasos df A TAA
+            S dc BO dc H> pasos BO pasos T Z pasos dc A TAA
+            S pasos H< 0 T Z pasos JB pasos A TAA
+            Z k 0 A
+            G k H<= pasos
+                Z ff fila BJ df BO k JO pasos A
+                Z cc columna BJ dc BO k JO pasos A
+                Z i ff JB ancho A
+                Z j cc JB ancho A
+                G i H<= (ff BJ ancho), j H<= (cc BJ ancho)
+                    S i H> 0 C i H<= 120 C j H> 0 C j H<= 200 T FZ p (i, j) tiza A TAA
+                TAA
+                Z k k BJ 1 A
+            TAA
+            Z fila LF s 2 A
+            Z columna LF s 3 A
+        TAA
+    X 3
+        Z fila 0 A
+    X 7
+        S LF s 4 H== 32 T Z p p BO 0 A TAA
+    X 5
+        Z sigue no A
+    TAA
+TAA
+TGA

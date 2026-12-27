@@ -1,0 +1,5 @@
+# error: línea 4: la ventana muestra una matriz de INT, FII
+M principal
+FI p 1 2 3 A
+FV p A
+TGA

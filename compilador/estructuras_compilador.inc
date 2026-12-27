@@ -310,6 +310,41 @@ emit_variable_address:                  ; lea rdx,[rbx+slot of the structure bei
         mov ecx, r15d
         jmp emit_line
 
+; FV and FL: the window (ventana.inc). They are also Roman numerals, 5 and 50 dimensions, but a declaration has a new name.
+; Inside s_struct, with the name in the current token.
+DIMS_V = 5
+DIMS_L = 50
+show_image:                             ; FV matrix A
+        call structure
+        call note_read
+        cmp dword [rax+V_TYPE], T_INT + 200h
+        require e, t_image
+        mov ecx, [rax+V_SLOT]
+        call emit_structure
+        mov ecx, r15d
+        call emit_line
+        runtime B_IMAGE
+        jmp s_struct.end
+listen:                                 ; FL list A, or FL list time A
+        call writable
+        call structure
+        call note_write
+        cmp dword [rax+V_TYPE], T_INT + 100h
+        require e, t_events
+        mov r13d, [rax+V_SLOT]
+        xor r14d, r14d
+        cmp [tok], K_A
+        je .ready
+        inc r14d
+        call expression
+        call need_whole
+.ready: emit 0B9h                       ; mov ecx, 1 if there is a time
+        emit_d r14d
+        mov [s_slot], r13d
+        call emit_variable_address
+        runtime B_LISTEN
+        jmp s_struct.end
+
 ; FW name A                        an empty map (mapa.inc)
 ; OB name A                        an empty union (uniones.inc)
 ; F name TYPE A                    an empty list
@@ -328,8 +363,14 @@ s_struct:
         require e, t_need_name
         call find_var
         test rax, rax
-        require z, t_repeated
-        mov r13, [tok_ptr]
+        jz .new
+        cmp [s_dims], DIMS_V            ; with a name that already exists they are not dimensions
+        je show_image
+        cmp [s_dims], DIMS_L
+        je listen
+        lea rdx, [t_repeated]
+        jmp compile_error
+.new:   mov r13, [tok_ptr]
         mov r14d, [tok_len]
         mov eax, [next_slot]
         add [next_slot], 8
@@ -357,6 +398,13 @@ s_struct:
         test al, al
         jnz .sized
 .literal:
+        cmp [tok], K_A                  ; FV or FL with a name that does not exist
+        jne .values
+        cmp [s_dims], DIMS_V
+        require ne, t_no_var
+        cmp [s_dims], DIMS_L
+        require ne, t_no_var
+.values:
         call emit_variable_address
         runtime B_LIST
         mov rax, [counts]               ; sizes unknown; depths beyond the source cannot be reached
@@ -438,7 +486,7 @@ s_struct:
         shl ecx, 8
         or ecx, [s_type]
         mov [rax+V_TYPE], ecx
-        pop r15
+.end:   pop r15
         pop r14
         pop r13
         pop rbx

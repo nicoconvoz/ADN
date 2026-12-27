@@ -64,6 +64,7 @@ table:
         dd rt_read_dec, rt_dec_div, rt_times, rt_whole, rt_text_dec
         dd rt_root, rt_digits, rt_get_dec, rt_set_dec, rt_append_dec, rt_split_add, rt_split_end
         dd rt_root_of
+        dd rt_image, rt_listen
 
 align 8
 imports:
@@ -92,7 +93,7 @@ macro api_list [name] {
 align 8
 api_list GetStdHandle, GetFileType, WriteFile, ReadFile, ReadConsoleW, WideCharToMultiByte, \
          GetConsoleOutputCP, SetConsoleOutputCP, GetProcessHeap, HeapAlloc, HeapReAlloc, HeapFree, ExitProcess, \
-         VirtualAlloc, GlobalMemoryStatusEx
+         VirtualAlloc, GlobalMemoryStatusEx, LoadLibraryA, GetProcAddress
 kernel_name db 'KERNEL32.DLL', 0
 
 macro message name, text {
@@ -121,6 +122,8 @@ message m_negative, 'no hay raíz par de un número negativo'
 message m_nested,   'la raíz de una suma de raíces todavía no está'
 message m_index,    'el índice de una raíz tiene que ser un entero o una fracción, mayor que cero'
 message m_digits,   'la cantidad de cifras no puede ser negativa'
+message m_window,   'Windows no deja abrir la ventana'
+message m_past,     'el tiempo no puede ser negativo'
 message m_minus,    '-'
 message m_point,    '.'
 message m_open,     '('
@@ -137,6 +140,8 @@ message m_no,       'no'
 message m_space,    ' '
 message m_newline,  10
 align 8
+win dq 0                        ; all that belongs to the window (ventana.inc), 0 = none was needed
+win_told dq 0                   ; 1 = the program knows that it was closed
 t_yes:  dq 2
         db 'si'
 align 8
@@ -186,7 +191,10 @@ rt_exit:
         enter_api
         mov [rsp+40], rcx
         call rt_flush
-        mov ecx, [rbx+OLDCP]            ; leave the console as it was
+        cmp dword [rsp+40], 0
+        jne .leave
+        call win_end
+.leave: mov ecx, [rbx+OLDCP]            ; leave the console as it was
         test ecx, ecx
         jz .out
         call [SetConsoleOutputCP]
@@ -578,6 +586,7 @@ include 'uniones.inc'
 include 'decimales.inc'
 include 'raices.inc'
 include 'capas.inc'
+include 'ventana.inc'
 
 align 16
 image_end:

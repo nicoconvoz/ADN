@@ -1,0 +1,76 @@
+# Un cubo que gira, con enteros solos. La barra espaciadora lo frena, y así no gasta nada
+# Cada casilla guarda capa por 16777216 más color, y sólo se pinta lo que está más adelante
+M seno
+L grados INT A
+# parábola de Bhaskara: el seno por 10000, sin tablas
+Z g (grados OJ 360 BJ 360) OJ 360 A
+Z signo 1 A
+S g H> 180 T
+    Z g g JB 180 A
+    Z signo JB 1 A
+TAA
+Z m g BO (180 JB g) A
+TAG signo BO 40000 BO m JO (40500 JB m) A
+
+M principal
+FII p (300, 400) Z 0 A
+FII punta ((JB 1) (JB 1) (JB 1)) (1 (JB 1) (JB 1)) (1 1 (JB 1)) ((JB 1) 1 (JB 1)) ((JB 1) (JB 1) 1) (1 (JB 1) 1) (1 1 1) ((JB 1) 1 1) A
+FII hilo (1 2) (2 3) (3 4) (4 1) (5 6) (6 7) (7 8) (8 5) (1 5) (2 6) (3 7) (4 8) A
+FII lugar (8, 3) Z 0 A
+FI s INT A
+Z a 0 A
+Z gira si A
+Z sigue si A
+G sigue
+    Z sa MI seno (a) A
+    Z ca MI seno (a BJ 90) A
+    Z sb MI seno (a BO 2 BJ 30) A
+    Z cb MI seno (a BO 2 BJ 120) A
+    Z i 1 A
+    G i H<= 8
+        # dos giros, y la profundidad achica lo que está lejos
+        Z x LF punta (i, 1) BO ca JB LF punta (i, 3) BO sa A
+        Z z LF punta (i, 1) BO sa BJ LF punta (i, 3) BO ca A
+        Z y (LF punta (i, 2) BO cb JB z JO 10000 BO sb JB z OJ 10000 BO sb JO 10000) A
+        Z h (LF punta (i, 2) BO sb BJ z BO cb JO 10000) A
+        FZ lugar (i, 1) 150 BJ y BO 330 JO (h BJ 50000) A
+        FZ lugar (i, 2) 200 BJ x BO 330 JO (h BJ 50000) A
+        FZ lugar (i, 3) h A
+        Z i i BJ 1 A
+    TAA
+    Z p p BO 0 A
+    Z i 1 A
+    G i H<= 12
+        Z d LF hilo (i, 1) A
+        Z e LF hilo (i, 2) A
+        Z f LF lugar (d, 1) A
+        Z c LF lugar (d, 2) A
+        Z h LF lugar (d, 3) A
+        Z k 0 A
+        G k H<= 160
+            Z lejos h BJ (LF lugar (e, 3) JB h) BO k JO 160 A
+            Z luz (20000 JB lejos) BO 180 JO 40000 BJ 75 A
+            Z color (20000 JB lejos) BO 16777216 BJ luz BO 65536 BJ luz BO 220 JO 255 BO 256 BJ 90 A
+            Z ff f BJ (LF lugar (e, 1) JB f) BO k JO 160 A
+            Z cc c BJ (LF lugar (e, 2) JB c) BO k JO 160 A
+            Z u 0 A
+            G u H< 4
+                S LF p (ff BJ u JO 2, cc BJ u OJ 2) H< color T FZ p (ff BJ u JO 2, cc BJ u OJ 2) color A TAA
+                Z u u BJ 1 A
+            TAA
+            Z k k BJ 1 A
+        TAA
+        Z i i BJ 1 A
+    TAA
+    FV p A
+    S gira T FL s 33 A Y FL s A TAA
+    U LF s 1
+    X 0
+        Z a a BJ 1 A
+    X 7
+        S LF s 4 H== 32 T Z gira P gira A TAA
+    X 5
+        Z sigue no A
+    TAA
+TAA
+TGA

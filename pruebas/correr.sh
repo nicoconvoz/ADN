@@ -4,6 +4,7 @@
 #   # falla: <runtime error>  # error: <compile error>
 #   bash correr.sh [part of]     e.g. 1 2 and 2 2, at the same time
 cd "$(dirname "$0")" || exit 2
+export ADN_SIN_VENTANA=1          # no window opens while the battery runs
 adn=../compilador/adn.exe
 sal=$(mktemp -d); trap 'rm -rf "$sal"' EXIT
 bien=0; mal=0; n_de=0; parte=${1:-1}; de=${2:-1}
