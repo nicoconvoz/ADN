@@ -2,9 +2,9 @@
 
 ## Pendiente
 
-- Publicar la versión con las cuentas de matrices, y entonces poner la página al día.
+- Fichas, `DEC`, `LOGAR`, unir textos, archivos y el ADN madre.
 
-## Cuentas de matrices, y formas sin tope (2026-12-27)
+## 1.1.0: cuentas de matrices, y formas sin tope (2026-12-27)
 
 - **Sumar, restar, multiplicar y mostrar matrices enteras** (`matrices.inc`). Contra Go, el producto de 400 × 400 tarda 24 ms
   contra 262, y 51 con Go escrito a mano.

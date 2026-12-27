@@ -54,8 +54,6 @@ cambiarlo se copia con `Z`. Salirse de los límites frena el programa y dice la 
 
 ### Cuentas con matrices enteras
 
-Todavía no están en la versión publicada (1.0.1): por ahora hay que construir el compilador.
-
 | Se escribe | Qué hace |
 |---|---|
 | `a BJ b` / `a JB b` | suma o resta lugar por lugar, con la misma forma |
@@ -112,7 +110,7 @@ Medido: 300.000 vueltas con números de hasta 77 cifras, más el factorial de 50
 El producto y la división usan el método de lápiz y papel, con cifras de 64 bits: el doble de cifras cuesta cuatro veces más.
 La forma de una matriz tampoco tiene tope: `FII m (1000000000000000000000000000000, 3) Z 0 A` ocupa sólo lo que se escriba en
 ella. Mientras los lugares se pueden contar en el procesador, la posición es un número común; si no, es un `INT` como los demás.
-(En la 1.0.1 los lugares tenían que entrar en 64 bits.)
+(Hasta la 1.0.1 los lugares tenían que entrar en 64 bits.)
 
 ## Lo que cuida
 
