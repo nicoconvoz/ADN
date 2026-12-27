@@ -131,6 +131,10 @@ Vienen de la Edición Espejo de Janax, con idea y arquitectura de Nicolás Astor
   si alguna cuenta podría dejar de ser chica en todas las vueltas. Si es seguro que no, corre la copia que no controla
   nada; si no, la de siempre. El resultado es el mismo. No se arma si el bucle llama a una función, usa listas o
   acumula sin que se sepa cuántas vueltas da.
+- **El resto que camina:** 53 son siete sietes y sobran 4. En un bucle con la puerta abierta, `(i BJ j) OJ 7` no se calcula en
+  cada vuelta: a lo que sobra se le suma el paso y, si llega a 7, se le saca un 7. Vale cuando lo de adentro suma, resta o
+  multiplica números, variables que el bucle no cambia y el contador, y se calcula en todas las vueltas. Prepararlo cuesta:
+  en bucles de adentro de 2 vueltas tardó hasta un 33 % más; con 4 empata y desde 8 gana.
 - **Dividir sin dividir:** `JO` y `OJ` por un número escrito en el programa se hacen con un producto.
 - **Camino derecho:** lo que se hace con números grandes queda al final de la función, así la cuenta chica no salta.
 
@@ -139,16 +143,16 @@ Medianas de siete corridas en un Pentium G5420, contra la primera versión del c
 | Programa | Antes | Ahora |
 |---|---|---|
 | Sumar de 1 a 300 millones | 471 ms | 88 ms |
-| Bucle doble, 81 millones de vueltas | 881 ms | 162 ms |
+| Bucle doble, 81 millones de vueltas | 881 ms | 76 ms |
 | Cuentas repetidas y dadas vuelta, 30 millones de vueltas | 1309 ms | 396 ms |
 
 ### ADN y Go
 
 Los programas están en [carrera](../carrera), escritos igual en los dos lenguajes. `correr.js` compara primero los resultados:
-si no son iguales, no hay tiempos. Medianas de 15 corridas, con Go 1.27.4, contando el arranque del programa.
+si no son iguales, no hay tiempos. Medianas de 11 corridas, con Go 1.27.4, contando el arranque del programa.
 
-ADN junta solo los productos que comparten un factor y Go no. Por eso hay una tercera columna: Go con ese truco escrito a
-mano, para que los dos hagan la misma cantidad de productos.
+ADN aplica solo la relación y el resto que camina, y Go no. Por eso hay una tercera columna: Go con ese truco escrito a
+mano, para que los dos hagan el mismo trabajo. Así, ADN gana en siete de los ocho.
 
 | Programa | Resultado | ADN | Go | Go a mano |
 |---|---|---|---|---|
@@ -158,13 +162,14 @@ mano, para que los dos hagan la misma cantidad de productos.
 | Lo mismo con un factor de 39 cifras, 3 millones de vueltas | 51 cifras | **5 ms** | 97 ms | 8 ms |
 | Bucle doble sumando `i BO j`, 400 millones de vueltas | 40004000100000000 | **116 ms** | 173 ms | 232 ms |
 | Factorial de 5000 y 300.000 vueltas con números grandes | 16.365 letras | **58 ms** | 124 ms | |
-| Bucle doble con resto y condición, 81 millones de vueltas | 234373526043429 | 159 ms | **119 ms** | |
-| Cuatro productos y un resto, 50 millones de vueltas | 998221 | 145 ms | **70 ms** | 67 ms |
+| Bucle doble con resto y condición, 81 millones de vueltas | 234373526043429 | **76 ms** | 119 ms | 97 ms |
+| Cuatro productos y un resto, 50 millones de vueltas | 998221 | 64 ms | 70 ms | **49 ms** |
 
 En el factor de 39 cifras, casi toda la ventaja es la relación: hecha a mano en Go, la diferencia es de 3 ms, y los dos
 tiempos son tan cortos que pesa el arranque. No averiguamos por qué el bucle doble a mano le sale más lento a Go.
 
-Una llave cuesta: en el bucle doble con resto, de 158 a 311 ms.
+Una llave cuesta: en el bucle doble con resto, el tiempo llegó a duplicarse (de 158 a 311 ms, medido antes de que el resto
+caminara).
 
 Con `int64`, Go no avisa cuando una cuenta se pasa de 64 bits. En estos programas ninguna se pasa; los de números grandes
 usan `math/big`.

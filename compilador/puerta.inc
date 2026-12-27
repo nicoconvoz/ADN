@@ -269,7 +269,7 @@ find_gate:
         xor ecx, ecx
         mov r8, [vars]
 .keep:  cmp ecx, r13d
-        jae .end
+        jae .kept
         mov rax, [kinds]
         cmp byte [rax+rcx], ACCUMULATOR
         jne .skip
@@ -284,6 +284,8 @@ find_gate:
 .skip:  add r8, V_SIZE
         inc ecx
         jmp .keep
+.kept:  call .restore
+        call find_rests
 .end:   call .restore
         call forget
         pop r14
@@ -489,6 +491,7 @@ gated_loop:
         mov ebx, ecx                    ; chain to the gate
         inc [loops]
         mov [trusted], 1
+        call walks_born
 .align: mov rax, rdi                    ; the turn starts a block of 32 bytes; nothing passes through here
         sub rax, [code]
         add eax, BASE_SIZE
@@ -518,6 +521,7 @@ gated_loop:
         mov ecx, ebx
         call patch
         call emit_questions
+        call walks_start
         mov ebx, ecx                    ; chain to the usual loop
         mov rdx, r12
         call load_place
@@ -531,6 +535,7 @@ gated_loop:
         sub eax, 4
         emit_d eax
         mov [trusted], 0
+        mov [walk_counter], 0
         dec [loops]
         mov ecx, ebx
         call patch

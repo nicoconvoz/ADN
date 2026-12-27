@@ -234,6 +234,9 @@ start:
         mov ecx, 1
         call reserve_table
         mov [kinds], rax
+        mov ecx, 32
+        call reserve_table
+        mov [walks], rax
         mov ecx, 8
         call reserve_table
         mov [wants], rax
@@ -974,6 +977,7 @@ include 'enteros.inc'
 include 'relacion.inc'
 include 'puerta.inc'
 include 'nidos.inc'
+include 'restos.inc'
 
 ; ---------------------------------------------------------------- expressions
 
@@ -1133,6 +1137,8 @@ product:
         push rdi
         mov ecx, [njournal]
         push rcx
+        call walked
+        jnc .more
         call sign
 .more:  mov r8, [tok_ptr]
         cmp r8, [stop_at]               ; the last factor is a relation, applied later (relacion.inc)
@@ -1464,6 +1470,7 @@ function:
         pop rsi
         mov rdi, [rsp]
         mov [naccs], 0
+        mov [nwalks], 0
         push rdi
         mov rdi, [gates]                ; those of the function before
         mov ecx, [nloops]
@@ -1737,7 +1744,14 @@ s_let:                                  ; Z name value A
         emit_d ecx
         runtime B_KEEP
 .stored:
-        pop r14
+        cmp [trusted], 0
+        je .moved
+        test rbx, rbx
+        jz .moved
+        cmp rbx, [walk_counter]
+        jne .moved
+        call walks_step
+.moved: pop r14
         pop r13
         pop rbx
         jmp sentence_end
@@ -2620,6 +2634,8 @@ peek_source dq ?
 gates       dq ?                ; see puerta.inc
 accs        dq ?
 kinds       dq ?
+walks       dq ?                ; see restos.inc
+walk_counter dq ?
 mag_now     dq ?                ; largest size of the value just computed
 left_mag    dq ?
 granted     dq ?
@@ -2680,6 +2696,10 @@ outer_limit dd ?
 counter_way dd ?
 loop_depth  dd ?
 naccs       dd ?
+nwalks      dd ?
+walk_setup  dd ?
+rest_prev   dd ?
+rest_prev2  dd ?
 flags_of    dd ?
 alu_op      dd ?
 alu_kind    dd ?
