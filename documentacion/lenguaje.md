@@ -139,8 +139,6 @@ Medido: cambiar un dato tarda entre 0,2 y 0,4 millonésimos de segundo, y alrede
 
 ## Unir cualquier cosa: `OB`
 
-Todavía no está en la versión publicada (1.3.0): por ahora hay que construir el compilador.
-
 `OB` pone los bits de un valor detrás de los de otro: números, textos, `si` o `no`, y otras uniones. Cada pedazo recuerda dónde
 termina y qué era. Hay un ejemplo en [union.adn](../ejemplos/union.adn).
 

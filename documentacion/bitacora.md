@@ -3,7 +3,6 @@
 ## Pendiente
 
 - Recorrer un mapa sin saber de antes cuántos pasos hay, y pedir varias respuestas como números.
-- Publicar la versión con `OB`, y entonces poner la página al día.
 - Armar textos cortos y compararlos: Go gasta 3,6 veces menos. Lo que queda es escribir y volver a leer los bits de cada pedazo.
 - Tres roturas que ninguna prueba nota: el lugar de reserva de una unión, el del texto de un número chico y una falta de memoria
   a mitad de un texto.
@@ -11,7 +10,7 @@
   devolver la suya.
 - `DEC`, `LOGAR`, archivos y el ADN madre.
 
-## Cuánto cómputo se ahorra frente a Go (2026-12-27)
+## 1.4.0: cuánto cómputo se ahorra frente a Go (2026-12-27)
 
 Ciclos que gasta el procesador en todos los hilos de cada programa (`carrera/ciclos.ps1`, mediana de 3), en millones. Los dos
 hacen lo mismo y dan el mismo resultado. "A mano" es Go con la relación escrita por el programador.
@@ -44,7 +43,7 @@ hacen lo mismo y dan el mismo resultado. "A mano" es Go con la relación escrita
   pedirle memoria a Windows y devolverla. Ahora una unión chica que se suelta queda a mano para la próxima, las cifras se escriben
   multiplicando por el inverso de 10 en vez de dividir, y los textos se comparan de a 8 letras: 167 ns.
 
-## Unir bits (2026-12-27)
+## 1.4.0: unir bits (2026-12-27)
 
 - **La idea es de Nicolás:** en vez de unir textos, unir bits, y así se une cualquier cosa. Y guardar de los números su inverso,
   para poder volver a la forma original.
