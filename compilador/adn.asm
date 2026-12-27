@@ -47,6 +47,8 @@ V_REG = 24                      ; register it lives in, or 0
 V_ORDER = 28                    ; order of birth in its function
 V_VALUE = 32                    ; number of its value (see espejo.inc), good only in V_EPOCH
 V_EPOCH = 40
+V_MAG = 48                      ; largest size it can have (see puerta.inc)
+V_ACC = 56
 V_SIZE = 64
 V_LENT = 2                      ; in V_CONST: a structure that belongs to the caller
 ; Function entry
@@ -144,7 +146,7 @@ start:
         call [GetFileSizeEx]
         mov rcx, [src_len]
         lea rdx, [t_too_big]
-        cmp rcx, 1000000h               ; 16 MB: generated code stays inside 32-bit displacements
+        cmp rcx, 800000h                ; 8 MB: generated code stays inside 32-bit displacements
         ja plain_error
         add rcx, 16                     ; trailing zeros mark the end
         call reserve
@@ -177,11 +179,11 @@ start:
         call reserve
         mov [args], rax
         mov rcx, [src_len]
-        lea rcx, [rcx*4+64]
+        lea rcx, [rcx*8+64]
         call reserve
         mov [refs], rax
         mov rcx, [src_len]
-        lea rcx, [rcx*4+64]
+        lea rcx, [rcx*8+64]
         call reserve
         mov [writes], rax
         mov rcx, [src_len]
@@ -191,7 +193,7 @@ start:
         mov [texts], rax
         mov [texts_len], 8              ; the empty text is always at offset 0
         mov rcx, [src_len]
-        shl rcx, 6
+        shl rcx, 7
         add rcx, 1000h
         mov [code_cap], rcx
         call reserve
@@ -203,13 +205,13 @@ start:
         lea rcx, [rcx*8+64]
         call reserve
         mov [counts], rax
-        mov ecx, 32
+        mov ecx, 64
         call reserve_table
         mov [entries], rax
-        mov ecx, 8
+        mov ecx, 16
         call reserve_table
         mov [journal], rax
-        mov ecx, 32
+        mov ecx, 64
         call reserve_table
         mov [sites], rax
         mov ecx, 8
@@ -217,11 +219,20 @@ start:
         mov [records], rax
         mov ecx, 4
         call reserve_table
+        mov [gates], rax
+        mov ecx, 4
+        call reserve_table
+        mov [accs], rax
+        mov ecx, 1
+        call reserve_table
+        mov [kinds], rax
+        mov ecx, 8
+        call reserve_table
         mov [wants], rax
-        mov ecx, 2
+        mov ecx, 4
         call reserve_table
         mov [regs], rax
-        mov ecx, 16
+        mov ecx, 32
         call reserve_table
         mov [uses], rax
 
@@ -739,6 +750,7 @@ patch:  push rax
         mov [rdx-4], eax
         jmp .next
 .end:   mov [cmp_end], 0                ; someone can arrive here: the last comparison is not the only way in
+        mov [flags_end], 0
         call forget
         pop rax
         ret
@@ -773,8 +785,30 @@ emit_jump_no:
 .value: emit 85h, 0C0h, 0Fh, 84h        ; test eax,eax / jz
         jmp emit_link
 
+emit_jump_yes:                          ; the opposite one, without chain
+        xor ecx, ecx
+        cmp [cmp_end], rdi
+        jne .value
+        call emit_jump_no
+        xor byte [rdi-5], 1
+        ret
+.value: emit 85h, 0C0h, 0Fh, 85h        ; test eax,eax / jnz
+        jmp emit_link
+
 emit_runtime:                           ; ecx = position in the table of base.bin
         push rax
+        cmp [bounding], 0
+        je .known
+        cmp ecx, B_DIV                  ; the rest may bring or take integers of any size
+        je .known
+        cmp ecx, B_REM
+        je .known
+        cmp ecx, B_TEXT_EQ
+        je .known
+        cmp ecx, B_EXIT
+        je .known
+        mov [never], 1
+.known:
         lea rax, [base]
         mov eax, [rax+rcx]              ; address of the routine
         sub eax, 1000h + BASE_SIZE
@@ -909,6 +943,7 @@ add_text:
 include 'espejo.inc'
 include 'enteros.inc'
 include 'relacion.inc'
+include 'puerta.inc'
 
 ; ---------------------------------------------------------------- expressions
 
@@ -974,6 +1009,7 @@ not_level:
         ret
 
 comparison:
+        push rdi
         call sum
         mov rcx, [tok_val]
         cmp [tok], K_CMP
@@ -981,6 +1017,7 @@ comparison:
         mov ecx, CC_NE
         cmp [tok], K_P
         je .have
+        add rsp, 8
         ret
 .have:  push rcx
         push rax
@@ -1004,6 +1041,7 @@ comparison:
         cmp eax, T_TX
         je .text
 .direct:
+        pop [left_code]
         call emit_equal
         emit 0Fh                        ; setcc al / movzx eax,al
         or r8b, 90h
@@ -1013,7 +1051,8 @@ comparison:
         mov [value_now], 0
         mov eax, T_LOG
         ret
-.text:  push r8
+.text:  add rsp, 8
+        push r8
         call right_to_rcx
         mov [value_now], 0
         runtime B_TEXT_EQ
@@ -1047,7 +1086,7 @@ sum:    push rdi                        ; where its code starts, and what the mi
         add rsp, 16
         ret
 .have:  call left_operand
-        cmp dword [rsp+32], K_BJ        ; the operator; after a JB the signs of a common factor would change
+        cmp dword [rsp+40], K_BJ        ; the operator; after a JB the signs of a common factor would change
         jne .alone
         call term
         jmp .right
@@ -1092,7 +1131,7 @@ product:
         call mirror_operation
         jmp .more
 
-; At an operator, the left value in rax: sets it aside with what is known about it. Leaves five words on the
+; At an operator, the left value in rax: sets it aside with what is known about it. Leaves six words on the
 ; stack for right_operand and mirror_operation.
 left_operand:
         pop r8
@@ -1100,6 +1139,7 @@ left_operand:
         mov ecx, [tok_line]
         push rcx
         push [value_now]
+        push [mag_now]
         mov ecx, [cost_now]
         push rcx
         cmp eax, T_INT
@@ -1122,10 +1162,12 @@ right_operand:
         pop r8
         pop rcx
         mov [left_cost], ecx
+        pop [left_mag]
         pop [left_value]
         pop r9
         pop rdx
-        jmp r8
+        push r8
+        jmp mag_operation
 
 ; edx = operator; the start of the expression and its journal are on top of the caller's stack
 mirror_operation:
@@ -1180,6 +1222,7 @@ value:  mov eax, [tok]
         mov [last_var], rax
         call count_use
         call variable_value
+        call mag_variable
         push qword [rax+V_TYPE]
         mov edx, [rax+V_SLOT]
         mov eax, [rax+V_REG]
@@ -1188,6 +1231,7 @@ value:  mov eax, [tok]
         mov eax, eax
         jmp next_token
 .number:
+        call mag_number
         cmp [tok_big], 0
         jne .big
         mov ecx, 1
@@ -1231,6 +1275,7 @@ value:  mov eax, [tok]
 
 ; MI name (values). Returns the type of the result.
 call_function:
+        mov [never], 1
         push rbx
         push r13
         call next_token
@@ -1357,6 +1402,7 @@ add_named_var:
         mov dword [rax+V_CONST], 0
         mov dword [rax+V_TYPE], 0
         mov qword [rax+V_EPOCH], 0      ; epochs start at 1
+        mov qword [rax+V_MAG], 0
         mov ecx, [nborn]
         inc [nborn]
         mov [rax+V_ORDER], ecx
@@ -1387,6 +1433,14 @@ function:
         rep movsb
         pop rsi
         mov rdi, [rsp]
+        mov [naccs], 0
+        push rdi
+        mov rdi, [gates]                ; those of the function before
+        mov ecx, [nloops]
+        lea ecx, [rcx*2+2]
+        xor eax, eax
+        rep stosq
+        pop rdi
         mov [finding], 1
         call function_pass
         mov [finding], 0
@@ -1591,7 +1645,21 @@ s_let:                                  ; Z name value A
 .value: mov r13, [tok_ptr]
         mov r14d, [tok_len]
         call next_token
+        mov [let_code], rdi
+        cmp [bounding], 0
+        je .asked
         test rbx, rbx
+        jz .bound
+        call accumulation
+        test rax, rax
+        jz .bound
+        cmp dword [rax+R_PICK], 0
+        je .bound
+        call s_held
+        jmp .stored
+.bound: call bound_let
+        jmp .normal
+.asked: test rbx, rbx
         jz .normal
         call accumulation
         test rax, rax
@@ -1686,6 +1754,8 @@ s_inner:                                ; I name TYPE, ... A : starts at 0, "" o
 .zero:  xor edx, edx
         call emit_load
         mov [value_now], 0
+        mov rax, [one]
+        mov [mag_now], rax
         pop rax
         call store_variable
         cmp [tok], K_COMMA
@@ -1727,7 +1797,44 @@ s_call: call call_function              ; MI name (values) A
         runtime B_FREE                  ; nobody kept the structure it returned
         jmp sentence_end
 
-condition:                              ; after S, KR or G -> ecx = chain of the jump taken on "no"
+; After G: a condition, or a number, which means until it is zero. Leaves it ready for emit_jump_no or _yes
+loop_condition:
+        call next_token
+        push rdi
+        call expression
+        pop rcx
+        cmp eax, T_INT
+        je .number
+        cmp eax, T_LOG
+        require e, t_need_log
+        ret
+.number:
+        call bare_register
+        test eax, eax
+        jz .value
+        mov rdi, rcx
+        mov [load_end], 0
+        cmp [flags_end], rcx            ; the step just done already says it
+        jne .test
+        cmp [flags_of], eax
+        je .flags
+.test:  mov edx, eax                    ; test reg,reg
+        shr edx, 3
+        imul edx, edx, 5
+        or dl, 48h
+        and al, 7
+        mov cl, al
+        shl cl, 3
+        or cl, al
+        or cl, 0C0h
+        emit dl, 85h, cl
+        jmp .flags
+.value: emit 48h, 85h, 0C0h             ; test rax,rax : a big number is never zero either
+.flags: emit 0Fh, 95h, 0C0h, 0Fh, 0B6h, 0C0h ; setnz al / movzx eax,al
+        mov [cmp_end], rdi
+        ret
+
+condition:                              ; after S or KR -> ecx = chain of the jump taken on "no"
         call next_token
         call expression
         cmp eax, T_LOG
@@ -1797,6 +1904,13 @@ s_if:                                   ; S cond T ... [KR cond T ...]* [Y ... |
         jmp patch
 
 s_while:                                ; G cond ... TAA
+        push r12
+        sub rsp, 64
+        mov r12, rsp
+        mov rdx, rsp
+        call save_place
+        mov eax, [records_seen]
+        mov [r12+56], eax               ; for the trials of the gate
         mov eax, [loop_id]
         push rax
         push qword [nvars]
@@ -1808,18 +1922,41 @@ s_while:                                ; G cond ... TAA
         mov [loop_id], eax
         push rax
         call loop_start
-        call while_loop
-        pop rax
+        cmp [finding], 0
+        jne .first
+        mov eax, [loop_id]
+        shl rax, 4
+        add rax, [gates]
+        cmp dword [rax+G_POWER], 0
+        je .usual
+        call gated_loop
+        jmp .done
+.usual: call while_loop
+        jmp .done
+.first: call while_loop
+        mov r8, [rsp+24]
+        mov r9, [rsp+16]
+        mov r10, [rsp+8]
+        call loop_end
+        mov r8, [rsp+24]
+        mov r9, [rsp+16]
+        mov r10, [rsp+8]
+        call find_gate
+.done:  pop rax
         mov [loop_id], eax
         pop r10
         pop r9
         pop r8
         push r8
+        cmp [finding], 0
+        jne .ended                      ; already done
         call loop_end
-        pop r8
+.ended: pop r8
         mov [nvars], r8d
         pop rax
         mov [loop_id], eax
+        add rsp, 64
+        pop r12
         ret
 
 while_loop:
@@ -1832,7 +1969,9 @@ while_loop:
         call forget                     ; it is also reached from the end of the loop
         inc [loops]
         mov r14, rdi
-        call condition
+        call loop_condition
+        xor ecx, ecx
+        call emit_jump_no
         push rcx
         mov eax, [nrefs]
         push rax
@@ -1909,6 +2048,7 @@ s_select:                               ; U value [X value, ... sentences]* [DE 
         push rax
         call .held
         pop rax
+        mov [left_code], 0
         mov r8b, CC_E
         call emit_equal
         emit 0Fh, 84h                   ; je
@@ -2289,6 +2429,11 @@ roman:                                  ; one or two letters, value; from larges
         db 'I', 0, 0, 0
         dd 1
         dq 0
+align 16
+without_sign    dq 7FFFFFFFFFFFFFFFh, 0
+one             dq 1.0
+small_top       dq 2305843009213693952.0  ; 2^61
+growth          dq 1729382256910270464.0  ; what an accumulator that starts at 2^59 can still grow
 registers       db 6, 7, 5, 13, 14, 15
 comparisons:
         dw '==', CC_E, '<=', 0Eh, '=<', 0Eh, '>=', 0Dh, '=>', 0Dh, 0
@@ -2419,12 +2564,39 @@ nargs       dd ?
 nrefs       dd ?
 exits       dd ?                ; TAG and TGA seen
 pushes      dd ?
+nentries    dd ?
+known_from  dd ?
+njournal    dd ?
+nborn       dd ?
+loops       dd ?
+nsites      dd ?
+records_seen dd ?
+nloops      dd ?
 state_end:
 state_kept rb state_end - state
+state_trial rb state_end - state
 token_peek rb token_end - token_state
 align 8
 records     dq ?                ; see relacion.inc
 peek_source dq ?
+gates       dq ?                ; see puerta.inc
+accs        dq ?
+kinds       dq ?
+mag_now     dq ?                ; largest size of the value just computed
+left_mag    dq ?
+granted     dq ?
+step        dq ?
+counter_at  dq ?
+counter_end dq ?
+gate_mark   dq ?
+trial_code  dq ?
+trial_source dq ?
+let_code    dq ?                ; where the code of a Z starts
+left_code   dq ?                ; where the code of a comparison starts
+alu_start   dq ?                ; last addition, subtraction or comparison
+alu_end     dq ?
+alu_val     dq ?
+flags_end   dq ?                ; the flags there are those of register flags_of
 first_at    dq ?
 last_at     dq ?
 last_bo     dq ?
@@ -2447,10 +2619,6 @@ right_val   dq ?
 cost_now    dd ?
 left_cost   dd ?
 right_kind  dd ?
-nentries    dd ?
-known_from  dd ?
-njournal    dd ?
-nsites      dd ?
 first_len   dd ?
 last_len    dd ?
 try_first_len dd ?
@@ -2464,13 +2632,22 @@ composed    dd ?
 peek_left   dd ?
 finding     dd ?                ; 1 = first pass
 nrecords    dd ?
-records_seen dd ?
-nloops      dd ?
+bounding    dd ?                ; 1 = following sizes, see puerta.inc
+unsafe      dd ?                ; something may pass the small numbers with the size granted...
+never       dd ?                ; ... or with any
+trusted     dd ?                ; 1 = writing the copy that does not look
+write_kind  dd ?
+let_refs    dd ?
+outer_limit dd ?
+counter_way dd ?
+loop_depth  dd ?
+naccs       dd ?
+flags_of    dd ?
+alu_op      dd ?
+alu_kind    dd ?
 loop_id     dd ?                ; loop being compiled; 0 = none
 mark_slot   dd ?
-nborn       dd ?
 nplaces     dd ?
-loops       dd ?
 regs_taken  dd ?
 learning    dd ?
 align 8

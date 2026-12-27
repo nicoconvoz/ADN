@@ -2,9 +2,10 @@
 ; (a BO b) nor mirrored (b BO a), and the variables used the most live in the processor, where a use weighs double
 ; for each loop around it.
 ;
-; Each function is compiled three times. The first pass finds relations (relacion.inc). The second one only learns: how much each variable is used and which operations
-; come up again. The third one writes the code. The last two read the same source in the same way, so the numbers given
-; to variables and operations in order of appearance match.
+; Each function is compiled three times. The first pass finds relations (relacion.inc) and the gates of the loops
+; (puerta.inc). The second one only learns: how much each variable is used and which operations come up again. The third
+; one writes the code. The last two read the same source in the same way, so the numbers given to variables and
+; operations in order of appearance match.
 ;
 ; Each value has a number: two expressions with the same number are worth the same. 0 = not known. Where paths
 ; join (patch) or a loop starts, everything known is forgotten.
@@ -314,7 +315,23 @@ store_variable:                         ; rax = variable; its value is the one j
 .value: mov [rax+V_VALUE], rcx
         cmp dword [rax+V_TYPE], T_INT
         jne .small
-        cmp [load_end], rdi             ; a number just written there is small
+        cmp [bounding], 0
+        je .code
+        call bound_store
+.code:  cmp [trusted], 0
+        je .open
+        push rax
+        mov eax, [rax+V_REG]
+        test eax, eax
+        jz .apart
+        call store_in_place
+        jc .apart
+        pop rax
+        pop rax
+        ret
+.apart: pop rax
+        jmp .small
+.open:  cmp [load_end], rdi             ; a number just written there is small
         jne .look
         cmp [load_kind], 1
         je .small
@@ -347,6 +364,12 @@ right_to_rcx:                           ; keeps rax
 emit_alu:                               ; r8b = 01h add, 29h sub, 39h cmp: rax with the right operand. Keeps rax.
         push rax
         mov rdx, [right_val]
+        mov [alu_start], rdi
+        movzx eax, r8b
+        mov [alu_op], eax
+        mov [alu_val], rdx
+        mov eax, [right_kind]
+        mov [alu_kind], eax
         cmp [right_kind], 1
         je .number
         cmp [right_kind], 3
@@ -372,7 +395,8 @@ emit_alu:                               ; r8b = 01h add, 29h sub, 39h cmp: rax w
         shl dl, 3
         or dl, 0C0h
         emit al, r8b, dl
-.end:   pop rax
+.end:   mov [alu_end], rdi
+        pop rax
         ret
 
 ; Between the passes: the REG_COUNT places with most use get a register, if they are used more than the two

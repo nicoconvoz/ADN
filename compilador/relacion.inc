@@ -389,6 +389,8 @@ accumulation:
         mov [rax+R_VAR], edx
         cmp [finding], 0
         je .none
+        cmp [bounding], 0               ; it was decided before
+        jne .none
         mov [rax+R_NAME], rcx
         mov ecx, [loop_id]
         mov [rax+R_LOOP], ecx
@@ -450,9 +452,22 @@ s_held: push rbx
         mov eax, [tok_line]
         push rax
         call next_token
+        mov [let_code], rdi
         mov ebx, [r13+R_HELD]
+        cmp [bounding], 0
+        je .hidden
+        mov ebx, [r13+R_VAR]            ; the hidden variable does not exist yet: the accumulator in its place
         add rbx, [vars]
-        call .load
+        mov [write_kind], ACCUMULATOR
+        mov qword [rbx+V_MAG], 0
+        mov eax, [nrefs]
+        mov [let_refs], eax
+        mov rax, rbx
+        call note_read
+        jmp .held
+.hidden:
+        add rbx, [vars]
+.held:  call .load
         call emit_push
         push rdi
         mov ecx, [r13+R_PICK]

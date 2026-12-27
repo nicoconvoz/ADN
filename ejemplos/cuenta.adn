@@ -1,0 +1,10 @@
+# El número es el bucle: G i repite hasta que i llega a cero
+M principal
+Z total 0 A
+Z i 300000000 A
+G i
+    Z total total BJ i A
+    Z i i JB 1 A
+TAA
+V total A
+TGA

@@ -1,0 +1,100 @@
+# espera: 55 3213 5 0
+# espera: 5 0 0 0
+# espera: 2305843009214194449 514326 500 0
+# espera: -2305843009214194452 514326 500 0
+# espera: 2941102758252066635776 940986 25 0
+# espera: 1606938044258990275541962092341162602555259559162880351797248 21221 3 0
+# espera: 1152921504606852026 216498 50 0
+# espera: 1152921504606852027 216498 50 0
+# espera: 5050 -10100 101
+# espera: 0 0 6
+# espera: 16140901064495857664 -32281802128991715328 2305843009213693956
+# espera: 6338253001141147007483516026891 -12676506002282294014967032053779 1267650600228229401496703205381
+# espera: 3 3 5
+# espera: 6917529027641081901 -10376293541461622874 576460752303423498
+# espera: 2305843009213693987 2305843009213693852 10
+# espera: 3 2
+# espera: 3 1
+# espera: 2 2
+# espera: 2 1
+# espera: 1 2
+# espera: 1 1
+# espera: 0
+# espera: 2
+# espera: 679
+# falla: línea 96: división por cero
+# El número es el bucle: G i repite mientras i no sea cero. Cerca del borde, la cuenta crece igual
+M baja
+L i INT, t INT, k INT A
+Z x 0 A
+Z n 0 A
+G i
+    Z t t BJ k BO i A
+    Z x (x BO 31 BJ i) OJ 1000003 A
+    S i OJ 2 H== 0 T Z n n BJ 1 A TAA
+    Z i i JB 1 A
+TAA
+V t, x, n, i A
+TAG t A
+M sube
+L i INT, n INT, t INT A
+Z y t A
+G i H<= n
+    Z t t BJ i A
+    Z y y JB i BO 2 A
+    Z i i BJ 1 A
+TAA
+V t, y, i A
+TAG i A
+M principal
+Z z 0 A
+Z z MI baja (10, 0, 1) A
+Z z MI baja (0, 5, 9) A
+Z z MI baja (1000, 2305843009213693949, 1) A
+Z z MI baja (1000, -2305843009213693952, -1) A
+Z z MI baja (50, 1152921504606846976, 2305843009213693952) A
+Z z MI baja (7, 1606938044258990275541962092341162602522202993782792835301376, 1180591620717411303424) A
+Z z MI baja (100, 1152921504606846976, 1) A
+Z z MI baja (100, 1152921504606846977, 1) A
+Z z MI sube (1, 100, 0) A
+Z z MI sube (-5, 5, 0) A
+Z z MI sube (2305843009213693949, 2305843009213693955, 0) A
+Z z MI sube (1267650600228229401496703205376, 1267650600228229401496703205380, 1) A
+Z z MI sube (5, 1, 3) A
+Z z MI sube (576460752303423488, 576460752303423497, 1152921504606846976) A
+Z z MI sube (1, 9, 2305843009213693942) A
+Z a 3 A
+G a
+    Z b 2 A
+    G b
+        V a, b A
+        Z b b JB 1 A
+    TAA
+    Z a a JB 1 A
+TAA
+Z c 1267650600228229401496703205376 A
+G c
+    Z c c JO 1000000 A
+TAA
+V c A
+Z c 5 A
+G c JB 2
+    Z c c JB 1 A
+TAA
+V c A
+Z q 100 A
+Z d 7 A
+Z r 0 A
+G q
+    Z r r BJ q JO d A
+    Z q q JB 1 A
+TAA
+V r A
+Z q 3 A
+G q
+    Z d q JB 2 A
+    Z r r BJ 10 JO d A
+    Z q q JB 1 A
+TAA
+V r A
+TGA

@@ -126,6 +126,14 @@ emit_look:                              ; after emit_mix: jump if one of the ope
         jmp emit_if_big
 
 emit_sum:                               ; edx = K_BJ or K_JB, ecx = line
+        cmp [trusted], 0
+        je .open
+        mov r8b, 01h
+        mov ecx, 29h
+        cmp edx, K_BJ
+        cmovne r8d, ecx
+        jmp emit_alu
+.open:
         call new_site
         push rdx
         mov r8b, 01h                    ; add
@@ -148,6 +156,34 @@ emit_sum:                               ; edx = K_BJ or K_JB, ecx = line
         jmp emit_site_end
 
 emit_product:                           ; ecx = line
+        cmp [trusted], 0
+        je .open
+        mov rdx, [right_val]
+        cmp [right_kind], 1
+        je .by_number
+        emit 48h, 0C1h, 0F8h, 02h       ; sar rax,2
+        cmp [right_kind], 3
+        je .register
+        cmp [right_kind], 4
+        je .rcx
+        emit 48h, 0Fh, 0AFh, 83h        ; imul rax,[rbx+d32]
+        emit_d edx
+        ret
+.rcx:   mov edx, 1
+.register:
+        mov eax, edx
+        shr eax, 3
+        or al, 48h
+        and dl, 7
+        or dl, 0C0h
+        emit al, 0Fh, 0AFh, dl          ; imul rax,reg
+        ret
+.by_number:
+        sar rdx, 2
+        emit 48h, 69h, 0C0h             ; imul rax,rax,number
+        emit_d edx
+        ret
+.open:
         push rcx
         cmp [right_kind], 1
         je .ready
@@ -182,23 +218,11 @@ emit_division:                          ; edx = K_JO or K_OJ, ecx = line
         jle .checked
         call new_site                   ; by a known positive number nothing can fail
         push rdx
+        cmp [trusted], 0
+        jne .safe
         call emit_look
-        mov rdx, [right_val]
-        emit 0B9h                       ; mov ecx, number (times 4, like the dividend)
-        emit_d edx
-        emit 48h, 89h, 0C2h             ; mov rdx,rax
-        emit 48h, 0C1h, 0EAh, 32        ; shr rdx,32
-        emit 75h, 04h                   ; a small dividend takes the short division
-        emit 0F7h, 0F1h                 ; div ecx
-        emit 0EBh, 05h
-        emit 48h, 99h, 48h, 0F7h, 0F9h  ; cqo / idiv rcx
-        pop rdx
-        cmp edx, K_OJ
-        jne .quotient
-        emit 48h, 89h, 0D0h             ; mov rax,rdx
-        jmp emit_site_end
-.quotient:
-        emit 48h, 0C1h, 0E0h, 02h       ; shl rax,2
+.safe:  pop rdx
+        call emit_divide_by
         jmp emit_site_end
 .checked:
         push rdx
@@ -213,10 +237,86 @@ emit_division:                          ; edx = K_JO or K_OJ, ecx = line
         mov ecx, B_REM
         jmp emit_runtime
 
+; rax, small, by the number [right_val] (times 4, like rax), edx = K_JO or K_OJ. Nothing is divided:
+;   power of two, 2^L: a negative one first moves up by 2^L - 1, so that dropping bits goes towards zero;
+;   other d: x / d = x * m / 2^(64+k), with L = whole part of log2 d, k = L - 2 (at least 0) and m = the whole part of
+;   2^(64+k) / d, plus 1. The excess of m, less than d, weighs less than one unit as long as x * d < 2^(64+k), and x is
+;   at most 2^61. Rounding goes down, so a negative one gets 1 more.
+emit_divide_by:
+        push rbx
+        push r13
+        push r14
+        mov r13, [right_val]
+        shr r13, 2                      ; d
+        mov r14d, edx
+        bsr rbx, r13                    ; L
+        lea rax, [r13-1]
+        test rax, r13
+        jnz .by_product
+        emit 48h, 89h, 0C2h             ; mov rdx,rax
+        emit 48h, 0C1h, 0FAh, 63        ; sar rdx,63
+        emit 48h, 81h, 0E2h             ; and rdx,(d-1)*4
+        lea eax, [r13*4-4]
+        emit_d eax
+        emit 48h, 01h, 0C2h             ; add rdx,rax
+        cmp r14d, K_OJ
+        je .low_bits
+        emit 48h, 89h, 0D0h             ; mov rax,rdx
+        emit 48h, 0C1h, 0F8h, bl        ; sar rax,L
+        emit 48h, 83h, 0E0h, 0FCh       ; and rax,-4
+        jmp .end
+.low_bits:
+        emit 48h, 81h, 0E2h             ; and rdx,-d*4
+        lea eax, [r13*4]
+        neg eax
+        emit_d eax
+        emit 48h, 29h, 0D0h             ; sub rax,rdx
+        jmp .end
+.by_product:
+        sub ebx, 2
+        jns .shift
+        xor ebx, ebx
+.shift: mov edx, 1
+        mov ecx, ebx
+        shl rdx, cl
+        xor eax, eax
+        div r13
+        inc rax
+        push rax
+        emit 48h, 0C1h, 0F8h, 02h       ; sar rax,2
+        emit 48h, 0B9h                  ; mov rcx,m
+        pop rax
+        mov [rdi], rax
+        add rdi, 8
+        emit 49h, 89h, 0C0h             ; mov r8,rax
+        emit 48h, 0F7h, 0E9h            ; imul rcx
+        test ebx, ebx
+        jz .whole
+        emit 48h, 0C1h, 0FAh, bl        ; sar rdx,k
+.whole: emit 4Ch, 89h, 0C0h             ; mov rax,r8
+        emit 48h, 0C1h, 0F8h, 63        ; sar rax,63
+        emit 48h, 29h, 0C2h             ; sub rdx,rax
+        cmp r14d, K_OJ
+        je .rest
+        emit 48h, 8Dh, 04h, 95h         ; lea rax,[rdx*4]
+        emit_d 0
+        jmp .end
+.rest:  emit 48h, 69h, 0D2h             ; imul rdx,rdx,d
+        emit_d r13d
+        emit 4Ch, 89h, 0C0h             ; mov rax,r8
+        emit 48h, 29h, 0D0h             ; sub rax,rdx
+        emit 48h, 0C1h, 0E0h, 02h       ; shl rax,2
+.end:   pop r14
+        pop r13
+        pop rbx
+        ret
+
 emit_negate:                            ; ecx = line
         mov edx, SITE_NEGATE
         call new_site
         emit 48h, 0F7h, 0D8h            ; neg rax
+        cmp [trusted], 0
+        jne emit_site_end
         call emit_if_overflow
         emit 0A8h, 03h
         call emit_if_big
@@ -224,6 +324,22 @@ emit_negate:                            ; ecx = line
 
 ; r8b = condition code of the comparison, or CC_E if only equality matters. Leaves the flags. Keeps r8.
 emit_compare:                           ; ecx = line
+        cmp [trusted], 0
+        je .open
+        push r8
+        mov rcx, [left_code]
+        call bare_register
+        mov r8b, 39h
+        test eax, eax
+        jz .value
+        mov rdi, [left_code]
+        call emit_alu_on
+        pop r8
+        ret
+.value: call emit_alu
+        pop r8
+        ret
+.open:
         push r8
         mov edx, SITE_COMPARE
         call new_site

@@ -19,6 +19,7 @@ abren o cierran bloques. `#` empieza un comentario.
 | `S cond T … Y … TAA` | si, entonces, si no |
 | `S cond T … KR cond T … DE … TAA` | varias condiciones; con `KR`, `DE` es obligatorio |
 | `G cond … TAA` | repite mientras se cumpla |
+| `G i … TAA` | con un entero, repite mientras no sea cero |
 | `U valor X 1 … X 2, 3 … DE … TAA` | elige según el valor |
 | `BJ` `JB` `BO` `JO` `OJ` | suma, resta, producto, división, resto |
 | `H==` `H<` `H>` `H<=` `H>=` `P` | comparaciones; `P` entre dos valores es "distinto" |
@@ -103,23 +104,32 @@ Vienen de la Edición Espejo de Janax, con idea y arquitectura de Nicolás Astor
 - **Relación:** `3 BO 1 BJ 3 BO 2 BJ 3 BO 3` se hace como `3 BO (1 BJ 2 BJ 3)`: un producto en vez de tres. En un bucle,
   `Z t t BJ k BO i A` junta los `i` y multiplica una sola vez al terminar, si `k` no cambia y nada más en el bucle usa
   `t`. El factor puede ir adelante o atrás.
+- **La puerta:** un bucle que no tiene otro adentro se escribe dos veces. Al llegar, una sola pregunta por variable decide
+  si alguna cuenta podría dejar de ser chica en todas las vueltas. Si es seguro que no, corre la copia que no controla
+  nada; si no, la de siempre. El resultado es el mismo. No se arma si el bucle llama a una función, usa listas o
+  acumula sin que se sepa cuántas vueltas da.
+- **Dividir sin dividir:** `JO` y `OJ` por un número escrito en el programa se hacen con un producto.
 - **Camino derecho:** lo que se hace con números grandes queda al final de la función, así la cuenta chica no salta.
 
 Medianas de siete corridas en un Pentium G5420, contra la primera versión del compilador:
 
 | Programa | Antes | Ahora |
 |---|---|---|
-| Sumar de 1 a 300 millones | 471 ms | 499 ms |
-| Bucle doble, 81 millones de vueltas | 881 ms | 307 ms |
-| Cuentas repetidas y dadas vuelta, 30 millones de vueltas | 1309 ms | 709 ms |
+| Sumar de 1 a 300 millones | 471 ms | 88 ms |
+| Bucle doble, 81 millones de vueltas | 881 ms | 162 ms |
+| Cuentas repetidas y dadas vuelta, 30 millones de vueltas | 1309 ms | 396 ms |
 
-Los números sin tope tienen su precio: antes de tenerlos, la suma simple había bajado a unos 290 ms. Go sigue adelante, con 91 ms en
-el primero y 118 ms en el segundo, pero sus enteros se pasan de 64 bits sin avisar.
+Los mismos programas en ADN y en Go, con el mismo resultado (medianas de 9 corridas; 25 en los tres primeros):
 
-Lo que agrega la relación, con y sin ella (medianas de cinco corridas):
-
-| Programa | Sin | Con |
+| Programa | ADN | Go |
 |---|---|---|
-| Cuatro productos con el mismo factor, 50 millones de vueltas | 539 ms | 335 ms |
-| Sumar `k BO i` en un bucle, 100 millones de vueltas | 305 ms | 195 ms |
-| Lo mismo con un `k` de 39 cifras, 3 millones de vueltas | 135 ms | 9 ms |
+| Sumar de 1 a 300 millones | **88 ms** | 91 ms |
+| Lo mismo bajando, con `G i` | **88 ms** | 91 ms |
+| Sumar `k BO i`, 100 millones de vueltas | **32 ms** | 36 ms |
+| Lo mismo con un `k` de 39 cifras, 3 millones de vueltas | **5 ms** | 97 ms |
+| Factorial de 5000 y 300.000 vueltas con números grandes | **59 ms** | 125 ms |
+| Bucle doble con resto y condición, 81 millones de vueltas | 162 ms | **119 ms** |
+| Cuatro productos con el mismo factor y un resto, 50 millones de vueltas | 146 ms | **69 ms** |
+
+En los números chicos, Go no avisa cuando una cuenta se pasa de 64 bits. En los grandes, Go usa `math/big` y hace todos
+los productos que ADN junta con la relación.

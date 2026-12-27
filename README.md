@@ -41,6 +41,7 @@ node pruebas/azar.js          # expresiones al azar comparadas contra otro motor
 node pruebas/azar_listas.js   # listas y matrices al azar
 node pruebas/azar_programas.js # programas enteros al azar
 node pruebas/azar_grandes.js  # números de cientos de cifras
+node pruebas/azar_puerta.js   # bucles al borde de los números chicos
 ```
 
 La referencia del lenguaje, con lo que ya funciona y lo que falta, está en
