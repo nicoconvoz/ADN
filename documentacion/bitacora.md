@@ -13,7 +13,7 @@
 - Fracciones de más de 12.000 letras, donde Go gana, y sumas de decimales más cerca de las hechas en centavos cuando el total se lee en cada vuelta.
 - `LOGAR`, archivos y el ADN madre.
 
-## Sin publicar: todas las raíces, y matrices en capas (2026-12-27)
+## 1.7.0: todas las raíces, y matrices en capas (2026-12-27)
 
 - **Pedido de Nicolás: todas las raíces, como las fracciones.** Una raíz es una base con una fracción de exponente, y multiplicar es
   sumar exponentes: `2^(1/3)` por `√2` es `2^(5/6)`. `RZ (x, n)` es la de índice n, y n también puede ser una fracción.
@@ -29,7 +29,7 @@
   lugar. Ese 32 y lo que cuenta cada lectura (`LAYER_READ`) son criterio, probado en los casos de abajo.
 - **Lo que ahorra**, en millones de ciclos, con el llenado incluido, contra la 1.6.0:
 
-| Matriz de 200 × 200 | 1.6.0 | Ahora |
+| Matriz de 200 × 200 | 1.6.0 | 1.7.0 |
 |---|---|---|
 | llenarla con `√2` | 47 | 22 |
 | y sumarla 20 veces | 666 | 27 |
