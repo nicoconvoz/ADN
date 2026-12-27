@@ -23,6 +23,7 @@ W_OJ    = 32
 W_END   = 40
 W_PLACE = 48                    ; to read x again
 W_BARE  = 104                   ; 1 = the loop is G i, which ends at 0
+W_AFTER = 108                   ; 1 = it is used after the counter moves, so it goes one step past the end
 W_SIZE  = 128
 
 ; ---------------------------------------------------------------- first pass
@@ -45,6 +46,7 @@ find_rests:
         mov r15d, 1                     ; 1 = what is here is worked out in every turn
         mov [rest_prev], 0
         mov [rest_prev2], 0
+        mov [rest_after], 0
         call .advance
 .word:  mov eax, [tok]
         cmp eax, K_EOF
@@ -59,6 +61,13 @@ find_rests:
         je .sometimes
         cmp eax, K_TAA
         je .closes
+        cmp eax, K_A
+        jne .no_end
+        cmp [rest_after], 2
+        jne .next
+        mov [rest_after], 1
+        jmp .next
+.no_end:
         test r15d, r15d
         jz .next
         cmp eax, K_NAME
@@ -67,7 +76,17 @@ find_rests:
         je .may
         cmp eax, K_OPEN
         jne .next
-.may:   call .starts
+.may:   cmp eax, K_NAME
+        jne .may_start
+        cmp [rest_prev], K_Z
+        jne .may_start
+        call find_var
+        cmp rax, [counter_at]
+        jne .next
+        mov [rest_after], 2             ; from the end of this sentence on
+        jmp .next
+.may_start:
+        call .starts
         jne .next
         call .try
 .next:  call .advance
@@ -175,6 +194,8 @@ find_rests:
         cmp [counter_way], 0
         sete cl
         mov [rax+W_BARE], ecx
+        mov ecx, [rest_after]
+        mov [rax+W_AFTER], ecx
         push rax
         call next_token
         call .only_zero
@@ -481,6 +502,14 @@ walks_start:
         cmp dword [rbx+W_ZERO], 0
         jne .restore
         call .last_count                ; at the end
+        cmp dword [rbx+W_BARE], 0       ; there the last step stops at 0
+        jne .there
+        cmp dword [rbx+W_AFTER], 0
+        je .there
+        emit 48h, 05h                   ; add rax,step
+        mov eax, [rbx+W_STEP]
+        emit_d eax
+.there:
         mov rax, [walk_counter]
         call store_var
         call .value

@@ -3,7 +3,7 @@
 const fs = require('fs'), os = require('os'), path = require('path'), { spawnSync } = require('child_process');
 const N = +(process.argv[2] ?? 40); let seed = +(process.argv[3] ?? 1);
 const adn = path.resolve(process.argv[4] ?? path.join(__dirname, '../compilador/adn.exe'));
-const rnd = n => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return (seed >>> 8) % n; };
+const rnd = n => { seed = (Math.imul(seed, 1103515245) + 12345) & 0x7fffffff; return (seed >>> 8) % n; };
 const pick = a => a[rnd(a.length)];
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'adn-'));
 const CMP = { 'H<': (a, b) => a < b, 'H<=': (a, b) => a <= b, 'H>': (a, b) => a > b, 'H>=': (a, b) => a >= b, 'H==': (a, b) => a === b, P: (a, b) => a !== b };

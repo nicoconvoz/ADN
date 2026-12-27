@@ -2700,6 +2700,7 @@ nwalks      dd ?
 walk_setup  dd ?
 rest_prev   dd ?
 rest_prev2  dd ?
+rest_after  dd ?
 flags_of    dd ?
 alu_op      dd ?
 alu_kind    dd ?

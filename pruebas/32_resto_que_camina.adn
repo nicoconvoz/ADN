@@ -3,6 +3,7 @@
 # espera: -12345601
 # espera: 600018
 # espera: 9 210
+# espera: -5 -1
 # 53 son siete sietes y sobran 4; en un bucle, lo que sobra camina
 M principal
 Z x 7 BJ 7 BJ 7 BJ 7 BJ 7 BJ 7 BJ 7 BJ 1 BJ 3 A
@@ -38,4 +39,11 @@ G i, j H<= 20
     S (i BJ j) OJ 7 H== 0 T Z c c BJ 1 A Z s s BJ i BO j A TAA
 TAA
 V c, s A
+Z s 0 A
+Z i 24 A
+G i H>= 0
+    Z i i JB 1 A
+    Z s (i BO 5) OJ 1000003 A
+TAA
+V s, i A
 TGA
