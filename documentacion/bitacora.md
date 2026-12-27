@@ -9,6 +9,7 @@
 - Los textos que salen de un número o de una unión quedan en memoria, uno por cada texto distinto: falta que los textos sepan
   devolver la suya.
 - Cuentas de matrices enteras con `DEC`. En los bucles, los atajos sólo cuentan vueltas de contadores `INT`.
+- Fracciones de más de 12.000 letras, donde Go gana, y sumas de decimales comunes más cerca de las hechas en centavos.
 - `LOGAR`, archivos y el ADN madre.
 
 ## Sin publicar: decimales exactos (2026-12-27)
@@ -19,8 +20,19 @@
   variables, las listas, las funciones y la memoria ya sabían guardarla, y el código en el lugar para los números chicos es el
   mismo. Los `INT` no se volvieron más lentos: la carrera da 3.558 millones de ciclos (una corrida) y antes 3.652.
 - **El factor común sale antes de multiplicar,** no después, como en las relaciones: los números no crecen más de lo necesario.
-- Contra `big.Rat` de Go, con el mismo resultado (3 corridas, valor del medio): sumar tres millones de décimos, 0,63 s contra
-  2,54; sumar 1/1 … 1/3000, 0,04 contra 0,12.
+- **Contra Go.** Mismo trabajo y mismo resultado, mediana de 3, en millones de ciclos (`node carrera/correr.js 3 go decimales`).
+  Go usa `big.Rat`; "a mano" es Go con enteros y la cantidad de decimales sabida de antemano por el programador.
+
+| Programa | ADN | Go | Go a mano | Frente a Go | Memoria, ADN y Go |
+|---|---|---|---|---|---|
+| suma: tres millones de décimos | 2.148 | 9.647 | 30 | 78 % menos | 0,7 y 22 MB |
+| interés compuesto, 39 tasas y 360 meses | 73 | 793 | 24 | 91 % menos | 0,7 y 17 MB |
+| inversos: 1/1 + … + 1/5000 | 92 | 1.140 | | 92 % menos | 0,7 y 17 MB |
+| raíz de 2 por fracciones, 50.173 letras | 381 | 136 | | gasta 2,8 veces más | 0,9 y 13 MB |
+
+- **Dónde pierde.** La raíz duplica sus cifras en cada paso. Con 6.000 letras ADN gasta 16 contra 25, con 12.500 empatan (35 y
+  34), y con 100.000 gasta 1.458 contra 391. No se separó qué parte es multiplicar, cuál sacar el factor común y cuál mostrar.
+- Contra Go a mano, la suma gasta 72 veces más y el interés 3. Es lo que cuesta no tener que saber cuántos decimales habrá.
 - **Los atajos de bucles cuentan vueltas enteras.** Con un contador que va de 0.5 a 2.75 darían vueltas de menos o de más. Ahora
   preguntan el tipo al compilar: si hay un decimal, queda el bucle como se escribió. Con enteros no cuesta nada.
 - `x JO 2` no es la misma operación si `x` es `INT` o `DEC`, aunque valga lo mismo: el espejo las distingue.

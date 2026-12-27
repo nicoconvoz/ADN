@@ -1,0 +1,15 @@
+M principal
+Z total 0 A
+Z tasa 10 A
+G tasa H<= 200
+    Z x 1000.0 A
+    Z i 1 A
+    G i H<= 360
+        Z x x BO (1 BJ tasa JO 1000.0) A
+        Z i i BJ 1 A
+    TAA
+    Z total total BJ INT x A
+    Z tasa tasa BJ 5 A
+TAA
+V total A
+TGA

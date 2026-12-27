@@ -56,8 +56,9 @@ es `0.3`, y un tercio por 3 es 1. Hay un ejemplo en [decimales.adn](../ejemplos/
   que contener a todas. `1 + 1/2 + … + 1/3000` termina con más de mil cifras, y son todas ciertas.
 - Las raíces y los logaritmos casi nunca son una fracción: van a necesitar otra forma.
 
-Medido contra las fracciones de Go (`big.Rat`): tres millones de vueltas sumando décimos, 0,63 s contra 2,54; la suma de los 3000
-inversos, 0,04 contra 0,12. Los decimales del procesador son más rápidos que los dos, pero ahí `0.1 + 0.2` no es `0.3`.
+Medido contra las fracciones de Go (`big.Rat`), con el mismo resultado: ADN gasta entre 78 % y 92 % menos cómputo en sumas de
+décimos, interés compuesto y sumas de inversos. Con fracciones de más de unas 12.000 letras gana Go. Los números están en la
+[bitácora](bitacora.md). Los decimales del procesador son más rápidos que los dos, pero ahí `0.1 + 0.2` no es `0.3`.
 
 ## Listas y matrices
 
