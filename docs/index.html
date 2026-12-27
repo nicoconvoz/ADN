@@ -59,7 +59,7 @@ table{border-collapse:collapse;width:100%}td,th{text-align:left;padding:9px 12px
 <b>TGA</b></pre></div></section>
 <section class="band panel"><div class="in">
 <h2>El compilador arma el programa entero</h2>
-<div class="nums"><div><span class="big">44 KB</span>pesa el compilador, escrito a mano en assembler</div><div><span class="big">12 KB</span>pesa un programa chico, que corre sin instalar nada</div><div><span class="big">1 s</span>tardan mil millones de vueltas de un bucle con tres cuentas</div></div>
+<div class="nums"><div><span class="big">46 KB</span>pesa el compilador, escrito a mano en assembler</div><div><span class="big">12 KB</span>pesa un programa chico, que corre sin instalar nada</div><div><span class="big">1 s</span>tardan mil millones de vueltas de un bucle con tres cuentas</div></div>
 <p>No usa enlazador ni bibliotecas de terceros: lee el <code>.adn</code> y escribe el <code>.exe</code> de Windows de 64 bits.</p>
 <p><small>El tiempo es la mediana de cinco corridas, en una sola PC, del ejemplo <a href="https://github.com/nicoconvoz/ADN/blob/main/ejemplos/vueltas.adn">vueltas.adn</a>. En esa misma PC, cada vuelta salió unas 100 veces más rápida que en Python.</small></p>
 </div></section>
@@ -73,6 +73,7 @@ table{border-collapse:collapse;width:100%}td,th{text-align:left;padding:9px 12px
 <li>Una cuenta ya hecha no se repite, ni al derecho ni dada vuelta: es el espejo de Janax.</li>
 <li>Los bucles anidados entran en una línea, y una llave puede abrir uno o varios a la vez.</li>
 <li>Si una tabla es su propio espejo, recorre la mitad; si sólo vale la última vuelta de un bucle, va directo a ella.</li>
+<li>Una suma que avanza pareja sale de sus puntas: sumar de 1 a 300 millones es una sola cuenta.</li>
 <li>Los números enteros no tienen tope: crecen solos hasta donde alcance la memoria.</li>
 <li>Un bucle averigua una sola vez, antes de empezar, si sus números pueden crecer; si no, corre sin controles.</li>
 <li>Si varios productos comparten un factor, se multiplica una sola vez, al final.</li>

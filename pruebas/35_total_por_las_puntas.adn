@@ -1,0 +1,48 @@
+# espera: 1000003 20576069773457345662345734566047330220190 -166667166667
+# espera: 0 2700
+# espera: 0 338350
+# espera: -51 -101
+# espera: 1 0
+# falla: línea 47: división por cero
+# Lo que avanza parejo se suma por las puntas: la primera vuelta y la última, por la mitad de las vueltas
+M principal
+Z k 123456789012345678901234567890 A
+Z t 7 A
+Z u 0 A
+Z i 1 A
+G i H<= 1000000
+    Z t t BJ k BO (i JB 3) JB i A
+    Z u u JB i A
+    Z i i BJ 3 A
+TAA
+V i, t, u A
+Z t 0 A
+Z i 100 A
+G i
+    Z i i JB 2 A
+    Z t t BJ i BJ 5 A
+TAA
+V i, t A
+Z t 0 A
+Z i 100 A
+G i
+    Z t t BJ i BO i A
+    Z i i JB 1 A
+TAA
+V i, t A
+Z t 0 A
+Z i 50 A
+G i H> JB 51
+    Z t t BJ 9 JO 2 BO i JB 1 A
+    Z i i JB 1 A
+TAA
+V i, t A
+Z i 1 A
+Z t 0 A
+G i H< 1
+    Z t t BJ i A
+    Z i i BJ 1 A
+TAA
+V i, t A
+V t JO t A
+TGA

@@ -2,11 +2,9 @@ package main
 
 import "fmt"
 
+// The first turn and the last one, by half of the turns.
 func main() {
-	var s int64
-	k := int64(3)
-	for i := int64(1); i <= 100000000; i++ {
-		s += i
-	}
-	fmt.Println(k * s)
+	n := int64(100000000)
+	first, last := int64(3), 3*n
+	fmt.Println((first + last) * n / 2)
 }

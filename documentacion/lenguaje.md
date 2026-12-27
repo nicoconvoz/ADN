@@ -140,8 +140,12 @@ Vienen de la Edición Espejo de Janax, con idea y arquitectura de Nicolás Astor
   agrega la diagonal. Vale para bucles de dos números en una línea, sin llaves, con topes que sean un número o una variable
   y desde 32 de lado, medido: en tablas más chicas puede costar más de lo que ahorra. Si algo no se cumple, va entera. Que
   una cuenta sea simétrica se decide con dos valores de prueba; la chance de equivocarse es de 1 en 2^61, más o menos.
-- **El total:** si cada vuelta de un `G` pisa lo que hizo la anterior, sólo importa la última. El contador va directo ahí. Vale
+- **La última vuelta:** si cada vuelta de un `G` pisa lo que hizo la anterior, sólo importa la última. El contador va directo ahí. Vale
   cuando adentro sólo hay `Z` que no leen nada de la vuelta anterior, salvo el contador, y sólo se divide por números escritos.
+- **El total por las puntas:** 1 + 2 + … + 100 son 50 parejas de 101: la primera con la última, la segunda con la anteúltima.
+  Si un `G` sólo suma a totales algo que avanza parejo con el contador, hace la primera vuelta y la última, y multiplica por
+  la mitad de las vueltas. Vale desde 48 vueltas, medido, sin `S` adentro y con el contador sin multiplicarse por sí mismo ni
+  dividirse. En bucles más cortos corre como siempre, y averiguarlo cuesta unos 5 a 7 milmillonésimos de segundo por bucle.
 - **Dividir sin dividir:** `JO` y `OJ` por un número escrito en el programa se hacen con un producto.
 - **Camino derecho:** lo que se hace con números grandes queda al final de la función, así la cuenta chica no salta.
 
@@ -149,33 +153,32 @@ Medianas de siete corridas en un Pentium G5420, contra la primera versión del c
 
 | Programa | Antes | Ahora |
 |---|---|---|
-| Sumar de 1 a 300 millones | 471 ms | 88 ms |
-| Bucle doble, 81 millones de vueltas | 881 ms | 76 ms |
+| Sumar de 1 a 300 millones | 471 ms | 5 ms |
+| Bucle doble, 81 millones de vueltas | 881 ms | 38 ms |
 | Cuentas repetidas y dadas vuelta, 30 millones de vueltas | 1309 ms | 396 ms |
 
 ### ADN y Go
 
 Los programas están en [carrera](../carrera), escritos igual en los dos lenguajes. `correr.js` compara primero los resultados:
-si no son iguales, no hay tiempos. Medianas de 11 corridas, con Go 1.27.4, contando el arranque del programa.
+si no son iguales, no hay tiempos. Medianas de 15 corridas, con Go 1.27.4, contando el arranque del programa.
 
-ADN aplica solo la relación, el resto que camina, la mitad y la última vuelta, y Go no. Por eso hay una tercera columna: Go con ese truco escrito a
-mano, para que los dos hagan el mismo trabajo. ADN gana en los nueve, aunque en
-las sumas simples, en `3 BO i` y en los trucos a mano la diferencia es chica.
+ADN aplica solo sus atajos (la relación, el resto que camina, la mitad, la última vuelta y el total por las puntas), y Go no.
+Por eso hay una tercera columna: Go con ese mismo truco escrito a mano, para que los dos hagan el mismo trabajo. ADN gana en
+los diez. Donde el truco deja una sola cuenta, los dos tardan casi lo mismo que en arrancar, y esa diferencia no dice nada del
+lenguaje.
 
 | Programa | Resultado | ADN | Go | Go a mano |
 |---|---|---|---|---|
-| Sumar de 1 a 300 millones | 45000000150000000 | **88 ms** | 92 ms | |
-| Lo mismo bajando, con `G i` | 45000000150000000 | **88 ms** | 91 ms | |
-| Sumar `3 BO i`, 100 millones de vueltas | 15000000150000000 | **32 ms** | 36 ms | 35 ms |
-| Lo mismo con un factor de 39 cifras, 3 millones de vueltas | 51 cifras | **5 ms** | 97 ms | 8 ms |
-| Bucle doble sumando `i BO j`, 400 millones de vueltas | 40004000100000000 | **61 ms** | 172 ms | 64 ms |
-| Factorial de 5000 y 300.000 vueltas con números grandes | 16.365 letras | **59 ms** | 123 ms | |
-| Bucle doble con resto y condición, 81 millones de vueltas | 234373526043429 | **38 ms** | 119 ms | 52 ms |
-| Cuatro productos y un resto, 50 millones de vueltas; sólo vale la última | 998221 | **4 ms** | 69 ms | 7 ms |
-| Lo mismo, sumando el resto de todas las vueltas | 24999977131106 | **46 ms** | 83 ms | 50 ms |
-
-En el factor de 39 cifras y en los cuatro productos con una sola vuelta útil, la ventaja sobre Go común es del truco: a mano,
-los dos tardan casi lo mismo que en arrancar.
+| Sumar de 1 a 300 millones | 45000000150000000 | **5 ms** | 91 ms | 7 ms |
+| Lo mismo bajando, con `G i` | 45000000150000000 | **5 ms** | 91 ms | 7 ms |
+| Sumar `3 BO i`, 100 millones de vueltas | 15000000150000000 | **5 ms** | 36 ms | 7 ms |
+| Lo mismo con un factor de 39 cifras, 3 millones de vueltas | 51 cifras | **5 ms** | 98 ms | 7 ms |
+| Sumar los múltiplos de 7 hasta 300 millones | 6428571321428571 | **254 ms** | 337 ms | 306 ms |
+| Bucle doble sumando `i BO j`, 400 millones de vueltas | 40004000100000000 | **60 ms** | 173 ms | 63 ms |
+| Bucle doble con resto y condición, 81 millones de vueltas | 234373526043429 | **39 ms** | 119 ms | 52 ms |
+| Factorial de 5000 y 300.000 vueltas con números grandes | 16.365 letras | **58 ms** | 123 ms | |
+| Cuatro productos y un resto, 50 millones de vueltas; sólo vale la última | 998221 | **5 ms** | 70 ms | 7 ms |
+| Lo mismo, sumando el resto de todas las vueltas | 24999977131106 | **46 ms** | 82 ms | 50 ms |
 
 Una llave cuesta: en el bucle doble con resto, el tiempo llegó a duplicarse (de 158 a 311 ms, medido antes de que el resto
 caminara).

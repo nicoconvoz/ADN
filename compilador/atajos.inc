@@ -1,4 +1,4 @@
-; Shortcuts of loops, two ideas of Nicolas Astorga. Both are written in the source before compiling, like the loops in
+; Shortcuts of loops, ideas of Nicolas Astorga. They are written in the source before compiling, like the loops in
 ; one line (nidos.inc), and the loop as it was written is always there for when they do not hold.
 ;
 ; The half: 3 x 5 is 5 x 3, so a table is its own mirror. When both numbers of G i, j go over the same ones, and all
@@ -9,12 +9,17 @@
 ; The last turn: when each turn only writes again the same variables, without reading anything a turn leaves to the
 ; next one but the counter, only the last one counts. The counter goes there directly and the loop makes that turn.
 ;
+; The total: 1 + 2 + ... + 100 is 50 pairs of 101, the first with the last, the second with the one before the last... If
+; what each turn adds moves evenly with the counter, all the pairs are worth the same. So the loop makes its first turn
+; and its last one, and what they add, times the turns, is twice the total.
+;
 ; Does an expression change if i and j trade places? It is worked out twice, with two numbers for i and j and the same
 ; ones traded, modulo the prime 2^61 - 1. Names, numbers and what is not adding or multiplying become numbers without
 ; any order (sym_mix). If both results are the same the expression is symmetric; that it happens by chance has a
 ; probability of about 1 in 2^61.
 
 HALF_MIN = 32                   ; numbers in a row from which the half is worth it: measured with three kinds of table
+TOTAL_MIN = 48                  ; turns from which the total is worth it: measured with three kinds of sum
 MAX_NAMES = 16                  ; criterion: with more variables it is compiled as written
 PRIME = 1FFFFFFFFFFFFFFFh
 
@@ -86,36 +91,9 @@ last_turn:
         shr al, 1
         ret
 
-.look:  mov [name_count], 0
-        mov [turn_way], 0
-        mov [turn_step], 0
-        call next_token
-        cmp [tok], K_NAME
-        jne .no
-        mov rax, [tok_ptr]
-        mov [turn_name], rax
-        mov eax, [tok_len]
-        mov [turn_len], eax
-        call next_token
-        cmp [tok], K_CMP
-        jne .body
-        mov rax, [tok_val]
-        cmp eax, 0Ch
-        jb .no
-        mov [turn_way], eax
-        call next_token
-        cmp [tok], K_NUM
-        je .bound
-        cmp [tok], K_NAME
-        jne .no
-        call .is_counter
-        je .no
-.bound: mov rax, [tok_ptr]
-        mov [turn_bound], rax
-        mov eax, [tok_len]
-        mov [turn_blen], eax
-        call next_token
-.body:  sub rsp, 64
+.look:  call turn_header
+        jc .no
+        sub rsp, 64
         mov rdx, rsp
         call save_place
         call .written
@@ -126,12 +104,6 @@ last_turn:
         call .read
 .drop:  lea rsp, [rsp+64]               ; keeps the carry flag
         ret
-.no:    stc
-        ret
-.is_counter:
-        mov r9, [turn_name]
-        mov ecx, [turn_len]
-        jmp is_word
 
 .written:                               ; first time: what it writes, and that it only writes
         cmp [tok], K_TAA
@@ -141,7 +113,7 @@ last_turn:
         call next_token
         cmp [tok], K_NAME
         jne .no
-        call .is_counter
+        call is_counter
         je .step
         call names_add
         jc .no
@@ -181,12 +153,125 @@ last_turn:
         cmp [tok_big], 0
         jne .skip
         jmp .no
-.step:  cmp [turn_step], 0
+.step:  call turn_moves
+        jc .no
+        jmp .written
+.sentence:
+        call next_token
+        jmp .written
+.all:   jmp ends_loop
+.fine:  clc
+        ret
+.no:    stc
+        ret
+
+.read:                                  ; second time: what it reads was not left there by the turn before
+        cmp [tok], K_TAA
+        je .fine
+        call next_token                 ; the name after Z
+        call names_find                 ; its place, or none for the counter
+        mov eax, 0
+        jc .counter
+        lea eax, [r8+1]
+.counter:
+        push rax
+.value: call next_token
+        cmp [tok], K_A
+        je .read_one
+        cmp [tok], K_NAME
+        jne .value
+        call is_counter
+        je .value
+        call names_find
+        jc .value                       ; the loop does not write it
+        cmp r8d, [names_done]
+        jb .value                       ; written before in this turn
+        pop rax
+        jmp .no
+.read_one:                              ; they are listed in the order they are first written
+        pop rax
+        cmp eax, [names_done]
+        jbe .follow
+        mov [names_done], eax
+.follow:
+        call next_token
+        jmp .read
+
+; Something is written, the counter moves, and its end does not. Carry set if not.
+ends_loop:
+        cmp [turn_step], 0
+        je .no
+        cmp [name_count], 0
+        je .no
+        cmp [turn_way], 0               ; its end cannot change
+        je .fine
+        mov rax, [turn_bound]
+        xchg rax, [tok_ptr]
+        push rax
+        mov eax, [turn_blen]
+        xchg eax, [tok_len]
+        push rax
+        call names_find
+        pop rax
+        mov [tok_len], eax
+        pop [tok_ptr]
+        cmc
+        ret
+.fine:  clc
+        ret
+.no:    stc
+        ret
+
+; G counter, or G counter <comparison> end, with a number or another variable: leaves what it is in [turn_...], at the
+; first word inside. Carry set if it is anything else.
+turn_header:
+        mov [name_count], 0
+        mov [turn_way], 0
+        mov [turn_step], 0
+        call next_token
+        cmp [tok], K_NAME
+        jne .no
+        mov rax, [tok_ptr]
+        mov [turn_name], rax
+        mov eax, [tok_len]
+        mov [turn_len], eax
+        call next_token
+        cmp [tok], K_CMP
+        jne .fine
+        mov rax, [tok_val]
+        cmp eax, 0Ch
+        jb .no
+        mov [turn_way], eax
+        call next_token
+        cmp [tok], K_NUM
+        je .bound
+        cmp [tok], K_NAME
+        jne .no
+        call is_counter
+        je .no
+.bound: mov rax, [tok_ptr]
+        mov [turn_bound], rax
+        mov eax, [tok_len]
+        mov [turn_blen], eax
+        call next_token
+.fine:  clc
+        ret
+.no:    stc
+        ret
+
+is_counter:
+        mov r9, [turn_name]
+        mov ecx, [turn_len]
+        jmp is_word
+
+; At the counter after a Z: carry clear if the sentence is its step, one way, written once. Goes past it.
+turn_moves:
+        cmp [turn_step], 0
         jne .no
         call next_token
         cmp [tok], K_NAME
         jne .no
-        call .is_counter
+        call is_counter
         jne .no
         call next_token
         mov eax, K_BJ
@@ -211,61 +296,199 @@ last_turn:
         call next_token
         cmp [tok], K_A
         jne .no
-.sentence:
         call next_token
-        jmp .written
-.all:   cmp [turn_step], 0
-        je .no
-        cmp [name_count], 0
-        je .no
-        cmp [turn_way], 0               ; its end cannot change
-        je .fine
-        mov rax, [turn_bound]
-        xchg rax, [tok_ptr]
-        push rax
-        mov eax, [turn_blen]
-        xchg eax, [tok_len]
-        push rax
-        call names_find
-        pop rax
-        mov [tok_len], eax
-        pop [tok_ptr]
-        cmc
+        clc
         ret
-.fine:  clc
+.no:    stc
         ret
 
-.read:                                  ; second time: what it reads was not left there by the turn before
+; ---------------------------------------------------------------- the total
+
+; At a G: does it only add to totals something that moves evenly with the counter? Carry set if not. Stays at the G.
+even_total:
+        sub rsp, 64
+        mov rdx, rsp
+        call save_place
+        call .look
+        setc al
+        push rax
+        lea rdx, [rsp+8]
+        call load_place
+        pop rax
+        add rsp, 64
+        shr al, 1
+        ret
+
+.look:  call turn_header
+        jc .no
+        mov rax, [tok_ptr]
+        mov [half_body], rax
+        mov eax, [tok_line]
+        mov [half_line], eax
+        sub rsp, 64
+        mov rdx, rsp
+        call save_place
+        call .written
+        jc .drop
+        mov rdx, rsp
+        call load_place
+        mov [sym_bad], 0
+        call .even
+.drop:  lea rsp, [rsp+64]               ; keeps the carry flag
+        ret
+
+.written:                               ; first time: the totals, and one step of the counter
+        cmp [tok], K_TAA
+        je .all
+        cmp [tok], K_Z
+        jne .no
+        call next_token
+        cmp [tok], K_NAME
+        jne .no
+        call is_counter
+        je .step
+        call names_add
+        jc .no
+.skip:  call next_token
+        mov eax, [tok]
+        cmp eax, K_TAA
+        je .no
+        cmp eax, K_EOF
+        je .no
+        cmp eax, K_A
+        jne .skip
+        call next_token
+        jmp .written
+.step:  call turn_moves
+        jc .no
+        jmp .written
+.all:   mov rax, [tok_ptr]
+        sub rax, [half_body]
+        mov [half_blen], eax
+        jmp ends_loop
+
+.even:                                  ; second time: what is added has the counter once at most
         cmp [tok], K_TAA
         je .fine
-        call next_token                 ; the name after Z
-        call names_find                 ; its place, or none for the counter
-        mov eax, 0
-        jc .counter
-        lea eax, [r8+1]
-.counter:
-        push rax
-.value: call next_token
-        cmp [tok], K_A
-        je .read_one
-        cmp [tok], K_NAME
-        jne .value
-        call .is_counter
-        je .value
-        call names_find
-        jc .value                       ; the loop does not write it
-        cmp r8d, [names_done]
-        jb .value                       ; written before in this turn
-        pop rax
-        jmp .no
-.read_one:                              ; they are listed in the order they are first written
-        pop rax
-        cmp eax, [names_done]
-        jbe .follow
-        mov [names_done], eax
-.follow:
         call next_token
-        jmp .read
+        call names_find
+        jc .past
+        push r8
+        call next_token
+        call names_find
+        pop rax
+        jc .no
+        cmp eax, r8d
+        jne .no
+        cmp [tok], K_NAME
+        jne .no
+        call next_token
+        cmp [tok], K_BJ
+        je .adds
+        cmp [tok], K_JB
+        jne .no
+.adds:  xor eax, eax
+        call power_sum.more
+        cmp eax, 1
+        ja .no
+        cmp [sym_bad], 0
+        jne .no
+        cmp [tok], K_A
+        jne .no
+        call next_token
+        jmp .even
+.past:  call next_token
+        cmp [tok], K_A
+        jne .past
+        call next_token
+        jmp .even
+.fine:  clc
+        ret
+.no:    stc
+        ret
+
+; eax = the most times the counter is multiplied by itself in an expression; 2 = twice or more
+power_sum:
+        call power_term
+.more:  cmp [tok], K_BJ
+        je .add
+        cmp [tok], K_JB
+        jne .end
+.add:   push rax
+        call next_token
+        call power_term
+        pop rcx
+        cmp eax, ecx
+        cmovb eax, ecx
+        jmp .more
+.end:   ret
+power_term:
+        call power_sign
+.more:  cmp [tok], K_BO
+        je .times
+        cmp [tok], K_JO
+        je .divided
+        cmp [tok], K_OJ
+        je .divided
+        ret
+.times: push rax
+        call next_token
+        call power_sign
+        pop rcx
+        add eax, ecx
+        mov ecx, 2
+        cmp eax, ecx
+        cmova eax, ecx
+        jmp .more
+.divided:                               ; what is divided cannot have the counter
+        test eax, eax
+        jnz power_no
+        call next_token
+        cmp [tok], K_NUM
+        jne power_no
+        cmp [tok_big], 0
+        jne .whole
+        cmp [tok_val], 0
+        je power_no
+.whole: call next_token
+        xor eax, eax
+        jmp .more
+power_sign:
+        cmp rsp, [stack_limit]
+        jb power_no
+        cmp [tok], K_JB
+        jne .value
+        call next_token
+        jmp power_sign
+.value: cmp [tok], K_NAME
+        je .name
+        cmp [tok], K_NUM
+        je .one
+        cmp [tok], K_OPEN
+        jne power_no
+        call next_token
+        call power_sum
+        cmp [tok], K_CLOSE
+        jne power_no
+        push rax
+        call next_token
+        pop rax
+        ret
+.name:  call is_counter
+        je .counter
+        call names_find                 ; a total cannot be read
+        jnc power_no
+.one:   call next_token
+        xor eax, eax
+        ret
+.counter:
+        call next_token
+        mov eax, 1
+        ret
+power_no:
+        mov [sym_bad], 1
+        mov eax, 2
+        ret
 
 ; ---------------------------------------------------------------- the half
 
@@ -1004,4 +1227,126 @@ put_half:
         put 'BJ '
         call .kept
         put 'A '
+        ret
+
+; Before the G: when it goes to its end, the first turn and the last one, by half of the turns. The loop as written
+; comes after and finds the counter past its end. r15d = line of the G. Hidden: t = turns less one, a... = the totals before.
+put_total:
+        push r12
+        push r13
+        inc [nest_ids]
+        put 'S '
+        call put_counter
+        mov eax, [turn_way]
+        test eax, eax
+        jz .bare
+        lea rdx, [ways+rax*4-0Ch*4]
+        mov ecx, 4
+        call put_text
+        call put_end
+        put 'T Z '
+        call .turns
+        put '('
+        test [turn_way], 1
+        jnz .down
+        call put_end
+        put 'JB '
+        call put_counter
+        jmp .strict
+.down:  call put_counter
+        put 'JB '
+        call put_end
+.strict:
+        cmp [turn_way], 0Ch
+        je .one
+        cmp [turn_way], 0Fh
+        jne .whole
+.one:   put 'JB 1 '
+.whole: put ') JO '
+        call put_by
+        jmp .known
+.bare:  put 'H> 0 C '
+        call put_counter
+        put 'OJ '
+        call put_by
+        put 'H== 0 T Z '
+        call .turns
+        call put_counter
+        put 'JO '
+        call put_by
+        put 'JB 1 '
+.known: put 'A S '
+        call .turns
+        put 'H> '
+        mov eax, TOTAL_MIN - 2
+        call put_number
+        put 'T '
+        mov eax, [half_line]            ; if a total does not exist, the error is where it is written
+        call put_line
+        lea r12, [.save]
+        call .each
+        call .body
+        put 'Z '
+        call put_counter
+        call put_counter
+        cmp [turn_way], 0
+        je .back
+        test [turn_way], 1
+        jnz .back
+        put 'BJ ('
+        jmp .jump
+.back:  put 'JB ('
+.jump:  call .turns
+        put 'JB 1) BO '
+        call put_by
+        put 'A '
+        call .body
+        lea r12, [.sum]
+        call .each
+        put 'TAA TAA '
+        mov eax, r15d                   ; the line of the G again
+        call put_line
+        pop r13
+        pop r12
+        ret
+.turns: mov al, 't'
+.hidden:
+        mov byte [nest_name], 1
+        mov [nest_name+1], al
+        lea rdx, [nest_name]
+        mov ecx, 2
+        call put_text
+        mov eax, [nest_ids]
+        jmp put_number
+.body:  mov eax, [half_line]
+        call put_line
+        mov rdx, [half_body]
+        mov ecx, [half_blen]
+        call put_text
+        put ' '
+        ret
+.each:  xor r13d, r13d
+.name:  call r12
+        inc r13d
+        cmp r13d, [name_count]
+        jb .name
+        ret
+.kept:  lea eax, [r13+'a']
+        jmp .hidden
+.total: jmp put_half.total
+.save:  put 'Z '
+        call .kept
+        call .total
+        put 'A Z '
+        call .total
+        put '0 A '
+        ret
+.sum:   put 'Z '
+        call .total
+        call .kept
+        put 'BJ '
+        call .total
+        put 'BO ('
+        call .turns
+        put 'BJ 1) JO 2 A '
         ret

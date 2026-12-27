@@ -1,4 +1,4 @@
-// Tables that may be mirrored and loops where only the last turn may count, at random, compared with BigInt.
+// Tables that may be mirrored, loops where only the last turn may count and totals that may move evenly, at random, compared with BigInt.
 //   node pruebas/azar_atajos.js [programs] [seed] [compiler]
 const fs = require('fs'), os = require('os'), path = require('path'), { spawnSync } = require('child_process');
 const N = +(process.argv[2] ?? 40); let seed = +(process.argv[3] ?? 1);
@@ -23,9 +23,24 @@ const cond = names => { const a = even(names), k = rnd(4); if (k) { const c = rn
 let lines = 0;
 for (let p = 0; p < N; p++) {
   const src = ['M principal', 'Z k 3 A', 'Z t 1 A', 'Z u 2 A', 'Z w 0 A', 'Z i 0 A', 'Z j 0 A', 'Z n 0 A'], out = [], e = { k: 3n, t: 1n, u: 2n, w: 0n, i: 0n, j: 0n, n: 0n };
-  const set = (v, x) => { src.push(`Z ${v} ${x} A`); e[v] = BigInt(x); };
+  const set = (v, x) => { src.push(`Z ${v} ${x} A`); e[v] = BigInt(`${x}`.replace('JB ', '-')); };
   for (let b = 0; b < 14; b++) {
-    if (rnd(5) < 3) { // a table
+    const kind = rnd(8);
+    if (kind > 4) { // a total
+      const reads = !rnd(9), way = rnd(5), up = way < 2, bare = way === 4, step = 1 + rnd(4), turns = rnd(reads ? 90 : pick([5, 60, 900])), lo = rnd(9) - 4, hi = lo + turns;
+      set('i', bare ? step * turns : up ? lo : hi); const end = up ? hi : lo, byName = rnd(2); if (byName) set('n', end);
+      const cmp = ['H<=', 'H<', 'H>=', 'H>', ''][way], names = ['i', 'i', 'k', 'j', ...(reads ? ['t', 'u'] : [])], body = [], run = [];
+      if (!rnd(4)) set('k', (rnd(2) ? '' : 'JB ') + '123456789012345678901234567890'); else set('k', 3 + rnd(9));
+      const line = () => { const f = ['BJ', 'JB'], x = () => { if (reads) return leaf(names); const q = rnd(9), a = leaf(names.slice(2)), b = leaf(names), c = leaf(names.slice(2)); if (!q) return expr(names, 2);
+          const o = pick(f), r = rnd(2); return r ? [`${a[0]} BO (${b[0]} ${o} ${c[0]})`, e => a[1](e) * OPS[o](b[1](e), c[1](e))] : [`(${c[0]} BO ${a[0]} ${o} ${b[0]})`, e => OPS[o](c[1](e) * a[1](e), b[1](e))]; };
+        const v = pick(['t', 'u']), o = pick(f), p = x(), y = rnd(2) ? x() : null, z = pick(f);
+        body.push(`Z ${v} ${v} ${o} ${p[0]}${y ? ` ${z} ${y[0]}` : ''} A`); run.push(e => { const was = { ...e }; e[v] = OPS[o](e[v], p[1](was)); if (y) e[v] = OPS[z](e[v], y[1](was)); }); };
+      const m = 1 + rnd(3), at = rnd(m + 1), move = () => { body.push(`Z i i ${up ? 'BJ' : 'JB'} ${step} A`); run.push(f => { f.i += BigInt(up ? step : -step); }); };
+      for (let s = 0; s < m; s++) { if (s === at) move(); line(); } if (at === m) move();
+      src.push(`G i ${cmp} ${bare ? '' : byName ? 'n' : end}`, ...body, 'TAA');
+      const go = x => bare ? x !== 0n : CMP[cmp](x, BigInt(end)); while (go(e.i)) for (const f of run) f(e);
+      src.push('V i, t, u A'); out.push([e.i, e.t, e.u].join(' ')); src.push('Z k 3 A'); e.k = 3n;
+    } else if (kind < 3) { // a table
       const lo = rnd(7) - 2, hi = lo + rnd(pick([4, 40, 70, 70])), ways = [], first = {};
       const item = (v, l, h) => { const w = rnd(5); set('n', w < 2 ? h : l); // n is only used by one of them
         const num = rnd(3); first[v] = 0;

@@ -129,14 +129,21 @@ nest_pass:                              ; -> rdi = size. rbx = first byte not co
         call load_place
         add rsp, 64
         call last_turn                  ; only the last turn may count
+        lea r10, [put_last_turn]
+        jnc .shortcut
+        call even_total                 ; or the total may come from its two ends
+        lea r10, [put_total]
         jc .block
+.shortcut:
+        push r10
         inc [nests]
         mov rcx, r14
         call .copy
         mov rbx, r14
         mov eax, r15d
         call put_line
-        call put_last_turn
+        pop r10
+        call r10
         jmp .block
 
 .nest:  mov rdx, rsp

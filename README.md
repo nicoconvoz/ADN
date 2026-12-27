@@ -25,7 +25,8 @@ TGA
 
 ## Uso
 
-Primero hay que [construir el compilador](#construir-y-probar).
+El compilador ya armado está en la [última versión](https://github.com/nicoconvoz/ADN/releases/latest), con los ejemplos.
+También se puede [construir](#construir-y-probar).
 
 ```powershell
 .\compilador\adn.exe .\ejemplos\suma.adn
