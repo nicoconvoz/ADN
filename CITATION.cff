@@ -14,6 +14,7 @@ license: Apache-2.0
 repository-code: "https://github.com/nicoconvoz/ADN"
 url: "https://nicoconvoz.github.io/ADN/"
 version: "1.4.0"
+doi: 10.5281/zenodo.25694314
 date-released: "2026-12-27"
 keywords:
   - programming-language
