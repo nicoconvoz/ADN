@@ -36,7 +36,7 @@
 - La raíz de 2 por fracciones, paso a paso, bajó de 381 a 251 al mostrar mejor, y Go gasta 128. La potencia de arriba llega a los
   mismos dos números con 27.
 - La carrera entera, 21 programas: 8.453 contra 23.114, un 63 % menos. Go gana en dos: esas fracciones y `union_saludos`.
-- `azar_raices.js` compara con un modelo que conoce todos los primos: más de 1.100 programas y 57.000 renglones. `azar_mostrar.js`
+- `azar_raices.js` compara con un modelo que conoce todos los primos: 1.092 programas y 57.245 renglones. `azar_mostrar.js`
   revisa 3.000 números largos. De 31 roturas a propósito las pruebas notan 28; las otras tres sólo cambian cuánto tarda.
 
 ## Sin publicar: decimales exactos (2026-12-27)
