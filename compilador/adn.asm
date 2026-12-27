@@ -43,7 +43,11 @@ V_LEN  = 8
 V_TYPE = 12
 V_SLOT = 16                     ; offset from rbx
 V_CONST = 20
-V_SIZE = 32
+V_REG = 24                      ; register it lives in, or 0
+V_ORDER = 28                    ; order of birth in its function
+V_VALUE = 32                    ; number of its value (see espejo.inc), good only in V_EPOCH
+V_EPOCH = 40
+V_SIZE = 64
 V_LENT = 2                      ; in V_CONST: a structure that belongs to the caller
 ; Function entry
 F_NAME = 0
@@ -160,7 +164,8 @@ start:
 
         ; Tables: a variable, function or call needs at least 4 source bytes
         mov rcx, [src_len]
-        lea rcx, [rcx*8+V_SIZE*2]
+        shl rcx, 4
+        add rcx, V_SIZE*2
         call reserve
         mov [vars], rax
         mov rcx, [src_len]
@@ -198,6 +203,24 @@ start:
         lea rcx, [rcx*8+64]
         call reserve
         mov [counts], rax
+        mov ecx, 32
+        call reserve_table
+        mov [entries], rax
+        mov ecx, 8
+        call reserve_table
+        mov [journal], rax
+        mov ecx, 8
+        call reserve_table
+        mov [checks], rax
+        mov ecx, 4
+        call reserve_table
+        mov [wants], rax
+        mov ecx, 2
+        call reserve_table
+        mov [regs], rax
+        mov ecx, 16
+        call reserve_table
+        mov [uses], rax
 
         ; First look: checks the words and counts the functions; the last one is the main program
         call rewind
@@ -700,6 +723,7 @@ patch:  push rax
         mov [rdx-4], eax
         jmp .next
 .end:   mov [cmp_end], 0                ; someone can arrive here: the last comparison is not the only way in
+        call forget
         pop rax
         ret
 
@@ -753,9 +777,61 @@ emit_line:                              ; mov r8d, line (ecx)
         ret
 
 emit_overflow_check:                    ; ecx = line
-        emit 71h, 0Bh                   ; jno over the next 11 bytes
+        emit 0Fh, 80h                   ; jo to the end of the function: the good path never jumps
+        mov edx, [nchecks]
+        inc [nchecks]
+        shl rdx, 4
+        add rdx, [checks]
+        mov [rdx], rdi
+        mov [rdx+8], ecx
+        add rdi, 4
+        ret
+
+drop_checks:                            ; the code from rdi on is discarded, and its checks with it
+        mov ecx, [nchecks]
+.next:  test ecx, ecx
+        jz .end
+        mov eax, ecx
+        dec eax
+        shl rax, 4
+        add rax, [checks]
+        cmp [rax], rdi
+        jb .end
+        dec ecx
+        jmp .next
+.end:   mov [nchecks], ecx
+        ret
+
+emit_checks:                            ; where the checks of the function land; one for each line
+        push rbx
+        push r13
+        push r14
+        xor ebx, ebx
+        xor r13d, r13d                  ; line of the last one written
+.next:  cmp ebx, [nchecks]
+        jae .end
+        mov eax, ebx
+        shl rax, 4
+        add rax, [checks]
+        inc ebx
+        mov ecx, [rax+8]
+        cmp ecx, r13d
+        je .same
+        mov r13d, ecx
+        mov r14, rdi
+        push rax
         call emit_line
         runtime B_OVERFLOW
+        pop rax
+.same:  mov rcx, [rax]
+        mov rdx, r14
+        sub rdx, rcx
+        sub edx, 4
+        mov [rcx], edx
+        jmp .next
+.end:   pop r14
+        pop r13
+        pop rbx
         ret
 
 emit_push:
@@ -764,7 +840,7 @@ emit_push:
         ret
 
 ; Loads remember themselves so a simple right operand can go straight to rcx.
-; load_kind: 0 = variable, 1 = number, 2 = text; load_val = offset or number
+; load_kind: 0 = variable, 1 = number, 2 = text, 3 = variable in a register; load_val = offset, number or register
 emit_load:                              ; ecx = kind, rdx = value
         mov [load_start], rdi
         mov [load_kind], ecx
@@ -777,12 +853,28 @@ emit_load:                              ; ecx = kind, rdx = value
 load_bytes:                             ; r8b = 0 for rax, 1 for rcx
         cmp ecx, 1
         je .number
-        ja .text
+        cmp ecx, 3
+        je .register
+        ja .none
+        cmp ecx, 2
+        je .text
         emit 48h, 8Bh                   ; mov reg,[rbx+d32]
         shl r8b, 3
         or r8b, 83h
         emit r8b
         emit_d edx
+        ret
+.none:  ret
+.register:
+        mov eax, edx                    ; mov rax or rcx, reg
+        shr eax, 3
+        shl eax, 2
+        or al, 48h
+        and dl, 7
+        shl dl, 3
+        or dl, r8b
+        or dl, 0C0h
+        emit al, 89h, dl
         ret
 .text:  emit 49h, 8Dh                   ; lea reg,[r12+d32]
         shl r8b, 3
@@ -807,8 +899,8 @@ load_bytes:                             ; r8b = 0 for rax, 1 for rcx
         add rdi, 8
         ret
 
-; After the right operand: left in rax, right in rcx. rcx = position after the push of the left one.
-; Preserves eax.
+; After the right operand: left in rax, right wherever [right_kind] says. rcx = position after the push of the
+; left one. Preserves eax.
 join_operands:
         push rax
         cmp [load_start], rcx
@@ -819,18 +911,22 @@ join_operands:
         dec [pushes]
         mov ecx, [load_kind]
         mov rdx, [load_val]
-        mov r8d, 1
-        call load_bytes
+        mov [right_kind], ecx
+        mov [right_val], rdx
+        cmp ecx, 2
+        je .far
+        cmp ecx, 1
+        jne .end
+        movsxd rax, edx
+        cmp rax, rdx
+        je .end
+.far:   call right_to_rcx
         jmp .end
 .stack: emit 48h, 89h, 0C1h, 58h        ; mov rcx,rax / pop rax
+        mov [right_kind], 4
 .end:   mov [load_end], 0
         mov [cmp_end], 0
         pop rax
-        ret
-
-emit_store:                             ; ecx = slot
-        emit 48h, 89h, 83h
-        emit_d ecx
         ret
 
 ; Copies the text in rdx, r8d bytes, to the program -> edx = its offset
@@ -851,6 +947,8 @@ add_text:
         pop rdi
         pop rsi
         ret
+
+include 'espejo.inc'
 
 ; ---------------------------------------------------------------- expressions
 
@@ -874,6 +972,7 @@ expression:
         require e, t_need_log
         pop rcx
         call patch
+        mov [value_now], 0
         jmp .more
 .end:   ret
 
@@ -893,6 +992,7 @@ and_level:
         require e, t_need_log
         pop rcx
         call patch
+        mov [value_now], 0
         jmp .more
 .end:   ret
 
@@ -909,7 +1009,8 @@ not_level:
         jne .value
         xor byte [rdi-5], 1             ; the opposite comparison
         ret
-.value: emit 83h, 0F0h, 01h             ; xor eax,1
+.value: mov [value_now], 0
+        emit 83h, 0F0h, 01h             ; xor eax,1
         ret
 
 comparison:
@@ -943,14 +1044,21 @@ comparison:
         cmp eax, T_TX
         je .text
 .direct:
-        emit 48h, 39h, 0C8h, 0Fh        ; cmp rax,rcx / setcc al / movzx eax,al
+        push r8
+        mov r8b, 39h                    ; cmp rax, right
+        call emit_alu
+        pop r8
+        emit 0Fh                        ; setcc al / movzx eax,al
         or r8b, 90h
         emit r8b
         emit 0C0h, 0Fh, 0B6h, 0C0h
         mov [cmp_end], rdi
+        mov [value_now], 0
         mov eax, T_LOG
         ret
 .text:  push r8
+        call right_to_rcx
+        mov [value_now], 0
         runtime B_TEXT_EQ
         pop r8
         mov eax, T_LOG
@@ -959,39 +1067,37 @@ comparison:
         emit 83h, 0F0h, 01h
 .end:   ret
 
-sum:    call product
+sum:    push rdi                        ; where its code starts, and what the mirror had noted by then
+        mov ecx, [njournal]
+        push rcx
+        call product
 .more:  mov ecx, [tok]
         cmp ecx, K_BJ
         je .have
         cmp ecx, K_JB
         je .have
+        add rsp, 16
         ret
-.have:  push rcx
-        mov ecx, [tok_line]
-        push rcx
-        cmp eax, T_INT
-        require e, t_need_int
-        call next_token
-        call emit_push
-        push rdi
+.have:  call left_operand
         call product
-        cmp eax, T_INT
-        require e, t_need_int
-        pop rcx
-        call join_operands
-        pop r9
-        pop rdx
-        mov cl, 01h                     ; add rax,rcx
+        call right_operand
+        push rdx
+        push r9
+        mov r8b, 01h                    ; add
         cmp edx, K_BJ
         je .op
-        mov cl, 29h                     ; sub rax,rcx
-.op:    emit 48h, cl, 0C8h
-        mov ecx, r9d
+        mov r8b, 29h                    ; sub
+.op:    call emit_alu
+        pop rcx
         call emit_overflow_check
-        mov eax, T_INT
+        pop rdx
+        call mirror_operation
         jmp .more
 
 product:
+        push rdi
+        mov ecx, [njournal]
+        push rcx
         call sign
 .more:  mov ecx, [tok]
         cmp ecx, K_BO
@@ -1000,38 +1106,70 @@ product:
         je .have
         cmp ecx, K_OJ
         je .have
+        add rsp, 16
         ret
-.have:  push rcx
-        mov ecx, [tok_line]
-        push rcx
-        cmp eax, T_INT
-        require e, t_need_int
-        call next_token
-        call emit_push
-        push rdi
+.have:  call left_operand
         call sign
-        cmp eax, T_INT
-        require e, t_need_int
-        pop rcx
-        call join_operands
-        pop rcx
-        pop rdx
+        call right_operand
+        push rdx
+        mov ecx, r9d
         cmp edx, K_BO
         jne .divide
-        emit 48h, 0Fh, 0AFh, 0C1h       ; imul rax,rcx
+        push rcx
+        call emit_product
+        pop rcx
         call emit_overflow_check
         jmp .done
 .divide:
-        push rdx
-        call emit_line
-        pop rdx
-        mov ecx, B_DIV
-        cmp edx, K_JO
-        je .call
-        mov ecx, B_REM
-.call:  call emit_runtime
-.done:  mov eax, T_INT
+        call emit_division
+.done:  pop rdx
+        call mirror_operation
         jmp .more
+
+; At an operator, the left value in rax: sets it aside with what is known about it. Leaves five words on the
+; stack for right_operand and mirror_operation.
+left_operand:
+        pop r8
+        push rcx                        ; operator
+        mov ecx, [tok_line]
+        push rcx
+        push [value_now]
+        mov ecx, [cost_now]
+        push rcx
+        cmp eax, T_INT
+        require e, t_need_int
+        push r8
+        call next_token
+        call emit_push
+        pop r8
+        push rdi
+        jmp r8
+
+; -> edx = operator, r9d = line; the left value's number and cost stay in [left_value] and [left_cost]
+right_operand:
+        cmp eax, T_INT
+        require e, t_need_int
+        pop r8
+        pop rcx
+        push r8
+        call join_operands
+        pop r8
+        pop rcx
+        mov [left_cost], ecx
+        pop [left_value]
+        pop r9
+        pop rdx
+        jmp r8
+
+; edx = operator; the start of the expression and its journal are on top of the caller's stack
+mirror_operation:
+        mov r9, [rsp+8]
+        mov r8, [rsp+16]
+        mov r11, [left_value]
+        mov r10d, [left_cost]
+        call mirror
+        mov eax, T_INT
+        ret
 
 sign:   cmp [tok], K_JB
         jne value
@@ -1045,6 +1183,7 @@ sign:   cmp [tok], K_JB
         require e, t_need_int
         pop rcx
         emit 48h, 0F7h, 0D8h            ; neg rax
+        mov [value_now], 0
         jmp emit_overflow_check
 
 value:  mov eax, [tok]
@@ -1072,10 +1211,12 @@ value:  mov eax, [tok]
         call note_read
         mov [owned], 0
         mov [last_var], rax
-        mov edx, [rax+V_SLOT]
+        call count_use
+        call variable_value
         push qword [rax+V_TYPE]
-        xor ecx, ecx
-        call emit_load
+        mov edx, [rax+V_SLOT]
+        mov eax, [rax+V_REG]
+        call emit_load_from
         pop rax
         mov eax, eax
         jmp next_token
@@ -1083,14 +1224,17 @@ value:  mov eax, [tok]
         mov ecx, 1
         mov rdx, [tok_val]
         call emit_load
+        call number_value
         mov eax, T_INT
         jmp next_token
-.yesno: mov ecx, 1
+.yesno: mov [value_now], 0
+        mov ecx, 1
         mov rdx, [tok_val]
         call emit_load
         mov eax, T_LOG
         jmp next_token
-.text:  mov rdx, [tok_ptr]
+.text:  mov [value_now], 0
+        mov rdx, [tok_ptr]
         inc rdx
         mov r8d, [tok_len]
         sub r8d, 2
@@ -1171,6 +1315,7 @@ call_function:
         emit_d eax
         mov eax, [rbx+F_RET]
         mov [owned], 1
+        mov [value_now], 0
         pop r13
         pop rbx
         jmp next_token
@@ -1226,7 +1371,7 @@ add_var:
 add_named_var:
         mov eax, [nvars]
         inc [nvars]
-        shl rax, 5                      ; V_SIZE
+        shl rax, 6                      ; V_SIZE
         add rax, [vars]
         mov [rax+V_NAME], r8
         mov [rax+V_LEN], r9d
@@ -1234,6 +1379,14 @@ add_named_var:
         add [next_slot], 8
         mov [rax+V_SLOT], ecx
         mov dword [rax+V_CONST], 0
+        mov dword [rax+V_TYPE], 0
+        mov qword [rax+V_EPOCH], 0      ; epochs start at 1
+        mov ecx, [nborn]
+        inc [nborn]
+        mov [rax+V_ORDER], ecx
+        mov r8, [regs]
+        movzx ecx, byte [r8+rcx*2]
+        mov [rax+V_REG], ecx
         ret
 
 type_name:                              ; reads INT, TX or LOG -> eax
@@ -1248,8 +1401,39 @@ type_name:                              ; reads INT, TX or LOG -> eax
 ; ---------------------------------------------------------------- functions
 
 function:
+        push rsi
+        push rdi
+        mov [learning], 1
+        push rsi
+        lea rsi, [state]
+        lea rdi, [state_kept]
+        mov ecx, state_end - state
+        rep movsb
+        pop rsi
+        mov rdi, [rsp]
+        call function_pass
+        call choose_registers
+        mov [learning], 0
+        lea rsi, [state_kept]
+        lea rdi, [state]
+        mov ecx, state_end - state
+        rep movsb
+        pop rdi
+        pop rsi
+        call function_pass
+        call clear_learned
+        inc [nfuncs]
+        ret
+
+function_pass:
         push rbx
         push r13
+        mov [nborn], 0
+        mov [nentries], 0
+        mov [njournal], 0
+        mov [nchecks], 0
+        mov [loops], 0
+        call forget
         call next_token
         cmp [tok], K_NAME
         require e, t_need_name
@@ -1269,6 +1453,8 @@ function:
         mov [rbx+F_CODE], eax
         mov eax, [nargs]
         mov [rbx+F_ARGS], eax
+        mov dword [rbx+F_NARGS], 0
+        mov dword [rbx+F_RET], 0
         mov [nvars], 0
         mov [depth], 0
         mov [closed], 0
@@ -1277,6 +1463,11 @@ function:
         cmp eax, [total_funcs]
         sete [is_main]
         call next_token
+        cmp [learning], 0
+        jne .inputs
+        cmp [is_main], 0
+        jne .inputs
+        call emit_keep_registers
 
 .inputs:                                ; L name TYPE, ... A
         cmp [tok], K_L
@@ -1314,6 +1505,18 @@ function:
         mov [r8+rcx*8], eax
         mov eax, [rdx+V_SLOT]
         mov [r8+rcx*8+4], eax
+        mov ecx, [rdx+V_REG]
+        test ecx, ecx
+        jz .input_end
+        mov r8d, ecx                    ; mov reg,[rbx+slot]
+        shr r8d, 3
+        shl r8d, 2
+        or r8b, 48h
+        and cl, 7
+        shl cl, 3
+        or cl, 83h
+        emit r8b, 8Bh, cl
+        emit_d eax
         jmp .input_end
 .read:  push rdx                        ; the main program asks the outside world
         push rax
@@ -1327,9 +1530,9 @@ function:
         pop rax
         lea ecx, [B_READ_INT+(rax-T_INT)*4]
         call emit_runtime
-        pop rdx
-        mov ecx, [rdx+V_SLOT]
-        call emit_store
+        pop rax
+        mov [value_now], 0
+        call store_variable
 .input_end:
         cmp [tok], K_COMMA
         je .input
@@ -1353,7 +1556,7 @@ function:
         lea rdx, [t_need_tga]
         jmp compile_error
 .closed:
-        inc [nfuncs]
+        call emit_checks
         pop r13
         pop rbx
         ret
@@ -1424,7 +1627,8 @@ s_let:                                  ; Z name value A
 .store: mov ecx, [rbx+V_SLOT]
         cmp eax, 0FFh
         ja .structure
-        call emit_store
+        mov rax, rbx
+        call store_variable
         jmp .stored
 .structure:
         emit 48h, 8Dh, 8Bh              ; lea rcx,[rbx+slot]
@@ -1457,8 +1661,7 @@ s_const:                                ; W name value A
         pop rcx
         mov [rax+V_TYPE], ecx
         mov dword [rax+V_CONST], 1
-        mov ecx, [rax+V_SLOT]
-        call emit_store
+        call store_variable
         pop r14
         pop r13
         jmp sentence_end
@@ -1478,9 +1681,9 @@ s_inner:                                ; I name TYPE, ... A : starts at 0, "" o
         inc ecx
 .zero:  xor edx, edx
         call emit_load
-        pop rdx
-        mov ecx, [rdx+V_SLOT]
-        call emit_store
+        mov [value_now], 0
+        pop rax
+        call store_variable
         cmp [tok], K_COMMA
         je s_inner
         jmp sentence_end
@@ -1596,6 +1799,8 @@ s_while:                                ; G cond ... TAA
         push r15
         mov ebx, [tok_line]
         mov r13d, [nrefs]
+        call forget                     ; it is also reached from the end of the loop
+        inc [loops]
         mov r14, rdi
         call condition
         push rcx
@@ -1629,6 +1834,7 @@ s_while:                                ; G cond ... TAA
         lea rdx, [t_fixed]
         jmp error_at
 .can_end:
+        dec [loops]
         emit 0E9h                       ; back to the condition
         mov rax, r14
         sub rax, rdi
@@ -1651,10 +1857,14 @@ s_select:                               ; U value [X value, ... sentences]* [DE 
         call expression
         call single_value
         mov r13d, eax                   ; type
-        mov r14d, [next_slot]           ; hidden variable with the value
-        add [next_slot], 8
-        mov ecx, r14d
-        call emit_store
+        push rax
+        xor r8d, r8d                    ; nameless variable with the value
+        xor r9d, r9d
+        call add_named_var
+        pop rcx
+        mov [rax+V_TYPE], ecx
+        mov r14, rax
+        call store_variable
         xor ebx, ebx                    ; chain to the end
         cmp [tok], K_X
         require e, t_need_x
@@ -1665,12 +1875,13 @@ s_select:                               ; U value [X value, ... sentences]* [DE 
         require e, t_type
         cmp eax, T_TX
         je .text
-        emit 48h, 3Bh, 83h              ; cmp rax,[rbx+slot]
-        emit_d r14d
+        call .held
+        mov r8b, 39h                    ; cmp rax, held value
+        call emit_alu
         emit 0Fh, 84h                   ; je
         jmp .link
-.text:  emit 48h, 8Bh, 8Bh              ; mov rcx,[rbx+slot]
-        emit_d r14d
+.text:  call .held
+        call right_to_rcx
         runtime B_TEXT_EQ
         emit 85h, 0C0h, 0Fh, 85h        ; test eax,eax / jnz
 .link:  mov ecx, r15d
@@ -1705,6 +1916,19 @@ s_select:                               ; U value [X value, ... sentences]* [DE 
         pop rbx
         jmp next_token
 
+.held:  mov rax, r14                    ; the held value as right operand
+        call count_use
+        mov ecx, [rax+V_SLOT]
+        mov [right_kind], 0
+        mov edx, [rax+V_REG]
+        test edx, edx
+        jz .memory
+        mov [right_kind], 3
+        mov ecx, edx
+.memory:
+        mov [right_val], rcx
+        ret
+
 s_return:                               ; TAG [value] A
         cmp [is_main], 0
         require e, t_need_tga
@@ -1735,6 +1959,7 @@ s_return:                               ; TAG [value] A
         cmp eax, ecx
         require e, t_type
 .first: mov [rdx+F_RET], eax
+        call emit_return_registers
         emit 0C3h
         call sentence_end
         jmp leaves
@@ -2021,6 +2246,7 @@ roman:                                  ; one or two letters, value; from larges
         db 'I', 0, 0, 0
         dd 1
         dq 0
+registers       db 6, 7, 5, 13, 14, 15
 comparisons:
         dw '==', CC_E, '<=', 0Eh, '=<', 0Eh, '>=', 0Dh, '=>', 0Dh, 0
 
@@ -2132,6 +2358,49 @@ base:   file 'base.bin'
 BASE_SIZE = $ - base
 
 align 8
+state:                          ; what the first pass of a function moves and the second starts from again
+tok_ptr     dq ?
+tok_val     dq ?
+nvars       dd ?, ?
+nwrites     dd ?, ?
+line        dd ?
+tok         dd ?
+tok_len     dd ?
+tok_line    dd ?
+prev_line   dd ?
+texts_len   dd ?
+next_slot   dd ?
+nargs       dd ?
+nrefs       dd ?
+exits       dd ?                ; TAG and TGA seen
+pushes      dd ?
+state_end:
+state_kept rb state_end - state
+align 8
+entries     dq ?                ; see espejo.inc
+journal     dq ?                ; operations brought back while learning: order, weight
+wants       dq ?                ; times each operation is brought back
+uses        dq ?                ; weight of each variable (even) and operation (odd)
+checks      dq ?                ; overflow checks of the function: where they jump from, line
+regs        dq ?                ; register of each one
+epoch       dq ?
+last_value  dq ?
+value_now   dq ?                ; number of the value just computed
+left_value  dq ?
+right_val   dq ?
+cost_now    dd ?
+left_cost   dd ?
+right_kind  dd ?
+nentries    dd ?
+known_from  dd ?
+njournal    dd ?
+nchecks     dd ?
+nborn       dd ?
+nplaces     dd ?
+loops       dd ?
+regs_taken  dd ?
+learning    dd ?
+align 8
 stack_limit dq ?
 out_handle  dq ?
 in_name     dq ?
@@ -2147,32 +2416,17 @@ args        dq ?
 refs        dq ?                ; variables read, in order
 writes      dq ?                ; variables written, in order
 func        dq ?                ; function being compiled
-tok_ptr     dq ?
-tok_val     dq ?
 load_start  dq ?
 load_end    dq ?
 load_val    dq ?
 cmp_end     dq ?                ; end of the last comparison emitted
 moved       dd ?, ?
-nvars       dd ?, ?
-nwrites     dd ?, ?
 argc        dd ?
 old_cp      dd ?
-line        dd ?
-tok         dd ?
-tok_len     dd ?
-tok_line    dd ?
-prev_line   dd ?
 load_kind   dd ?
-texts_len   dd ?
-next_slot   dd ?
 nfuncs      dd ?
 total_funcs dd ?
-nargs       dd ?
-nrefs       dd ?
-exits       dd ?                ; TAG and TGA seen
 depth       dd ?
-pushes      dd ?
 data_end    dd ?
 text_size   dd ?
 texts_rva   dd ?

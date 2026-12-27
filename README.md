@@ -38,6 +38,8 @@ Primero hay que [construir el compilador](#construir-y-probar).
 FASM=/ruta/a/FASM.EXE bash compilador/armar.sh   # FASM se baja de https://flatassembler.net
 bash pruebas/correr.sh        # programas de prueba, cada uno con su resultado esperado
 node pruebas/azar.js          # expresiones al azar comparadas contra otro motor
+node pruebas/azar_listas.js   # listas y matrices al azar
+node pruebas/azar_programas.js # programas enteros al azar
 ```
 
 La referencia del lenguaje, con lo que ya funciona y lo que falta, está en

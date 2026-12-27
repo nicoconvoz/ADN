@@ -1,0 +1,21 @@
+# espera: -20 20
+# espera: 21 35
+# espera: 6
+# La resta dada vuelta no es la misma cuenta, y una copia hecha en una rama no vale después de ella
+M principal
+Z a 3 A
+Z b 7 A
+Z c 5 A
+V (a JB b) BO c, (b JB a) BO c A
+S c H== 1 T
+    Z a b A
+TAA
+V a BO b, b BO c A
+Z i 1 A
+Z t 1 A
+G i H<= 3
+    Z t t BO i A
+    Z i i BJ 1 A
+TAA
+V t A
+TGA

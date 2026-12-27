@@ -129,6 +129,7 @@ read_place:                             ; LF name coordinates
         mov ecx, [rbx+V_SLOT]
         call emit_structure
         runtime B_GET
+        mov [value_now], 0
         movzx eax, byte [rbx+V_TYPE]
         pop r13
         pop rbx
@@ -165,7 +166,8 @@ measure:                                ; FH name, or FH (name, dimension)
         mov ecx, r13d
         call emit_line
         runtime B_DIM
-.end:   mov eax, T_INT
+.end:   mov [value_now], 0
+        mov eax, T_INT
         pop r13
         pop rbx
         ret

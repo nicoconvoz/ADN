@@ -1,0 +1,40 @@
+# espera: 48 48 13
+# espera: 70 24
+# espera: 49 49
+# espera: 5 3 5
+# espera: 82
+# espera: 12 12 20
+# espera: 32
+M cuenta
+L a INT, b INT A
+Z x a BO b BJ a JO b A
+Z y b BO a BJ a JO b A
+Z a a BJ 1 A
+TAG x BJ y BJ a BO b A
+M principal
+Z a 6 A
+Z b 8 A
+V a BO b, b BO a, a BJ b JB 1 A
+Z c a BO b A
+Z a a BJ 1 A
+V (a BO b) BJ (b BO a) JB (a BO 6), c JO 2 A
+V (a BJ 0) BO (a BJ 0), a BO a A
+Z n 38 A
+V n JO a, n OJ a, n JO a A
+Z t 0 A
+Z i 1 A
+G i H<= 3
+    S i H== 2 T
+        Z a a BJ 1 A
+    TAA
+    Z t t BJ a BO i JB i BO a BJ a BO i JB a A
+    Z i i BJ 1 A
+TAA
+V t BJ 58 A
+Z p 3 A
+Z q 4 A
+Z r p BO q A
+S q BO p H== 12 T Z p 5 A TAA
+V r, 3 BO q, p BO q A
+V MI cuenta (3, 4) BJ MI cuenta (1, 1) JB 14 A
+TGA

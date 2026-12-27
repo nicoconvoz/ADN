@@ -1,0 +1,8 @@
+# falla: línea 6: el número no entra en 64 bits
+M principal
+Z a 3037000500 A
+Z b 1 A
+Z c a BO b BJ b BO a A
+Z d (a BO a) JB (a BO a) A
+V c, d A
+TGA
