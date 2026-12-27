@@ -1,0 +1,24 @@
+# espera: 18 18
+# espera: 36 18
+# espera: 54 18
+# espera: 30
+# La relación de un bucle de afuera no se mezcla con lo que nace adentro
+M principal
+Z k 5 A
+Z t 0 A
+Z i 1 A
+G i H<= 3
+    Z t t BJ k BO i A
+    Z x 0 A
+    Z y 0 A
+    Z j 1 A
+    G j H<= 3
+        Z x x BJ i BO j A
+        Z y y BJ 3 BO j A
+        Z j j BJ 1 A
+    TAA
+    V x BO 3, y A
+    Z i i BJ 1 A
+TAA
+V t A
+TGA

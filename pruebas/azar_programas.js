@@ -37,6 +37,12 @@ const block = (d, vars, n) => {
       }
       src.push(`V ${t}, ${w} BJ ${t} A`); run.push((e, o) => { const r = fs.reduce((n, g) => n + g(e), 0n); o.push(`${r} ${e[w] + r}`); }); continue;
     }
+    if (d > 1 && rnd(5) === 0) { // a variable born in a loop and accumulated by another one inside
+      const i = `i${counter++}`, j = `j${counter}`, x = `x${counter}`, t = `t${counter}`, m = 1 + rnd(4), n = 1 + rnd(4), p = atom(vars), q = atom([...vars, i, j]), r = atom([...vars, i]);
+      src.push(`Z ${t} 0 A`, `Z ${i} 0 A`, `G ${i} H< ${m}`, `Z ${t} ${t} BJ ${p[0]} BO ${i} A`, `Z ${x} 1 A`, `Z ${j} 0 A`, `G ${j} H< ${n}`,
+        `Z ${x} ${x} BJ ${q[0]} BO ${r[0]} A`, `Z ${j} ${j} BJ 1 A`, 'TAA', `V ${x}, ${t} BJ ${x} A`, `Z ${i} ${i} BJ 1 A`, 'TAA', `V ${t} A`);
+      run.push((e, o) => { let s = 0n; for (e[i] = 0n; e[i] < m; e[i]++) { s += p[1](e) * e[i]; let y = 1n; for (e[j] = 0n; e[j] < n; e[j]++) y += q[1](e) * r[1](e); o.push(`${y} ${s + y}`); } o.push(`${s}`); }); continue;
+    }
     if (d > 0 && rnd(4) === 0) { // a loop that accumulates products; other sentences may touch the accumulator or the factor
       const i = `i${counter++}`, acc = [`p${counter}`, `q${counter}`], m = 1 + rnd(5), all = [...vars, i], body = [], go = [];
       for (let j = 1 + rnd(4); j > 0; j--) {

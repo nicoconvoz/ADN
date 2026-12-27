@@ -384,15 +384,15 @@ accumulation:
         shl rax, 6                      ; R_SIZE
         add rax, [records]
         pop rcx
+        mov rdx, rbx                    ; in every pass: hidden variables of outer loops move the ones born later
+        sub rdx, [vars]
+        mov [rax+R_VAR], edx
         cmp [finding], 0
         je .none
         mov [rax+R_NAME], rcx
         mov ecx, [loop_id]
         mov [rax+R_LOOP], ecx
         mov dword [rax+R_PICK], 0
-        mov rcx, rbx
-        sub rcx, [vars]
-        mov [rax+R_VAR], ecx
         mov rcx, [last_bo]
         mov [rax+R_BO], rcx
         push rax
