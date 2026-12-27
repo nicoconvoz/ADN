@@ -1,6 +1,7 @@
 ﻿# Matrices que nadie guarda: cinco veces más vueltas no pueden pedir más memoria.
 #   powershell -File pruebas/memoria.ps1 [compilador] [casos...]
 $adn = if ($args[0]) { $args[0] } else { Join-Path $PSScriptRoot '..\compilador\adn.exe' }
+$only = @($args | Select-Object -Skip 1)
 $dir = Join-Path ([IO.Path]::GetTempPath()) ([IO.Path]::GetRandomFileName()); [void](mkdir $dir)
 $start = "M doble`nL m FII INT A`nTAG m BJ m A`nM eco`nL x TX A`nTAG x A`nM principal`nFII a (1 2) (3 4) A`nFII b (5 6) (7 8) A`nFII g (4611686018427387904000 1) (0 1) A`nFII z (1000000000000000000000000000000, 1000000000000000000000000000000) Z 0 A`nFZ z (999999999999999999999999999999, 777777777777777777777777777777) 9 A`nZ y z A`nZ c a A`nFW m A`nFB m (ana madre luis) A`nFB m (luis vive mendoza) A`nZ w m A`nZ n 0 A`nG n H< VUELTAS`n"
 $cases = [ordered]@{
@@ -19,10 +20,11 @@ $cases = [ordered]@{
   datos    = "FZ m (ana edad) n A`nFZ m (ana saldo) n BO 100000000000000000000 A`nFZ m (ana saldo) LF m (ana saldo INT) BJ LF m (ana edad INT) A`nFZ m (ana viva) n H> 5 A`nV LF m (ana saldo INT), LF m (ana viva LOG), LF m (ana vive) A`nZ n LF m (ana edad INT) BO 1 A`nFZ z (1, 1) LF m (ana saldo INT) A"
   uniones  = "Z u n OB `"hola`" OB si OB (n BO 100000000000000000000) A`nZ u u OB (1 OB u) A`nFB u u OB n A`nV u H== (u OB 1), (u OB 1) P u, LF u (1 INT), LF u (2 TX), LF u (4 INT), u OB 2 A"
   textos   = "Z k 5 OB `"b`" A`nZ u n OB `"hola`" A`nV u H== `"hola`", (u OB 1) H== `"hola`", `"hola`" P (u OB `"x`"), MI eco (1 OB `"a`"), MI eco (k) A`nZ k 5 OB `"b`" A"
+  decimales = "Z d n JO 7.0 BJ DEC 1 JO 3 BJ 100000000000000000000.5 A`nZ d (d JB 0.25) JO d BO (d OJ 1.5) A`nF l d 0.5 A`nFB l d BO d A`nFZ l 2 d JB 1 A`nZ u d OB `"x`" OB 0.5 A`nFZ m (ana saldo) d A`nV d, l, u, LF u (1 DEC) H== d, LF m (ana saldo DEC) H< d, INT (d BO 1000) A`nFJ m (ana saldo) A"
   enlazada = 'Z y z BO y A'
 }
 $bad = 0
-foreach ($name in $cases.Keys | Where-Object { $args.Count -lt 2 -or $args -contains $_ }) {
+foreach ($name in $cases.Keys | Where-Object { -not $only -or $only -contains $_ }) {
   $peaks = foreach ($turns in 40000, 200000) {
     $src = "$dir\p.adn"; $exe = "$dir\$name$turns.exe"
     [IO.File]::WriteAllText($src, $start.Replace('VUELTAS', "$turns") + $cases[$name] + "`nZ n n BJ 1 A`nTAA`nTGA`n")

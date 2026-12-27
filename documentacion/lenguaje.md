@@ -29,8 +29,35 @@ abren o cierran bloques. `#` empieza un comentario.
 
 Prioridad, de mayor a menor: signo (`JB x`), `BO JO OJ`, `BJ JB`, `OB`, comparación, `P`, `C`, `NQ`. Los paréntesis agrupan.
 
-**Tipos:** `INT` (entero sin tope), `TX` (texto UTF-8), `LOG` (`si` o `no`). El primer valor fija el tipo de la
+**Tipos:** `INT` (entero sin tope), `DEC` (decimal exacto), `TX` (texto UTF-8), `LOG` (`si` o `no`). El primer valor fija el tipo de la
 variable. La división de enteros corta hacia cero, y el resto lleva el signo del dividendo.
+
+## Decimales exactos: `DEC`
+
+Todavía no está en la 1.4.0. Un `DEC` guarda su numerador y su denominador, así que no se pierde ninguna cifra: `0.1 BJ 0.2`
+es `0.3`, y un tercio por 3 es 1. Hay un ejemplo en [decimales.adn](../ejemplos/decimales.adn).
+
+| Se escribe | Qué hace |
+|---|---|
+| `Z x 3.14 A` | con punto es `DEC`; `7.0` también. La coma separa valores |
+| `0.(3)` | lo que va entre paréntesis se repite sin fin: es un tercio |
+| `x JO 2` | si uno de los dos es `DEC`, la división es exacta. Entre dos `INT` corta, como siempre: `7 JO 2` es 3 y `7.0 JO 2`, 3.5 |
+| `x OJ 2` | lo que sobra después de sacar 2 una cantidad entera de veces: `7.5 OJ 2` es 1.5 |
+| `INT x` | la parte entera, cortada hacia cero |
+| `DEC n` | el mismo entero, para dividirlo exacto: `DEC 1 JO 3` |
+
+- **Mostrar:** si las cifras terminan, salen todas. Si no, lo que se repite va entre paréntesis: `0.1(6)`. Con más de 40 cifras
+  después del punto sale como fracción: `1/1000003`. Ese 40 es criterio, no medición.
+- **Leer:** `L x DEC` acepta lo mismo que se muestra (`0.5`, `0.(3)`, `1/3`), y también la coma.
+- **Mezclar:** un `INT` sirve donde va un `DEC`. Al revés no: hay que cortar con `INT`.
+- Va en variables, funciones, listas, matrices, mapas, uniones y `U`. Las cuentas con matrices enteras todavía son sólo de `INT`.
+- La fracción siempre está reducida y con el denominador positivo, así que cada número tiene una sola forma.
+- **Lo exacto ocupa.** Sumar decimales comunes no agranda nada; sumar fracciones muy distintas sí, porque el denominador las tiene
+  que contener a todas. `1 + 1/2 + … + 1/3000` termina con más de mil cifras, y son todas ciertas.
+- Las raíces y los logaritmos casi nunca son una fracción: van a necesitar otra forma.
+
+Medido contra las fracciones de Go (`big.Rat`): tres millones de vueltas sumando décimos, 0,63 s contra 2,54; la suma de los 3000
+inversos, 0,04 contra 0,12. Los decimales del procesador son más rápidos que los dos, pero ahí `0.1 + 0.2` no es `0.3`.
 
 ## Listas y matrices
 
@@ -127,7 +154,7 @@ Hay un ejemplo en [datos.adn](../ejemplos/datos.adn).
 | `FJ casa (ana edad) A` | borra el dato |
 
 - `FZ` reemplaza y `FB` agrega: con `FB`, ana puede tener dos edades.
-- **Un tipo al final de la pregunta** (`INT`, `TX` o `LOG`) pide un solo valor de ese tipo. Si no hay ninguno, si hay más de uno o si
+- **Un tipo al final de la pregunta** (`INT`, `DEC`, `TX` o `LOG`) pide un solo valor de ese tipo. Si no hay ninguno, si hay más de uno o si
   es de otro tipo, el programa frena y dice la línea. Para saber antes si hay respuesta, se guarda la lista y se mide con `FH`.
 - Las respuestas no se repiten: si dos hijos tienen 20, `LF casa (ana madre edad)` contesta un solo `20`. Para contar hijos se
   pregunta por ellos, no por sus edades.
@@ -147,7 +174,7 @@ termina y qué era. Hay un ejemplo en [union.adn](../ejemplos/union.adn).
 | `Z saludo "Hola, " OB nombre A` | une; `V saludo A` muestra los pedazos pegados, cada uno en su forma |
 | `OB tira A` | una unión vacía |
 | `FB tira 52 A` | agrega al final |
-| `LF tira (2 INT)` | el segundo pedazo, que tiene que ser un número; también con `TX` y `LOG` |
+| `LF tira (2 INT)` | el segundo pedazo, que tiene que ser un número; también con `DEC`, `TX` y `LOG` |
 | `FH tira` | cuántos pedazos tiene |
 | `a H== b` / `a P b` | si dos uniones son iguales, pedazo por pedazo, o distintas |
 
@@ -212,9 +239,9 @@ ella. Mientras los lugares se pueden contar en el procesador, la posición es un
 
 ## Diseñado, todavía sin construir
 
-El compilador reconoce estas palabras y avisa que faltan.
+El compilador reconoce la palabra `LOGAR` y avisa que falta.
 
-- `DEC`, decimal exacto en base diez, y `LOGAR`, el logaritmo.
+- `LOGAR`, el logaritmo.
 - Archivos y el ADN madre, la semilla que hace crecer el programa.
 
 ## Cómo trabaja el compilador

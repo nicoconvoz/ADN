@@ -1,0 +1,21 @@
+# DEC guarda numerador y denominador: no se pierde ninguna cifra
+M promedio
+L notas F DEC A
+Z total 0.0 A
+Z i 1 A
+G i H<= FH notas
+    Z total total BJ LF notas i A
+    Z i i BJ 1 A
+TAA
+TAG total JO FH notas A
+
+M principal
+V "0.1 más 0.2:", 0.1 BJ 0.2 A
+Z tercio 1.0 JO 3 A
+V "Un tercio:", tercio, "y tres:", tercio BO 3 A
+F notas 7.5 8 9.25 A
+V "Promedio:", MI promedio (notas) A
+V "Sin las cifras de después del punto:", INT (MI promedio (notas)) A
+Z precio 19.99 A
+V "Tres cuestan $" OB precio BO 3 A
+TGA

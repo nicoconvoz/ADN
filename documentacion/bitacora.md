@@ -8,7 +8,24 @@
   a mitad de un texto.
 - Los textos que salen de un número o de una unión quedan en memoria, uno por cada texto distinto: falta que los textos sepan
   devolver la suya.
-- `DEC`, `LOGAR`, archivos y el ADN madre.
+- Cuentas de matrices enteras con `DEC`. En los bucles, los atajos sólo cuentan vueltas de contadores `INT`.
+- `LOGAR`, archivos y el ADN madre.
+
+## Sin publicar: decimales exactos (2026-12-27)
+
+- **La forma es de Nicolás:** numerador y denominador, para no perder cifras. **Yui** sugirió el denominador siempre positivo y
+  reducir por el máximo común divisor. Así cada número tiene una sola forma, y comparar iguales es comparar bits.
+- **Un entero ya es un decimal.** Una fracción usa el mismo encabezado que un entero grande, con una marca más. Por eso las
+  variables, las listas, las funciones y la memoria ya sabían guardarla, y el código en el lugar para los números chicos es el
+  mismo. Los `INT` no se volvieron más lentos: la carrera da 3.558 millones de ciclos (una corrida) y antes 3.652.
+- **El factor común sale antes de multiplicar,** no después, como en las relaciones: los números no crecen más de lo necesario.
+- Contra `big.Rat` de Go, con el mismo resultado (3 corridas, valor del medio): sumar tres millones de décimos, 0,63 s contra
+  2,54; sumar 1/1 … 1/3000, 0,04 contra 0,12.
+- **Los atajos de bucles cuentan vueltas enteras.** Con un contador que va de 0.5 a 2.75 darían vueltas de menos o de más. Ahora
+  preguntan el tipo al compilar: si hay un decimal, queda el bucle como se escribió. Con enteros no cuesta nada.
+- `x JO 2` no es la misma operación si `x` es `INT` o `DEC`, aunque valga lo mismo: el espejo las distingue.
+- `azar_decimales.js` compara con un modelo aparte: 435 programas, bucles incluidos. De 28 roturas a propósito, las pruebas
+  notan 26, siete de ellas recién después de endurecerlas. Las otras dos sólo juntan memoria dentro de una misma cuenta.
 
 ## 1.4.0: cuánto cómputo se ahorra frente a Go (2026-12-27)
 

@@ -37,17 +37,23 @@ const tree = (names, depth) => {
   if (q === 0) { const a = tree(names, depth - 1); return { code: `(JB (${a.code}))`, get: e => { const v = a.get(e); return { ...v, n: -v.n }; } }; }
   if (q === 1) { const a = tree(names, depth - 1); return { code: `(INT (${a.code}))`, get: e => { const v = a.get(e); return make(v.n / v.d, 1n, 'INT'); } }; }
   if (q === 2) { const a = tree(names, depth - 1); return { code: `(DEC (${a.code}))`, get: e => ({ ...a.get(e), t: 'DEC' }) }; }
+  if (q === 4 && depth < 3) { const big = () => BigInt(1 + rnd(1 << 22)) * (rnd(3) ? 1n : BigInt(1 + rnd(1 << 11))), g = big(), a = g * big(), b = g * big(), o = pick(['BJ', 'JB']), one = make(1n, 1n, 'DEC'); // denominators with something in common
+    return { code: `((DEC 1 JO ${a}) ${o} (DEC 1 JO ${b}))`, get: () => run(o, run('JO', one, make(a, 1n, 'INT')), run('JO', one, make(b, 1n, 'INT'))) }; }
   if (q === 3) { const f = leaf(names), a = leaf(names), b = leaf(names), o = pick(['BJ', 'JB']); // a relation in common
     return { code: `(${a.code} BO ${f.code} ${o} ${b.code} BO ${f.code})`, get: e => run(o, run('BO', a.get(e), f.get(e)), run('BO', b.get(e), f.get(e))) }; }
   const o = pick(['BJ', 'BJ', 'JB', 'BO', 'BO', 'JO', 'OJ']), a = tree(names, depth - 1), b = tree(names, depth - 1);
   return { code: `(${a.code} ${o} ${b.code})`, get: e => { const v = run(o, a.get(e), b.get(e)); if (!small(v)) throw 'large'; return v; } }; };
 const good = (names, depth, env) => { for (;;) { const x = tree(names, depth); try { x.get(env); return x; } catch (e) { if (typeof e !== 'string') throw e; } } };
+// what the keyboard may bring: what V shows can be read, and anything else is said
+{ const file = path.join(dir, 'l.adn'), exe = path.join(dir, 'l.exe'); fs.writeFileSync(file, 'M principal\nL x DEC A\nV x A\nTGA\n'); spawnSync(adn, [file, exe]);
+  const reads = { '1.5': '1.5', ' 1,5 ': '1.5', '007': '7', '-0': '0', '-0.0(0)': '0', '0.(9)': '1', '6/-3': 0, '-6/4': '-1.5', '0/5': '0', '1/0': 0, '1/': 0, '/2': 0, '1/2/3': 0, '1/2x': 0, '1.5x': 0, '0.(3)4': 0, '0.(3': 0, '0.()': 0, '0.(': 0, '1.2.3': 0, '1.': 0, '.5': 0, '-': 0, '': 0, x: 0, '--1': 0, '1.(3/2': 0 };
+  for (const [line, want] of Object.entries(reads)) { const r = spawnSync(exe, { encoding: 'utf8', input: line + '\n' }), ok = want ? r.stdout.trim() === want : r.status === 1 && r.stderr.includes('se esperaba un número'); if (!ok) { console.log('MAL lee', JSON.stringify(line), r.status, r.stdout, r.stderr); process.exit(1); } } }
 let lines = 0, loops = 0, turns = 0;
 for (let p = 0; p < N; p++) {
   const env = {}, out = [], input = [], names = [];
-  const src = ['M doble', 'L x DEC, y DEC A', 'I z DEC A', 'Z z x BO y BJ 0.5 A', 'TAG z JB x A', 'M parte', 'L x DEC A', 'S x H< 1 T TAG 0 A TAA', 'TAG x JO 3 A', 'M principal'];
+  const src = ['M doble', 'L x DEC, y DEC A', 'I z DEC A', 'Z z x BO y BJ 0.5 A', 'TAG z JB x A', 'M parte', 'L x DEC A', 'S x H< 1 T TAG 0 A TAA', 'TAG x JO 3 A', 'M eco', 'L x TX A', 'TAG x A', 'M principal'];
   const fed = Array.from({ length: 3 }, (_, i) => { const [c, v] = decimal(), n = rnd(2) ? v : { ...v, n: -v.n }; env[`e${i}`] = n; names.push(`e${i}`); input.push(rnd(3) ? show(n) : (n === v ? c : `-${c}`).replace('.', rnd(2) ? ',' : '.')); return `e${i} DEC`; });
-  src.push(`L ${fed.join(', ')} A`, 'F l DEC A', 'FW mapa A', 'F grilla (3, 4) Z 0.5 A'.replace('F ', 'FII ')); const list = []; const grid = Array(12).fill(make(1n, 2n, 'DEC'));
+  src.push(`L ${fed.join(', ')} A`, 'F l DEC A', 'FW mapa A', 'FII grilla (3, 4) Z e0 BO 0.5 A'); const list = []; const grid = Array(12).fill(run('BO', env.e0, make(1n, 2n, 'DEC')));
   const say = (code, v) => { src.push(`V ${code} A`); out.push(typeof v === 'string' ? v : show(v)); };
   for (let i = 0; i < 4; i++) { const x = good(names, 2, env), n = `v${i}`; src.push(`Z ${n} ${x.code} A`); env[n] = x.get(env); names.push(n); }
   const fit = (v, t) => v.t === t || t === 'DEC' && v.t === 'INT';
@@ -64,7 +70,8 @@ for (let p = 0; p < N; p++) {
       const i = rnd(list.length); say(`LF l ${i + 1} JO 2`, run('JO', list[i], make(2n, 1n, 'INT'))); if (!rnd(4)) say('l', list.map(show).join(' ')); }
     else if (q === 9) { const x = good(names, 2, env), i = rnd(12); src.push(`FZ grilla (${(i >> 2) + 1}, ${(i & 3) + 1}) ${x.code} A`, 'Z copia grilla A', 'FZ copia (1, 1) 7 A'); grid[i] = x.get(env); const j = rnd(12); say(`LF grilla (${(j >> 2) + 1}, ${(j & 3) + 1})`, grid[j]); }
     else if (q === 10) { const x = good(names, 2, env), y = good(names, 1, env), a = x.get(env), b = y.get(env); src.push(`Z tira (${x.code}) OB "|" OB (${y.code}) A`);
-      say(`tira, LF tira (1 DEC), LF tira (3 DEC) BO 2, tira H== (DEC (${x.code})) OB "|" OB (${y.code})`, `${show(a)}|${show(b)} ${show(a)} ${show(run('BO', b, make(2n, 1n, 'INT')))} si`); }
+      say(`tira, LF tira (1 DEC), LF tira (3 DEC) BO 2, tira H== (DEC (${x.code})) OB "|" OB (${y.code})`, `${show(a)}|${show(b)} ${show(a)} ${show(run('BO', b, make(2n, 1n, 'INT')))} si`);
+      say(`MI eco (tira), MI eco ("" OB LF tira (1 DEC) OB LF tira (3 DEC))`, `${show(a)}|${show(b)} ${show(a)}${show(b)}`); }
     else if (q === 11) { const x = good(names, 2, env), y = good(names, 1, env), v = x.get(env); src.push(`FZ mapa (caja (${y.code})) (${x.code}) A`); if (cmp(v, y.get(env))) say(`LF mapa (caja (${y.code}) DEC), LF mapa (caja (${y.code})), LF mapa ((${y.code}) (${x.code}))`, `${show(v)} ${show(v)} caja`); src.push('FJ mapa (caja) A'); }
     else { // loops: the totals, the last turn, the half of a table, and the counters, whole or not
       loops++; const id = `${p % 7}x${s}`.replace('x', '_'), up = rnd(2), step = rnd(3) ? whole()[1].n % 4n + 1n : 0n, near = n => rnd(2) ? make(BigInt(n), 1n, 'INT') : make(BigInt(n) * 4n + BigInt(rnd(4)), 4n, 'DEC');

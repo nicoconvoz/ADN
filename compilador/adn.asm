@@ -1399,7 +1399,6 @@ right_operand:
         mov edx, K_JO
         jmp mag_operation
 .decimal:
-        mov [never], 1
         cmp edx, K_JO
         jne .times
         mov edx, K_EXACT                ; another operation: x JO 2 is not the same number in both
