@@ -13,15 +13,17 @@
 ; what each turn adds moves evenly with the counter, all the pairs are worth the same. So the loop makes its first turn
 ; and its last one, and what they add, times the turns, is twice the total.
 ;
-; Does an expression change if i and j trade places? It is worked out twice, with two numbers for i and j and the same
-; ones traded, modulo the prime 2^61 - 1. Names, numbers and what is not adding or multiplying become numbers without
-; any order (sym_mix). If both results are the same the expression is symmetric; that it happens by chance has a
-; probability of about 1 in 2^61.
+; Does an expression change if i and j trade places? Each different operation on each different values gets its own
+; number, for the expression as it is and for the traded one, and both have to be the same: it is a proof, not a guess
+; (idea of Yui). The order of what is added or multiplied does not count, and the signs go outside, so that the square
+; of i - j is the one of j - i. If it cannot be proved, the table is gone over whole.
 
 HALF_MIN = 32                   ; numbers in a row from which the half is worth it: measured with three kinds of table
 TOTAL_MIN = 48                  ; turns from which the total is worth it: measured with three kinds of sum
 MAX_NAMES = 16                  ; criterion: with more variables it is compiled as written
-PRIME = 1FFFFFFFFFFFFFFFh
+SYM_CAP = 2048                  ; criterion: operations in one table; with more it is compiled as written
+SYM_NUMBER = 256
+SYM_NAME_CHAR = 257
 
 ; ---------------------------------------------------------------- names written in a loop
 
@@ -243,6 +245,10 @@ turn_header:
         jb .no
         mov [turn_way], eax
         call next_token
+        mov rax, [tok_ptr]
+        mov [turn_bound], rax
+        call negative_number
+        jc .no
         cmp [tok], K_NUM
         je .bound
         cmp [tok], K_NAME
@@ -250,10 +256,27 @@ turn_header:
         call is_counter
         je .no
 .bound: mov rax, [tok_ptr]
-        mov [turn_bound], rax
-        mov eax, [tok_len]
+        sub rax, [turn_bound]
+        add eax, [tok_len]
         mov [turn_blen], eax
         call next_token
+.fine:  clc
+        ret
+.no:    stc
+        ret
+
+; An end like JB 3: goes to its number. Carry set if there is no number on the same line.
+negative_number:
+        cmp [tok], K_JB
+        jne .fine
+        mov eax, [tok_line]
+        push rax
+        call next_token
+        pop rax
+        cmp eax, [tok_line]
+        jne .no
+        cmp [tok], K_NUM
+        jne .no
 .fine:  clc
         ret
 .no:    stc
@@ -545,6 +568,7 @@ half_table:
         mov rdx, rsp
         call load_place
         mov [sym_bad], 0
+        mov [sym_count], 0
         call sym_block
         cmp [tok], K_TAA
         jne .bad
@@ -638,9 +662,7 @@ sym_block:
         je .adds
         cmp [tok], K_JB
         jne sym_no
-.adds:  xor eax, eax
-        xor edx, edx
-        call sym_sum.more
+.adds:  call sym_added
         call sym_same
         cmp [tok], K_A
         jne sym_no
@@ -701,7 +723,8 @@ sym_value:
         xor eax, eax
         xor edx, edx
         mov ecx, K_P
-        jmp sym_ordered
+        call sym_ordered
+        ret
 .comparison:
         call sym_sum
         mov ecx, CC_NE
@@ -737,71 +760,73 @@ sym_value:
         pop rcx
         ret
 
+; Sums and products put their values on the stack, as they are and traded, r12d = how many. A number of a value is
+; twice its place in sym_nodes, plus 1 if it is negated.
+sym_added:                              ; only what comes after BJ and JB
+        push r12
+        xor r12d, r12d
+        jmp sym_sum.next
 sym_sum:
+        push r12
+        xor r12d, r12d
         call sym_term
-.more:  mov ecx, [tok]
+.put:   cmp r12d, SYM_CAP
+        jae .many
+        push rax
+        push rdx
+        inc r12d
+.next:  mov ecx, [tok]
         cmp ecx, K_BJ
         je .add
         cmp ecx, K_JB
-        jne .end
+        je .add
+        mov ecx, K_BJ
+        call sym_fold
+        shl r12, 4
+        add rsp, r12
+        pop r12
+        ret
 .add:   push rcx
-        push rax
-        push rdx
         call next_token
         call sym_term
-        pop r9
-        pop r8
         pop rcx
-        mov r10, PRIME
-        cmp ecx, K_BJ
-        je .plus
-        sub r10, rax                    ; what is taken away, negated
-        mov rax, r10
-        mov r10, PRIME
-        sub r10, rdx
-        mov rdx, r10
-        mov r10, PRIME
-.plus:  add rax, r8
-        call .reduce
-        add rdx, r9
-        xchg rax, rdx
-        call .reduce
-        xchg rax, rdx
-        jmp .more
-.end:   ret
-.reduce:
-        cmp rax, r10
-        jb .end
-        sub rax, r10
-        jmp .reduce
+        cmp ecx, K_JB
+        jne .put
+        xor eax, 1
+        xor edx, 1
+        jmp .put
+.many:  mov [sym_bad], 1
+        jmp .next
 
 sym_term:
-        call sym_sign
-.more:  mov ecx, [tok]
+        push r12
+        xor r12d, r12d
+.value: call sym_sign
+.put:   cmp r12d, SYM_CAP
+        jae .many
+        push rax
+        push rdx
+        inc r12d
+.next:  mov ecx, [tok]
         cmp ecx, K_BO
         je .times
+        mov ecx, K_BO
+        call sym_fold
+        shl r12, 4
+        add rsp, r12
+        xor r12d, r12d
+        mov ecx, [tok]
         cmp ecx, K_JO
         je .divided
         cmp ecx, K_OJ
         je .divided
+        pop r12
         ret
-.times: push rax
-        push rdx
-        call next_token
-        call sym_sign
-        pop r9
-        pop r8
-        mov r10, PRIME
-        mov r11, rdx
-        mul r8
-        div r10
-        push rdx
-        mov rax, r11
-        mul r9
-        div r10
-        pop rax
-        jmp .more
-.divided:
+.times: call next_token
+        jmp .value
+.many:  mov [sym_bad], 1
+        jmp .next
+.divided:                               ; the product up to here, divided by a number that is not 0
         push rcx
         push rax
         push rdx
@@ -814,9 +839,85 @@ sym_term:
         mov rcx, [rsp+16]
         call sym_ordered
         pop rcx
-        jmp .more
+        jmp .put
 .bad:   add rsp, 24
-        jmp sym_no
+        call sym_no
+        jmp .put
+
+; The r12d values on the stack before the return address, added (ecx = K_BJ) or multiplied (K_BO): rax, rdx
+sym_fold:
+        lea r8, [rsp+8]
+        call .column
+        push rax
+        lea r8, [rsp+24]
+        call .column
+        pop rdx
+        ret
+.column:                                ; one every 16 bytes from r8
+        push rcx
+        push rdx
+        push rsi
+        push rdi
+        push rbx
+        mov edi, ecx
+        mov esi, r12d
+        shl rsi, 4
+        add rsi, r8                     ; its end
+        xor ebx, ebx                    ; 1 = the result is negated
+        cmp edi, K_BO
+        jne .sort
+        mov r9, r8
+.sign:  mov rax, [r9]
+        mov edx, eax
+        and edx, 1
+        xor ebx, edx
+        and rax, -2
+        mov [r9], rax
+        add r9, 16
+        cmp r9, rsi
+        jb .sign
+.sort:  mov r9, r8
+.one:   add r9, 16
+        cmp r9, rsi
+        jae .sorted
+        mov rax, [r9]
+        mov r10, r9
+.back:  cmp r10, r8
+        je .here
+        mov rdx, [r10-16]
+        cmp rdx, rax
+        jbe .here
+        mov [r10], rdx
+        sub r10, 16
+        jmp .back
+.here:  mov [r10], rax
+        jmp .one
+.sorted:
+        cmp edi, K_BJ
+        jne .join
+        test byte [r8], 1               ; the first one goes without sign
+        jz .join
+        mov ebx, 1
+        mov r9, r8
+.turn:  xor qword [r9], 1
+        add r9, 16
+        cmp r9, rsi
+        jb .turn
+.join:  mov rax, [r8]
+.next:  add r8, 16
+        cmp r8, rsi
+        jae .end
+        mov r10, [r8]
+        mov r11d, edi
+        call sym_intern
+        jmp .next
+.end:   xor rax, rbx
+        pop rbx
+        pop rdi
+        pop rsi
+        pop rdx
+        pop rcx
+        ret
 
 sym_sign:
         cmp [tok], K_JB
@@ -825,12 +926,8 @@ sym_sign:
         cmp rsp, [stack_limit]
         jb sym_no
         call sym_sign
-        mov r10, PRIME
-        sub r10, rax
-        mov rax, r10
-        mov r10, PRIME
-        sub r10, rdx
-        mov rdx, r10
+        xor eax, 1
+        xor edx, 1
         ret
 .value: cmp [tok], K_NAME
         je .name
@@ -847,7 +944,9 @@ sym_sign:
         cmp [tok_big], 0
         jne sym_no
         mov rax, [tok_val]
-        call sym_mix
+        xor r10d, r10d
+        mov r11d, SYM_NUMBER
+        call sym_intern
         mov rdx, rax
         jmp sym_next
 .name:  call names_find                 ; a total cannot be read
@@ -866,45 +965,50 @@ sym_sign:
         mov r8, [tok_ptr]
         mov ecx, [tok_len]
 .letter:
-        movzx edx, byte [r8]
-        lea rax, [rax+rdx+100h]
+        movzx r10d, byte [r8]
+        mov r11d, SYM_NAME_CHAR
         push rcx
-        call sym_mix
+        call sym_intern
         pop rcx
         inc r8
         dec ecx
         jnz .letter
         mov rdx, rax
         jmp sym_next
-.outer: mov rax, 0A3EC647659359ACDh and PRIME
-        mov rdx, 1B8C5F3D2E7A9641h
+.outer: mov eax, 2
+        mov edx, 4
         jmp sym_next
-.inner: mov rax, 1B8C5F3D2E7A9641h
-        mov rdx, 0A3EC647659359ACDh and PRIME
+.inner: mov eax, 4
+        mov edx, 2
         jmp sym_next
 
-sym_mix:                                ; rax -> a number below the prime with no relation to it. Uses rcx and r9.
-        mov r9, 9E3779B97F4A7C15h
-        add rax, r9
-        mov rcx, rax
-        shr rcx, 30
-        xor rax, rcx
-        mov r9, 0BF58476D1CE4E5B9h
-        imul rax, r9
-        mov rcx, rax
-        shr rcx, 27
-        xor rax, rcx
-        mov r9, 94D049BB133111EBh
-        imul rax, r9
-        mov rcx, rax
-        shr rcx, 31
-        xor rax, rcx
-        mov r9, PRIME
-        and rax, r9
-        cmp rax, r9
-        jne .end
+; rax = number of the operation r11d on the values rax and r10. 2 and 4 are the counters, and 0 is no value. Keeps rdx,
+; r8, r10 and r11.
+sym_intern:
+        xor ecx, ecx
+        lea r9, [sym_nodes]
+.find:  cmp ecx, [sym_count]
+        jae .new
+        cmp rax, [r9]
+        jne .next
+        cmp r10, [r9+8]
+        jne .next
+        cmp r11d, [r9+16]
+        je .found
+.next:  inc ecx
+        add r9, 24
+        jmp .find
+.new:   cmp ecx, SYM_CAP
+        jae .full
+        mov [r9], rax
+        mov [r9+8], r10
+        mov [r9+16], r11d
+        inc [sym_count]
+.found: lea eax, [rcx*2+6]
+        ret
+.full:  mov [sym_bad], 1
         xor eax, eax
-.end:   ret
+        ret
 
 ; The value on the stack (both of its numbers) and the one in rax, rdx, joined by operation ecx, where the order counts
 ; or not. Takes the first one from the stack.
@@ -927,10 +1031,7 @@ sym_ordered:
         pop rax
         add rsp, 8
         ret
-.join:  add rax, r11                    ; rax, then r10
-        call sym_mix
-        add rax, r10
-        jmp sym_mix
+.join:  jmp sym_intern
 sym_either:
         pop r11
         pop r8
@@ -950,14 +1051,10 @@ sym_either:
         pop rax
         add rsp, 8
         ret
-.join:  call sym_mix
-        push rax
-        mov rax, r10
-        call sym_mix
-        pop rcx
-        add rax, rcx
-        add rax, r11
-        jmp sym_mix
+.join:  cmp rax, r10
+        jbe .sorted
+        xchg rax, r10
+.sorted: jmp sym_intern
 
 ; ---------------------------------------------------------------- writing them
 

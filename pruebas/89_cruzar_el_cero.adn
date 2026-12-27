@@ -1,0 +1,73 @@
+# espera: -4 7 7
+# espera: -101 201 201
+# espera: -100 700 200
+# espera: 101 -268 67
+# espera: -4 -4 0 49
+# espera: -31 -31 0 3721
+# espera: -30 -30 4500 3600
+# De 3 a -3 hay siete números: el cero cuenta y no tiene pareja. Ningún atajo lo puede perder
+M principal
+Z t 0 A
+Z c 0 A
+Z i 3 A
+G i H>= JB 3
+    Z t t BJ i BO 5 BJ 1 A
+    Z c c BJ 1 A
+    Z i i JB 1 A
+TAA
+V i, t, c A
+Z t 0 A
+Z c 0 A
+Z i 100 A
+G i H>= JB 100
+    Z t t BJ i BO 5 BJ 1 A
+    Z c c BJ 1 A
+    Z i i JB 1 A
+TAA
+V i, t, c A
+Z t 0 A
+Z c 0 A
+Z i 100 A
+G i H>= JB 99
+    Z t t BJ i BO 5 BJ 1 A
+    Z c c BJ 1 A
+    Z i i JB 1 A
+TAA
+V i, t, c A
+Z t 0 A
+Z c 0 A
+Z i JB 100 A
+G i H<= 100
+    Z t t BJ i BO 5 BJ 1 A
+    Z c c BJ 1 A
+    Z i i BJ 3 A
+TAA
+V i, t, c A
+Z t 0 A
+Z c 0 A
+Z i 3 A
+Z j 3 A
+G i H>= JB 3, j H>= JB 3
+    Z t t BJ i BO j BJ i BJ j A
+    Z c c BJ 1 A
+TAA
+V i, j, t, c A
+Z t 0 A
+Z c 0 A
+Z i 30 A
+Z j 30 A
+G i H>= JB 30, j H>= JB 30
+    Z t t BJ i BO j BJ i BJ j A
+    Z c c BJ 1 A
+TAA
+V i, j, t, c A
+Z t 0 A
+Z c 0 A
+Z i 30 A
+Z j 30 A
+G i H>= JB 29, j H>= JB 29
+    Z t t BJ i BO j BJ i BJ j A
+    Z c c BJ 1 A
+TAA
+V i, j, t, c A
+TGA

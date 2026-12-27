@@ -2735,6 +2735,9 @@ turn_slen   dd ?
 half_line   dd ?
 half_blen   dd ?
 sym_bad     dd ?
+sym_count   dd ?
+align 8
+sym_nodes   rb 24*SYM_CAP
 turn_name   dq ?
 turn_bound  dq ?
 turn_step   dq ?

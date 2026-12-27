@@ -1,0 +1,29 @@
+# espera: 33925299444819396472320
+# espera: 16205554293978642430464
+# espera: 1582700 0
+# Dos números que engañaban a la prueba de simetría de la 1.0.0, y un no adentro de una tabla, que la hacía caer
+M principal
+Z t 0 A
+Z i 1 A
+Z j 1 A
+G i H<= 32, j H<= 32
+    Z t t BJ i BO 2007889408429178295 A
+TAA
+V t A
+Z t 0 A
+Z i 1 A
+Z j 1 A
+G i H<= 32, j H<= 32
+    Z t t BJ j BO 959135552437182909 A
+TAA
+V t A
+Z t 0 A
+Z u 0 A
+Z i 1 A
+Z j 1 A
+G i H<= 50, j H<= 50
+    S P (i H== j) T Z t t BJ i BO j A TAA
+    Z u u BJ i JB j A
+TAA
+V t, u A
+TGA

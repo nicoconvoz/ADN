@@ -119,6 +119,8 @@ nest_pass:                              ; -> rdi = size. rbx = first byte not co
         cmp [tok], K_CMP
         jne .after
         call next_token
+        call negative_number
+        jc .plain
         call skip_operand
         jc .plain
 .after: cmp [tok], K_COMMA
@@ -195,9 +197,13 @@ nest_pass:                              ; -> rdi = size. rbx = first byte not co
         cmp [tok], K_OPEN
         jne .bound
         mov dword [rsp+N_FIXED], 1
-.bound: call skip_operand
+.bound: call negative_number
+        jc .no_value
+        call skip_operand
+.no_value:
         require nc, t_need_value
-        mov eax, [skipped_len]
+        mov rax, [skipped_end]
+        sub rax, [rsp+N_BOUND]
         mov [rsp+N_BLEN], eax
 .no_bound:
         cmp [tok], K_KR

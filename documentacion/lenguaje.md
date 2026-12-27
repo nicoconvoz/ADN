@@ -68,7 +68,7 @@ TAA
 
 El primero es el bucle de afuera. Con coma o con llave, cada número se mueve solo, de a uno, y para su lado: con `H<` o
 `H<=` sube; con `H>`, `H>=` o sin comparación (hasta cero), baja. En cada vuelta del de afuera, los de adentro vuelven
-a donde empezaron. El tope es un número, una variable o una cuenta entre paréntesis, que se hace una vez al entrar.
+a donde empezaron. El tope es un número (también `JB 3`), una variable o una cuenta entre paréntesis, que se hace una vez al entrar.
 
 - **La llave**, `KR`, es una condición, o varias unidas con `C` y `NQ`. Se prueba al final de cada vuelta de más adentro.
   Abre su bucle y todos los que tiene adentro, y los números quedan donde estaban. Si se cumplen varias, vale la de más
@@ -138,8 +138,11 @@ Vienen de la Edición Espejo de Janax, con idea y arquitectura de Nicolás Astor
 - **La mitad:** `3 BO 5` es `5 BO 3`, así que una tabla puede ser su propio espejo. Si en `G i, j` los dos números recorren lo
   mismo y adentro sólo se suma a totales algo que no cambia al dar vuelta `i` y `j`, se recorre la mitad, se duplica y se
   agrega la diagonal. Vale para bucles de dos números en una línea, sin llaves, con topes que sean un número o una variable
-  y desde 32 de lado, medido: en tablas más chicas puede costar más de lo que ahorra. Si algo no se cumple, va entera. Que
-  una cuenta sea simétrica se decide con dos valores de prueba; la chance de equivocarse es de 1 en 2^61, más o menos.
+  y desde 32 de lado, medido: en tablas más chicas puede costar más de lo que ahorra. Si algo no se cumple, va entera. La
+  simetría se demuestra: cada operación distinta sobre valores distintos lleva su propio número, y la cuenta con `i` y `j`
+  cambiados tiene que dar el mismo. El orden de lo que se suma o se multiplica no importa, y los signos se sacan afuera. Lo
+  que no se puede demostrar va entero, aunque sea simétrico. En la 1.0.0 se decidía con valores de prueba, y Yui encontró
+  números que los engañaban.
 - **La última vuelta:** si cada vuelta de un `G` pisa lo que hizo la anterior, sólo importa la última. El contador va directo ahí. Vale
   cuando adentro sólo hay `Z` que no leen nada de la vuelta anterior, salvo el contador, y sólo se divide por números escritos.
 - **El total por las puntas:** 1 + 2 + … + 100 son 50 parejas de 101: la primera con la última, la segunda con la anteúltima.
@@ -166,6 +169,9 @@ ADN aplica solo sus atajos (la relación, el resto que camina, la mitad, la últ
 Por eso hay una tercera columna: Go con ese mismo truco escrito a mano, para que los dos hagan el mismo trabajo. ADN gana en
 los diez. Donde el truco deja una sola cuenta, los dos tardan casi lo mismo que en arrancar, y esa diferencia no dice nada del
 lenguaje.
+
+El resultado depende de la PC. Yui corrió la carrera en otra, con Linux y una capa que hace de Windows: ahí Go común ganó en los
+múltiplos de 7 (184 contra 240 ms) y quedó casi igual en los cuatro productos sumados (46 contra 42).
 
 | Programa | Resultado | ADN | Go | Go a mano |
 |---|---|---|---|---|
