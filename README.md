@@ -48,6 +48,9 @@ node pruebas/azar_mapa.js     # objetos y relaciones
 node pruebas/azar_uniones.js  # uniones de bits
 node pruebas/azar_programas.js # programas enteros al azar
 node pruebas/azar_grandes.js  # números de cientos de cifras
+node pruebas/azar_decimales.js # decimales exactos
+node pruebas/azar_raices.js   # raíces exactas, contra un modelo que conoce todos los primos
+node pruebas/azar_mostrar.js  # números de miles de cifras en pantalla
 node pruebas/azar_puerta.js   # bucles al borde de los números chicos
 node pruebas/azar_nidos.js    # bucles en una línea, con llaves
 node pruebas/azar_restos.js   # restos que caminan con el bucle
@@ -86,9 +89,9 @@ Si eso te hace sentido y querés empujar:
 
 ## Citar
 
-Astorga, Nicolás. *ADN: un lenguaje de programación con alfabeto propio*. Versión 1.4.0, 2026.
-[10.5281/zenodo.25694314](https://doi.org/10.5281/zenodo.25694314). El DOI de todas las versiones es
-[10.5281/zenodo.25690170](https://doi.org/10.5281/zenodo.25690170), que lleva siempre a la última.
+Astorga, Nicolás. *ADN: un lenguaje de programación con alfabeto propio*. Versión 1.5.0, 2026.
+El DOI de todas las versiones es [10.5281/zenodo.25690170](https://doi.org/10.5281/zenodo.25690170), que lleva siempre a la
+última.
 
 ## Licencia
 

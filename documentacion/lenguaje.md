@@ -34,7 +34,7 @@ variable. La división de enteros corta hacia cero, y el resto lleva el signo de
 
 ## Decimales exactos: `DEC`
 
-Todavía no está en la 1.4.0. Un `DEC` guarda su numerador y su denominador, así que no se pierde ninguna cifra: `0.1 BJ 0.2`
+Un `DEC` guarda su numerador y su denominador, así que no se pierde ninguna cifra: `0.1 BJ 0.2`
 es `0.3`, y un tercio por 3 es 1. Hay un ejemplo en [decimales.adn](../ejemplos/decimales.adn).
 
 | Se escribe | Qué hace |
@@ -63,7 +63,7 @@ desde la raíz. Los números están en la
 
 ## Raíces exactas: `RZ`
 
-Todavía no está en la 1.4.0. `RZ 2` no se calcula: se guarda como `√2`, se trabaja desde ella, y las cifras salen sólo cuando
+`RZ 2` no se calcula: se guarda como `√2`, se trabaja desde ella, y las cifras salen sólo cuando
 alguien las pide. Hay un ejemplo en [raices.adn](../ejemplos/raices.adn).
 
 | Se escribe | Qué hace |

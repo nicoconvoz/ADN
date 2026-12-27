@@ -13,7 +13,7 @@
 - Fracciones de más de 12.000 letras, donde Go gana, y sumas de decimales comunes más cerca de las hechas en centavos.
 - `LOGAR`, archivos y el ADN madre.
 
-## Sin publicar: raíces exactas (2026-12-27)
+## 1.5.0: raíces exactas (2026-12-27)
 
 - **La idea es de Nicolás:** guardar la raíz, trabajar desde ella y dar el resultado sólo cuando alguien pide la expresión. Salió
   de buscarle menos esfuerzo a la raíz de 2 por fracciones, el programa donde Go ganaba.
@@ -39,7 +39,7 @@
 - `azar_raices.js` compara con un modelo que conoce todos los primos: 1.092 programas y 57.245 renglones. `azar_mostrar.js`
   revisa 3.000 números largos. De 31 roturas a propósito las pruebas notan 28; las otras tres sólo cambian cuánto tarda.
 
-## Sin publicar: decimales exactos (2026-12-27)
+## 1.5.0: decimales exactos (2026-12-27)
 
 - **La forma es de Nicolás:** numerador y denominador, para no perder cifras. **Yui** sugirió el denominador siempre positivo y
   reducir por el máximo común divisor. Así cada número tiene una sola forma, y comparar iguales es comparar bits.
