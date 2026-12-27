@@ -6,8 +6,9 @@
 ;
 ; D_ROOT is what is under the root that all its places are multiplied by, as in raices.inc, or 0 if they are worth what they
 ; keep; and D_NEXT is the next layer, or 0. A place is worth what all the layers have there. It is not seen from outside,
-; like the denominators: reading a place adds the layers, and writing something that does not fit in the only one there is
-; brings them together again. So does reading as many places as it has.
+; like the denominators: reading a place adds the layers, and writing one puts in each layer what goes there. A new root is a
+; new layer; when there are too many, all of them come together again in one matrix that keeps each number whole, and so do
+; they when so many places are read that it is worth it.
 ;
 ; While layers are worked with, their roots are in a list of the arena: how many, and the root and the structure of each one.
 ; There every layer is a matrix like any other. This is the frame of dec_enter:
@@ -21,7 +22,9 @@ L_FLAGS = Q_Y
 L_KEY   = 120
 
 LAYERS_MOST = 32                ; more different roots than these are left place by place
-LAYERS_EMPTY = 16               ; and so are they if only one place in this many would have something
+
+LAYER_READ = 8                  ; a place read is worth this many to go over: in 2 readings of all of it, they come together
+LAYERS_PAY = LAYER_READ*2
 
 macro layer_operation left, right, flags { mov r9d, flags
   mov rcx, right
@@ -225,12 +228,16 @@ layers_math:
         call join_layers
         mov rdx, [rbp-L_DONE]
         mov rdx, [rdx+16]
-        call places_of
-        mov [rdx+D_PAID], r9
+        call .pay
         mov rax, rdx
         mov rcx, [rbp-Q_TOP]
         mov [rbx+ATOP], rcx
         dec_leave
+
+.pay:   call places_of
+        imul r9, r9, LAYERS_PAY
+        mov [rdx+D_PAID], r9
+        ret
 
 ; rax = root, rcx = layer, r9d = operation, and FREE_RIGHT if the layer belongs to nobody: it goes with the one of the
 ; result that has its root, or it is a new one
@@ -362,8 +369,11 @@ join_layers:                            ; rax = list: with their roots, and one 
 all_zero:                               ; rdx = structure -> zero flag set if it has nothing
         cmp qword [rdx+D_BIGS], 0
         jne .end
+        cmp qword [rdx+D_MODE], SPARSE
+        jne .places
         cmp qword [rdx+D_DEF], 0
         jne .end
+.places:
         push rsi
         push rdi
         push r13
@@ -381,11 +391,25 @@ all_zero:                               ; rdx = structure -> zero flag set if it
         pop rsi
 .end:   ret
 
-; rax = structure, r8d = line -> rax = another one with its shape and all 0
+; rax = structure, r8d = line -> rax = a layer with its shape and all 0. One of a matrix is born sparse, so what is empty
+; takes nothing, and it turns dense by itself when it fills up.
+new_layer:
+        push rsi
+        push rdi
+        mov rsi, rax
+        xor r9d, r9d                    ; SPARSE
+        cmp qword [rsi+D_MODE], LIST
+        jne empty_like.mode
+        mov r9d, LIST
+        jmp empty_like.mode
+
+; The same, and it keeps its places as that one does
 empty_like:
         push rsi
         push rdi
         mov rsi, rax
+        mov r9, [rsi+D_MODE]
+.mode:  push r9
         mov rcx, [rsi+D_NDIM]
         lea rcx, [rcx*8+D_DIMS]
         call take
@@ -399,7 +423,7 @@ empty_like:
         mov [rdi+D_NDIM], rax
         mov rax, [rsi+D_VOL]
         mov [rdi+D_VOL], rax
-        mov rcx, [rsi+D_MODE]
+        pop rcx
         mov [rdi+D_MODE], rcx
         cmp rcx, SPARSE
         je .end
@@ -461,10 +485,9 @@ find_layers:
         mov r15, rax                    ; the roots, and later the layer of each one
         mov rdx, r14
         call each_place
-        push rdi                        ; places
-        push 0                          ; terms with something
+        push 0                          ; for the places
         push 0                          ; 1 if there is a root
-        mov rax, [r14+D_DEF]
+        call .default_of
         jmp .value
 .next:  mov rax, [rsi]
         add rsi, r13
@@ -486,7 +509,6 @@ find_layers:
         mov rax, rdx
         call .find
         inc rsi
-        inc qword [rsp+16+8]
         mov rax, rdi
         call count_terms
         cmp rsi, rcx
@@ -498,37 +520,29 @@ find_layers:
         jmp .counted
 .whole: mov eax, ONE
         call .find
-        inc qword [rsp+8]
 .counted:
         cmp qword [r15], LAYERS_MOST
         ja .apart
 .skip:  dec rdi
         jns .next
         cmp qword [rsp], 0
-        je .none
-        cmp qword [r14+D_MODE], SPARSE
-        je .split
-        mov rax, [r15]
-        imul rax, [rsp+16]
-        mov rcx, [rsp+8]
-        imul rcx, LAYERS_EMPTY
-        cmp rax, rcx
-        jbe .split
-.apart: mov eax, -1
+        jne .split
+        xor eax, eax
         jmp .out
-.none:  xor eax, eax
+.apart: mov eax, -1
         jmp .out
 
 .split: mov rdi, [r15]
         lea rsi, [r15+16]
 .layer: mov rax, r14
         mov r8, [rbp-Q_LINE]
-        call empty_like
+        call new_layer
         mov [rsi], rax
         add rsi, 16
         dec rdi
         jnz .layer
-        mov rdi, [r14+D_DEF]
+        call .default_of
+        mov rdi, rax
         mov r13, -1
         call .place                     ; first: the places of a sparse one are kept if they are not that
         mov rsi, [r14+D_PTR]
@@ -538,16 +552,16 @@ find_layers:
         je .sparse
         mov rdx, r14
         call volume
-        mov [rsp+16], rax
-.dense: cmp r13, [rsp+16]
+        mov [rsp+8], rax
+.dense: cmp r13, [rsp+8]
         jae .placed
         mov rdi, [rsi+r13*8]
         call .place
         inc r13
         jmp .dense
 .sparse:
-        mov [rsp+16], rdi
-.entry: dec qword [rsp+16]
+        mov [rsp+8], rdi
+.entry: dec qword [rsp+8]
         js .placed
         mov r13, [rsi]
         dec r13
@@ -579,16 +593,21 @@ find_layers:
         mov rax, r15
         call join_layers
         mov rdx, r14
-        call places_of
-        mov [rdx+D_PAID], r9
+        call layers_math.pay
         mov eax, 1
-.out:   add rsp, 24
+.out:   add rsp, 16
         pop r15
         pop r14
         pop r13
         pop rdi
         pop rsi
 .end:   ret
+
+.default_of:                            ; r14 = structure -> rax = what its untouched places are worth: only a sparse one has any
+        xor eax, eax
+        cmp qword [r14+D_MODE], SPARSE
+        cmove rax, [r14+D_DEF]
+        ret
 
 .find:                                  ; rax = root -> rcx = its layer, from 0, rax = what it is of the one there
         push rsi
@@ -635,7 +654,7 @@ find_layers:
         mov rcx, r13
         xor eax, eax
         mov r8, [rbp-Q_LINE]
-        call rt_set_dec
+        call set_plain
         add rsi, 16
         dec rdi
         jnz .zero
@@ -668,7 +687,7 @@ find_layers:
         test r13, r13
         js .default
         mov rcx, r13
-        call rt_set_dec
+        call set_plain
         jmp .put
 .default:
         call new_default
@@ -686,7 +705,7 @@ find_layers:
 
 ; rdx = structure with layers, rax = position, r8d = line -> rax = value: what all of them have there
 layers_get:
-        dec qword [rdx+D_PAID]          ; whoever reads all of it, again and again, does better with it in one piece
+        sub qword [rdx+D_PAID], LAYER_READ ; whoever reads all of it, again and again, does better with it in one piece
         jns .add
         call let_go
         jmp rt_get_dec
@@ -729,6 +748,165 @@ place_sum:
         pop rdi
         pop rsi
         ret
+
+; The first value written, and it has roots: if there is nothing yet, the structure starts with the one of its first term.
+; Same arguments as rt_set_dec.
+layers_first:
+        cmp qword [rdx+D_USED], 0
+        jne set_plain
+        cmp qword [rdx+D_MODE], SPARSE
+        jne set_plain
+        cmp qword [rdx+D_VOL], WIDE
+        je set_plain
+        call layers_start
+        jne set_plain
+
+; rdx = structure with layers, rcx = position, rax = value, r8d = line: each term goes to the layer of its root, and the
+; other layers have 0 there
+layers_set:
+        dec_enter
+        mov [rbp-L_A], rdx
+        mov [rbp-L_B], rax
+        mov [rbp-L_KEY], rcx
+        call count_terms
+        mov r13, rcx
+        xor r14d, r14d
+.root:  cmp r14, r13                    ; first, that every root has a layer
+        jae .write
+        mov rax, [rbp-L_B]
+        mov rcx, r14
+        call term_of
+        mov rdi, rdx
+        mov rsi, [rbp-L_A]
+        xor r15d, r15d                  ; layers
+.look:  inc r15
+        mov rax, rdi
+        mov rcx, [rsi+D_ROOT]
+        cmp rax, rcx
+        je .there
+        call root_ratio
+        test rax, rax
+        jnz .there
+        cmp qword [rsi+D_NEXT], 0
+        je .last
+        mov rsi, [rsi+D_NEXT]
+        jmp .look
+.last:  mov rdx, [rbp-L_A]
+        cmp r15, LAYERS_MOST
+        jae .together
+        cmp qword [rdx+D_MODE], LIST    ; one of a list has all its places from the start
+        jne .free
+        call places_of
+        cmp [rdx+D_PAID], r9
+        jl .together
+        sub [rdx+D_PAID], r9
+.free:  mov rax, rdx
+        mov r8, [rbp-Q_LINE]
+        call new_layer
+        mov [rsi+D_NEXT], rax
+        mov rsi, rax
+        mov rax, rdi
+        test al, 1
+        jz .short
+        mov r8, [rbp-Q_LINE]
+        call big_clone
+.short: mov [rsi+D_ROOT], rax
+.there: inc r14
+        jmp .root
+.write: mov rsi, [rbp-L_A]
+.layer: xor r14d, r14d
+        xor edi, edi
+.term:  cmp r14, r13
+        jae .put
+        mov rax, [rbp-L_B]
+        mov rcx, r14
+        call term_of
+        mov rdi, rax
+        inc r14
+        mov rcx, [rsi+D_ROOT]
+        cmp rcx, rdx
+        je .put
+        mov rax, rdx
+        call root_ratio
+        test rax, rax
+        jz .none
+        int_operation rt_big_mul, rax, rdi
+        mov rdi, rax
+        jmp .put
+.none:  xor edi, edi
+        jmp .term
+.put:   mov rax, rdi
+        mov rdx, rsi
+        mov rcx, [rbp-L_KEY]
+        mov r8, [rbp-Q_LINE]
+        call set_plain
+        mov rsi, [rsi+D_NEXT]
+        test rsi, rsi
+        jnz .layer
+        mov rcx, [rbp-Q_TOP]
+        mov [rbx+ATOP], rcx
+        dec_leave
+.together:
+        mov r8, [rbp-Q_LINE]
+        call unite
+        mov rax, [rbp-L_B]
+        mov rcx, [rbp-L_KEY]
+        mov r8, [rbp-Q_LINE]
+        call set_plain
+        dec_leave
+
+; rdx = structure without anything, rax = value with roots, r8d = line: its root is the one of the first term. Zero flag set
+; if that can be. Keeps rax, rcx, rdx.
+layers_start:
+        cmp qword [rdx+D_DEF], 0
+        jne .end
+        cmp qword [rdx+D_DENOM], 0
+        jne .end
+        push rax
+        push rcx
+        push rdx
+        xor ecx, ecx
+        call term_of
+        mov rax, rdx
+        test al, 1
+        jz .short
+        call big_clone
+.short: pop rdx
+        mov [rdx+D_ROOT], rax
+        pop rcx
+        pop rax
+        cmp eax, eax
+.end:   ret
+
+; rdx = list, rcx = address of what has it, rax = value, r8d = line: each layer gets one place more, and then it is written
+layers_append:
+        cmp qword [rdx+D_MODE], LIST
+        jne .plain
+        cmp qword [rdx+D_ROOT], 0
+        jne .rooted
+        cmp qword [rdx+D_USED], 0
+        jne .plain
+        call layers_start
+        je .rooted
+.plain: call kept_value
+        xchg rcx, rdx
+        jmp rt_append_int
+.rooted:
+        push rax
+        push rdx
+.layer: mov rcx, rdx
+        push rdx
+        xor eax, eax
+        call rt_append
+        pop rdx
+        mov rdx, [rdx+D_NEXT]
+        test rdx, rdx
+        jnz .layer
+        pop rdx
+        pop rax
+        mov rcx, [rdx+D_USED]
+        dec rcx
+        jmp layers_set
 
 ; rdx = structure with layers, r8d = line: it is one again, and each place is worth what it keeps. Keeps rax, rcx, rdx.
 unite:

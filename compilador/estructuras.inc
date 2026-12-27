@@ -206,7 +206,11 @@ rt_shape:
         mov rsi, rdx
         mov r13d, ecx
         mov rdi, [rsi]
-        mov rcx, [rdi+D_USED]           ; exactly its places
+        cmp qword [rdi+D_NEXT], 0       ; only this one is going to change
+        je .one
+        mov rdx, rdi
+        call let_go
+.one:   mov rcx, [rdi+D_USED]           ; exactly its places
         mov [rdi+D_CAP], rcx
         mov [rdi+D_VOL], rcx
         shl rcx, 3

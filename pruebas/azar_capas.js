@@ -9,11 +9,12 @@ const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'adn-')), run = (name, src) =>
   const c = spawnSync(adn, [file, exe], { encoding: 'utf8' }); if (c.status) { console.log('MAL', file, c.stdout, c.stderr); process.exit(1); }
   const r = spawnSync(exe, { encoding: 'utf8', timeout: 8000, maxBuffer: 1 << 28 }); return { lines: r.stdout.replace(/\r/g, '').split('\n'), bad: r.status !== 0 && `${r.status} ${r.signal} ${r.stderr}` }; };
 const HUGE = ['1000000', '777777', '31', '999983', '5', '64000'];
+const MANY = [...Array(200).keys()].filter(x => x > 1 && [2, 3, 5, 7, 11, 13].every(d => x === d || x % d)).map(x => `RZ ${x}`); // more than the layers there may be
 let lines = 0;
 for (let p = 0; p < N; p++) {
-  const kind = pick(['matrix', 'matrix', 'matrix', 'list', 'sparse']), n = 1 + rnd(3), m = kind === 'list' ? 1 : n; let len = { a: n, b: n, c: n, d: n };
+  const kind = pick(['matrix', 'matrix', 'matrix', 'list', 'sparse']), n = 1 + rnd(rnd(4) ? 3 : kind === "sparse" ? 5 : 7); let len = { a: n, b: n, c: n, d: n };
   // few roots, to meet again, or many; and one time in four, squares too large to be found
-  const hidden = rnd(4) ? 0 : 1; const roots = !hidden ? pick([['RZ 2'], ['RZ 2', 'RZ 3'], ['RZ (2, 3)', 'RZ (4, 3)'], ['RZ 2', 'RZ (2, 3)', 'RZ (5, 6)', 'RZ 6'], ['RZ 12', 'RZ 27', 'RZ 3']]) : ['RZ (1000003 BO 1000003 BO 5)', 'RZ 5', 'RZ 1000003', 'RZ (5 BO 1000003, 3)'];
+  const hidden = rnd(4) ? 0 : 1; const roots = !hidden ? pick([['RZ 2'], ['RZ 2', 'RZ 3'], ['RZ (2, 3)', 'RZ (4, 3)'], ['RZ 2', 'RZ (2, 3)', 'RZ (5, 6)', 'RZ 6'], ['RZ 12', 'RZ 27', 'RZ 3'], MANY]) : ['RZ (1000003 BO 1000003 BO 5)', 'RZ 5', 'RZ 1000003', 'RZ (5 BO 1000003, 3)'];
   const fraction = () => pick(['0', '1', '1', '2', '3', '0.5', '0.25', '1.75', '(DEC 1 JO 3)', '(DEC 5 JO 7)', '(DEC (JB 2))', '(DEC (JB 5) JO 6)', '4611686018427387904', '(DEC 1 JO 18446744073709551629)']);
   const number = () => rnd(3) ? `(DEC ${fraction()} BO ${pick(roots)})` : rnd(4) ? `(DEC ${fraction()})` : `(${pick(roots)} BJ ${fraction()})`;
   const simple = () => rnd(2) ? `(DEC ${fraction()})` : number();
@@ -24,6 +25,7 @@ for (let p = 0; p < N; p++) {
   const names = ['a', 'b', 'c', 'd'], put = (x, k, value) => { whole.push(`FZ ${x} ${at(k)} ${value} A`); loose.push(`Z ${v(x, k)} ${value} A`); };
   let turn = 0; const born = x => { len[x] = n; const zero = rnd(3) ? 'DEC 0' : number(), fresh = turn ? `n${turn}` : x; // a name keeps its type, so a new one goes through another variable
     if (kind === 'list') { const l = each(x).map(number); whole.push(turn ? `Z ${x} t A` : `F ${x} ${l.join(' ')} A`); if (turn) each(x).forEach(k => put(x, k, l[k])); else each(x).forEach(k => loose.push(`Z ${v(x, k)} DEC ${l[k]} A`)); }
+    else if (kind === 'matrix' && !turn && rnd(2)) { const l = each(x).map(number), rows = [...Array(n).keys()].map(r => `(${l.slice(r * n, r * n + n).join(' ')})`); if (n < 2) return born(x); whole.push(`FII ${x} ${rows.join(' ')} A`); each(x).forEach(k => loose.push(`Z ${v(x, k)} DEC ${l[k]} A`)); }
     else { if (turn) whole.push(`Z ${x} t A`); else whole.push(`FII ${x} (${kind === 'sparse' ? '1000000, 1000000' : `${n}, ${n}`}) Z ${zero} A`); const z = turn ? 'DEC 0' : zero; each(x).forEach(k => loose.push(`Z ${v(x, k)} DEC ${z} A`)); each(x).forEach(k => { if (rnd(5)) put(x, k, number()); }); } };
   whole.push(kind === 'list' ? `F t ${Array(n).fill("0.0").join(" ")} A` : `FII t (${kind === 'sparse' ? '1000000, 1000000' : `${n}, ${n}`}) Z DEC 0 A`);
   names.forEach(born); turn = 1; const age = { a: 0, b: 0, c: 0, d: 0 };

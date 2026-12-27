@@ -167,7 +167,7 @@ each_becomes:
 let_go:
         cmp qword [rdx+D_ROOT], 0
         jne unite
-let_measure_go:                         ; only the denominator, and its root stays
+let_measure_go:                         ; only the denominator: its root stays
         cmp qword [rdx+D_DENOM], 0
         je .end
         push rax
@@ -213,9 +213,6 @@ kept_value:
         push rdx
         push r8
         add qword [rdx+D_PAID], WRITE_PAYS
-        cmp qword [rdx+D_ROOT], 0
-        jne .rooted
-.ready: mov r8, [rsp]
         mov rcx, [rdx+D_DENOM]
         test al, 1
         jz .whole
@@ -283,46 +280,26 @@ kept_value:
         pop rcx
         ret
 
-.rooted:                                ; what goes with its only root is kept, if there is nothing else
-        cmp qword [rdx+D_NEXT], 0
-        jne .united
-        call count_terms
-        cmp rcx, 1
-        jb .ready
-        ja .united
-        mov r10, rax
-        xor ecx, ecx
-        call term_of
-        mov rcx, rdx
-        mov rdx, [rsp+8]
-        mov r9, [rdx+D_ROOT]
-        cmp rcx, r9
-        je .ready
-        mov r11d, ecx
-        and r11d, r9d
-        test r11d, 1                    ; two big ones, with the same digits
-        jz .other
-        mov r11, [rcx-1]
-        only_count r11
-.digit: mov r8, [rcx+r11*8-1]
-        cmp r8, [r9+r11*8-1]
-        jne .other
-        dec r11
-        jns .digit
-        jmp .ready
-.other: mov rax, r10
-.united:
-        mov r8, [rsp]
-        call let_go
-        jmp .ready
-
 ; Same arguments as rt_set_int and rt_append_int
 rt_set_dec:
+        cmp qword [rdx+D_ROOT], 0
+        jne layers_set
+        test al, 1
+        jz set_plain
+        bt qword [rax-1], ROOTS
+        jc layers_first
+set_plain:                              ; without looking at the roots
         call kept_value
         jmp rt_set_int
 rt_append_dec:
         xchg rcx, rdx
-        call kept_value
+        cmp qword [rdx+D_ROOT], 0
+        jne layers_append
+        test al, 1
+        jz .plain
+        bt qword [rax-1], ROOTS
+        jc layers_append
+.plain: call kept_value
         xchg rcx, rdx
         jmp rt_append_int
 
