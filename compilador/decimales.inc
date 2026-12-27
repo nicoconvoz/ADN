@@ -77,6 +77,28 @@ one_digit:                              ; rax = integer -> rax = it, as the proc
 .no:    stc
         ret
 
+; Without sign: rax = rax by reg, that divides it. Halves are divided much faster. Uses rdx.
+macro exact_digit reg { local .long, .end
+  mov rdx, rax
+  or rdx, reg
+  shr rdx, 32
+  jnz .long
+  xor edx, edx
+  div reg#d
+  jmp .end
+  .long:
+  xor edx, edx
+  div reg
+  .end: }
+; The same, and rax has a sign. Uses r9 too.
+macro exact_signed reg { cqo
+  mov r9, rdx
+  xor rax, rdx
+  sub rax, rdx
+  exact_digit reg
+  xor rax, r9
+  sub rax, r9 }
+
 take_digits:                            ; Q_A to Q_D -> r13 / r14 and rsi / rdi; carry set if they do not fit
         mov rax, [rbp-Q_A]
         call one_digit
@@ -365,13 +387,13 @@ dec_add:
         cmp rcx, 1
         je .cut
         mov rax, r14
-        xor edx, edx
-        div r15
+        exact_digit r15
+        cmp r14, rdi                    ; most of the times both are the same one
         mov r14, rax
+        je .twice
         mov rax, rdi
-        xor edx, edx
-        div r15
-        mov rdi, rax
+        exact_digit r15
+.twice: mov rdi, rax
 .cut:   imul r13, rdi
         jo .large
         imul rsi, r14
@@ -390,14 +412,12 @@ dec_add:
         call common_digit
         cmp rax, 1
         je .ready
-        mov rsi, rax
+        mov r8, rax
         mov rax, r13
-        cqo
-        idiv rsi
+        exact_signed r8
         mov r13, rax
         mov rax, r15
-        xor edx, edx
-        div rsi
+        exact_digit r8
         mov r15, rax
 .ready: imul r14, rdi
         jo .large
@@ -477,7 +497,9 @@ dec_mul:
         je dec_add.zero
         call take_digits
         jc .large
-        mov rax, r13                    ; each numerator with the other denominator
+        cmp rdi, 1                      ; each numerator with the other denominator
+        je .second
+        mov rax, r13
         cqo
         xor rax, rdx
         sub rax, rdx
@@ -487,14 +509,14 @@ dec_mul:
         je .second
         mov r15, rax
         mov rax, r13
-        cqo
-        idiv r15
+        exact_signed r15
         mov r13, rax
         mov rax, rdi
-        xor edx, edx
-        div r15
+        exact_digit r15
         mov rdi, rax
 .second:
+        cmp r14, 1
+        je .ready
         mov rax, rsi
         cqo
         xor rax, rdx
@@ -505,12 +527,10 @@ dec_mul:
         je .ready
         mov r15, rax
         mov rax, rsi
-        cqo
-        idiv r15
+        exact_signed r15
         mov rsi, rax
         mov rax, r14
-        xor edx, edx
-        div r15
+        exact_digit r15
         mov r14, rax
 .ready: imul r13, rsi
         jo .large

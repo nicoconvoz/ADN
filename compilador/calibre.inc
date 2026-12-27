@@ -187,37 +187,88 @@ rt_get_dec:
         jnz place_value
         ret
 
+; rdx = structure -> r9 = places that each_becomes goes over
+places_of:
+        mov r9, [rdx+D_CAP]
+        cmp qword [rdx+D_MODE], LIST
+        jne .end
+        mov r9, [rdx+D_USED]
+.end:   ret
+
 ; rax = value for a place of rdx, r8d = line -> rax = what is kept. Keeps rcx, rdx, and r8.
+;
+; It is a hybrid, always exact, and also an idea of Nicolas Astorga: an integer is kept as an integer; a number that is not
+; one, as an integer over the measure of its matrix, like whoever counts in cents by hand; and as a fraction only if there
+; is no measure for it. The measure is found with the first number that needs it, and grows with the ones that do not fit.
+;
+; Growing goes over all the places, so each value written pays for WRITE_PAYS of them, and it only grows if that is paid.
+WRITE_PAYS = 16                 ; measured with 1, 4, 8, 16, 64 and no limit, in four ways to fill
 kept_value:
         push rcx
         push rdx
         push r8
+        add qword [rdx+D_PAID], WRITE_PAYS
         mov rcx, [rdx+D_DENOM]
-        test rcx, rcx
-        jz .end
         test al, 1
-        jz .fits
+        jz .whole
         mov r9, [rax-1]
         bt r9, FRACTION
-        jnc .fits
+        jnc .whole
+        mov r10, rax
         bt r9, ROOTS
         jc .no
-        push rax
         call parts_of
-        pop rax
+        mov rax, r10
         cmp qword [rdx-1], 1
         jne .no
-        mov r9, [rdx+7]
-        mov r10, rax
+        mov r9, [rdx+7]                 ; its denominator
+        mov rdx, [rsp+8]
+        test rcx, rcx
+        jnz .linked
+        cmp qword [rdx+D_BIGS], 0       ; there are fractions, or integers that are too long
+        jne .end
+        mov ecx, 1
+.linked:
+        mov r11, rdx
         mov rax, rcx
         xor edx, edx
         div r9
         mov rax, r10
         test rdx, rdx
-        jnz .no
-.fits:  call place_scaled
+        jz .scale
+        push r10
+        push rcx
+        push r11
+        mov rax, r9
+        call common_multiple
+        pop rdx
+        pop rcx
+        pop r10
+        jc .no
+        call places_of
+        cmp [rdx+D_PAID], r9
+        jl .no
+        sub [rdx+D_PAID], r9
+        push r10
+        push rax
+        xor edx, edx
+        div rcx
+        mov rcx, rax
+        mov rdx, [rsp+24]
+        mov r8, [rsp+16]
+        lea r10, [place_scaled]
+        call each_becomes
+        pop rcx
+        mov [rdx+D_DENOM], rcx
+        pop rax
+        mov r8, [rsp]
+        jmp .scale
+.whole: test rcx, rcx
+        jz .end
+.scale: call place_scaled
         jmp .end
-.no:    mov rdx, [rsp+8]
+.no:    mov rax, r10
+        mov rdx, [rsp+8]
         call let_go
 .end:   pop r8
         pop rdx
@@ -358,6 +409,8 @@ over:
         mov r8, [rbp-M_LINE]
         call each_becomes
         mov [rdx+D_DENOM], rdi
+        call places_of                  ; the operation goes over all of them, so it pays
+        mov [rdx+D_PAID], r9
 .end:   pop rdi
         pop rsi
         ret
@@ -553,9 +606,147 @@ link_result:
         cmp r14, 1
         cmovbe r14, rax
         mov [r15+D_DENOM], r14
+        mov rdx, r15
+        call places_of
+        mov [r15+D_PAID], r9
         pop r15
         pop r14
         pop r13
         pop rdi
         pop rsi
         ret
+
+; ---------------------------------------------------------------- two totals (totales.inc)
+
+SPLIT_WHOLE = 0                 ; the integers, as a small one
+SPLIT_TOP = 8                   ; the numerators, from -SMALL_TOP to SMALL_TOP - 1
+SPLIT_MEASURE = 16              ; their denominator
+SPLIT_JOINED = 24               ; how many fractions are there
+
+; rax = number, rdx = the places of the total, r8d = line -> rax = what does not fit in them, to be added apart, or 0
+rt_split_add:
+        test al, 1
+        jnz .long
+        mov rcx, [rdx+SPLIT_WHOLE]
+        add rcx, rax
+        jo .full
+        mov [rdx+SPLIT_WHOLE], rcx
+        xor eax, eax
+.end:   ret
+.full:  xchg rax, [rdx+SPLIT_WHOLE]
+        ret
+.long:  mov rcx, 4 or (1 shl FRACTION)  ; one digit above and one below
+        cmp [rax-1], rcx
+        jne .end
+        push rax
+        call .fits
+        pop rcx
+        cmp rax, NOT_NUMBER
+        cmove rax, rcx
+        ret
+.fits:  mov r9, [rax+15]
+        mov r10, [rax+31]
+        mov rcx, r9
+        or rcx, r10
+        shr rcx, 61
+        jnz .apart
+        mov r11, [rax+7]
+        sar r11, 63
+        xor r9, r11
+        sub r9, r11
+        mov r11, rdx
+        mov rcx, [r11+SPLIT_MEASURE]
+        mov eax, 1
+        cmp rcx, r10
+        je .times
+        mov rax, rcx
+        mov rdx, rcx
+        or rdx, r10
+        shr rdx, 32
+        jnz .wide
+        div r10d
+        jmp .tried
+.wide:  xor edx, edx
+        div r10
+.tried: test rdx, rdx
+        jnz .other
+.times: imul rax, r9
+        jo .spill
+        add rax, [r11+SPLIT_TOP]        ; if it passes, what is left is too large for the next ones
+        mov rcx, rax
+        add rcx, rcx
+        jo .spill
+        add rcx, rcx
+        jo .spill
+        mov [r11+SPLIT_TOP], rax
+        inc qword [r11+SPLIT_JOINED]
+        xor eax, eax
+        ret
+.other: mov rax, r10                    ; the measure grows
+        call common_multiple
+        jc .spill
+        push rax
+        xor edx, edx
+        div qword [r11+SPLIT_MEASURE]
+        imul rax, [r11+SPLIT_TOP]
+        jo .too_long
+        mov rcx, rax
+        add rcx, rcx
+        jo .too_long
+        add rcx, rcx
+        jo .too_long
+        mov [r11+SPLIT_TOP], rax
+        mov rax, [rsp]
+        mov [r11+SPLIT_MEASURE], rax
+        xor edx, edx
+        div r10
+        pop rcx
+        jmp .times
+.too_long:
+        pop rax
+; It does not fit with what is there. Taking that out costs reducing it, so it goes only if it saved an addition: if there
+; are two or more. Otherwise this one is added apart, that is already reduced.
+.spill: mov rdx, r11
+        cmp qword [rdx+SPLIT_JOINED], 2
+        jb .apart
+        push r9
+        push r10
+        call split_value
+        pop qword [r11+SPLIT_MEASURE]
+        pop qword [r11+SPLIT_TOP]
+        mov qword [r11+SPLIT_JOINED], 1
+        ret
+.apart: mov eax, NOT_NUMBER
+        ret
+
+; rdx = the places of a total, r8d = line -> rax = its numerators over its measure, reduced. Keeps r11.
+split_value:
+        push r11
+        mov rax, [rdx+SPLIT_TOP]
+        mov rcx, [rdx+SPLIT_MEASURE]
+        cmp qword [rdx+SPLIT_JOINED], 1
+        je .one
+        shl rax, 2
+        call place_value
+        pop r11
+        ret
+.one:   call .made                      ; it came reduced
+        pop r11
+        ret
+.made:  dec_enter
+        call small_fraction
+        dec_leave
+
+; rdx = the places of a total, r8d = line -> rax = all that is there
+rt_split_end:
+        push qword [rdx+SPLIT_WHOLE]
+        push r8
+        call split_value
+        pop r8
+        pop rcx
+        test rcx, rcx
+        jz .end
+        test rax, rax
+        jnz rt_big_add
+        mov rax, rcx
+.end:   ret

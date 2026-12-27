@@ -1,0 +1,212 @@
+# En un bucle que sólo suma a un decimal, los enteros y las fracciones llevan cada uno su total y se juntan al final
+# espera: 5050.55
+# espera: 2.5 10
+# espera: 3
+# espera: 3.5+√2
+# espera: 9223372036854775808.5
+# espera: 0.1 0.3 0.6
+# espera: -5.5
+# espera: 0.5
+# espera: 5.1(6)
+# espera: 1/1350851717672992089 0.5
+# espera: 5.5
+# espera: 60
+# espera: 13835058055282163712.25 0.25
+# espera: 4.75
+# espera: si
+# espera: 1
+# espera: si si
+# espera: si
+# espera: si 83010348331692982267.5
+# espera: 7.5
+# espera: 6
+M mitad
+L n INT A
+Z s 0.5 A
+Z k n A
+G k
+    Z s s BJ 0.5 BJ k A
+    Z k k JB 1 A
+TAA
+TAG s A
+
+M principal
+Z t 0.55 A
+Z i 1 A
+G i H<= 100
+    Z t t BJ i BO i JB i BO i BJ i A
+    Z i i BJ 1 A
+TAA
+V t A
+Z a 0.0 A
+Z b 0.0 A
+Z i 1 A
+G i H<= 4
+    Z a a BJ DEC i JO 4 A
+    Z b b JB 0 BJ i A
+    Z i i BJ 1 A
+TAA
+V a, b A
+Z a 0.0 A
+Z i 1 A
+G i H<= 9
+    Z a a BJ DEC 1 JO 3 A
+    Z i i BJ 1 A
+TAA
+V a A
+Z a 0.0 A
+Z i 1 A
+G i H<= 3
+    S i H== 2 T Z a a BJ RZ 2 A Y Z a a BJ 1.75 A TAA
+    Z i i BJ 1 A
+TAA
+V a A
+Z a 0.5 A
+Z i 1 A
+G i H<= 4
+    Z a a BJ 2305843009213693952 BO (i JB i BJ 1) A
+    Z i i BJ 1 A
+TAA
+V a A
+# se lee adentro: se suma como está escrito
+Z a 0.0 A
+Z i 1 A
+F l DEC A
+G i H<= 3
+    Z a a BJ DEC i JO 10 A
+    FB l a A
+    Z i i BJ 1 A
+TAA
+V l A
+Z a 0.0 A
+Z i 1 A
+G i H<= 11
+    Z a a JB 0.5 A
+    Z i i BJ 1 A
+TAA
+V a A
+# sale por la condición, que mira el total
+Z a 0.0 A
+G a H< 0.45
+    Z a a BJ 0.25 A
+TAA
+V a A
+# uno adentro de otro, y adentro de un U
+Z a 0.0 A
+Z i 1 A
+G i H<= 3
+    Z j 1 A
+    G j H<= 2
+        U j
+        X 1 Z a a BJ 1.5 A
+        DE Z a a BJ DEC 1 JO (i BO 2 BO j) JB DEC 1 JO (i BO 4) BJ DEC 2 JO 9 BO (i OJ 2) JB DEC 4 JO 27 A
+        TAA
+        Z j j BJ 1 A
+    TAA
+    Z a a BJ DEC 1 JO 3 BO (i OJ 2) A
+    Z i i BJ 1 A
+TAA
+V a JB DEC 4 JO 9 BJ DEC 4 JO 9 A
+# medidas que no se pueden juntar
+Z a 0.0 A
+Z b 0.0 A
+Z i 1 A
+G i H<= 4
+    S i OJ 2 H== 0 T Z a a BJ DEC 1 JO 1350851717672992089 A Y Z a a BJ 0.25 A TAA
+    Z b b BJ DEC 1 JO 8 A
+    Z i i BJ 1 A
+TAA
+V a JB DEC 1 JO 1350851717672992089 JB 0.5, b A
+V MI mitad (3) BJ MI mitad (1) JB MI mitad (2) A
+Z a 0.0 A
+Z i 1 A
+G i H<= 10
+    Z a a BJ i BJ 0.5 A
+    Z i i BJ 1 A
+TAA
+V a A
+# numeradores que no entran
+Z a 0.25 A
+Z b 0.25 A
+Z i 1 A
+G i H<= 12
+    Z a a BJ DEC 2305843009213693951 JO 2 BJ 0.5 A
+    Z i i BJ 1 A
+TAA
+V a, b A
+Z a 0.25 A
+Z i 1 A
+G i H<= 2
+    Z k 1 A
+    G k H<= 3
+        Z a a BJ 0.75 A
+        Z k k BJ 1 A
+    TAA
+    Z i i BJ 1 A
+TAA
+V a A
+# bordes de los numeradores y de la medida
+Z b DEC 1 JO 1350851717672992089 A
+Z a 0.0 A
+Z i 1 A
+G i H<= 2
+    S i H== 1 T Z a a BJ b A Y Z a a BJ DEC 1152921504606846976 JO 3 A TAA
+    Z i i BJ 1 A
+TAA
+V a JB b H== DEC 1152921504606846976 JO 3 A
+Z a 0.0 A
+Z i 1 A
+G i H<= 2
+    S i H== 1 T Z a a BJ b A Y Z a a BJ DEC 1 JO 2305843009213693951 A TAA
+    Z i i BJ 1 A
+TAA
+V (a JB b) BO 2305843009213693951 A
+Z c DEC 1152921504606846977 JO 2 A
+Z a 0.0 A
+Z d 0.0 A
+Z i 1 A
+G i H<= 2
+    S i H== 1 T Z a a BJ c A Y Z a a BJ DEC 1 JO 17 A TAA
+    S i H== 1 T Z d d BJ c A Y Z d d BJ DEC 1 JO 3 A TAA
+    Z i i BJ 1 A
+TAA
+V a JB c H== DEC 1 JO 17, d JB c H== DEC 1 JO 3 A
+Z a 0.0 A
+Z i 1 A
+G i H<= 2
+    S i H== 1 T Z a a BJ b A Y Z a a BJ DEC 1828165408660584083 JO 3 A TAA
+    Z i i BJ 1 A
+TAA
+V a JB b H== DEC 1828165408660584083 JO 3 A
+Z a 0.0 A
+Z d 0.0 A
+Z i 1 A
+G i H<= 3
+    U i
+    X 1 Z a a BJ c A
+    X 2 Z a a BJ 0.5 A
+    DE Z a a BJ DEC 1 JO 3 A
+    TAA
+    Z d d BJ DEC 18446744073709551615 JO 2 BO (i BO 2 JB 1) A
+    Z i i BJ 1 A
+TAA
+V a JB c JB 0.5 H== DEC 1 JO 3, d A
+# la condición de afuera mira el total de adentro
+Z a 0.0 A
+G a H< 5
+    Z i 1 A
+    G i H<= 3
+        Z a a BJ 0.75 BO (i OJ 2 BJ 1) A
+        Z i i BJ 1 A
+    TAA
+TAA
+V a A
+# los enteros van como siempre
+Z n 0 A
+Z i 1 A
+G i H<= 3
+    Z n n BJ i A
+    Z i i BJ 1 A
+TAA
+V n A
+TGA

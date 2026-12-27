@@ -1624,6 +1624,7 @@ call_function:
         jmp next_token
 
 include 'estructuras_compilador.inc'
+include 'totales.inc'
 
 ; ---------------------------------------------------------------- names
 
@@ -1971,7 +1972,11 @@ s_let:                                  ; Z name value A
         call s_held
         jmp .stored
 .normal:
-        call expression
+        test rbx, rbx
+        jz .plain
+        call split_let                  ; it only adds to a decimal, and the loop carries it (totales.inc)
+        jnc .stored
+.plain: call expression
         test rbx, rbx
         jz .typed
         mov ecx, [rbx+V_TYPE]
@@ -2273,6 +2278,8 @@ s_while:                                ; G cond ... TAA
         mov [r12+56], eax               ; for the trials of the gate
         mov eax, [loop_id]
         push rax
+        call split_start
+        mov [r12+60], eax
         push qword [nvars]
         mov eax, [nrefs]
         push rax
@@ -2313,6 +2320,8 @@ s_while:                                ; G cond ... TAA
         call loop_end
 .ended: pop r8
         mov [nvars], r8d
+        mov ecx, [r12+60]
+        call split_end
         pop rax
         mov [loop_id], eax
         add rsp, 64
@@ -3042,6 +3051,8 @@ composed    dd ?
 peek_left   dd ?
 finding     dd ?                ; 1 = first pass
 nrecords    dd ?
+nsplits     dd ?                ; see totales.inc
+splits      dd MAX_SPLITS * 2 dup ?
 bounding    dd ?                ; 1 = following sizes, see puerta.inc
 unsafe      dd ?                ; something may pass the small numbers with the size granted...
 never       dd ?                ; ... or with any

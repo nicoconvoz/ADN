@@ -489,6 +489,8 @@ power_sign:
         je .name
         cmp [tok], K_NUM
         je .one
+        cmp [tok], K_DECIMAL
+        je .one
         cmp [tok], K_OPEN
         jne power_no
         call next_token

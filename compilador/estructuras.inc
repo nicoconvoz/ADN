@@ -12,7 +12,8 @@ D_VOL  = 40                     ; places of the whole shape
 D_NDIM = 48
 D_BIGS = 56                     ; big numbers it owns (grandes.inc)
 D_DENOM = 64                    ; denominator of all its places (calibre.inc)
-D_DIMS = 72                     ; size of each dimension
+D_PAID = 72                     ; places that may be gone over to change it (calibre.inc)
+D_DIMS = 80                     ; size of each dimension
 ;
 ; A shape has no limit. While its places can be counted in the processor, sizes and positions are plain numbers.
 ; When they cannot, D_VOL is WIDE and the sizes and the keys are integers like the ones of the language, as long as

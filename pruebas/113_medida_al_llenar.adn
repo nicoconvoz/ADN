@@ -1,0 +1,66 @@
+# La matriz toma su medida mientras se llena: entero, entero contra la medida, o fracción
+# espera: 1 2 3
+# espera: 1 0.5 3
+# espera: 1 0.5 0.01
+# espera: 0.(3) 0.5 0.01
+# espera: 0.(3) √2 0.01
+# espera: 0.(3) 7 0.01
+# espera: 5 7 0.25
+# espera: 5 1/18446744073709551617 0.25
+# espera: 1180591620717411303424 0.125 0.25
+# espera: 0.5 0.25 0.125 0.(1) 1/1350851717672992089 0.2
+# espera: 0.5 0.25 0.125 0.(1) 1/1350851717672992089
+# espera: 0.1 0.2 0.3 0.05 0.1 0.15
+# espera: 25.25 25.25 si
+# espera: 0.25 0.1 0.1
+M principal
+FI a (3) Z DEC 0 A
+FZ a 1 1 A
+FZ a 2 2 A
+FZ a 3 3 A
+V a A
+FZ a 2 0.5 A
+V a A
+FZ a 3 0.01 A
+V a A
+FZ a 1 DEC 1 JO 3 A
+V a A
+FZ a 2 RZ 2 A
+V a A
+FZ a 2 7 A
+V a A
+FZ a 1 5 A
+FZ a 3 0.25 A
+V a A
+FZ a 2 DEC 1 JO 18446744073709551617 A
+V a A
+FZ a 2 0.125 A
+FZ a 1 1180591620717411303424 A
+V a A
+F l DEC A
+FB l 0.5 A
+FB l 0.25 A
+FB l 0.125 A
+FB l DEC 1 JO 9 A
+FB l DEC 1 JO 1350851717672992089 A
+FB l 0.2 A
+V l A
+FJ l A
+V l A
+F m 0.1 0.2 0.3 A
+F n 0.05 0.1 0.15 A
+V LF m 1, LF m 2, LF m 3, LF n 1, LF n 2, LF n 3 A
+# llenada en desorden, con todas las medidas a la vez
+FII g (100, 100) Z DEC 0 A
+Z i 1 A
+Z t DEC 0 A
+G i H<= 100
+    FZ g (i, 101 JB i) DEC i JO 200 A
+    Z t t BJ LF g (i, 101 JB i) A
+    Z i i BJ 1 A
+TAA
+V t, LF g (50, 51) BO 101, t H== 25.25 A
+FI h (3) Z 0.1 A
+FZ h 1 0.25 A
+V h A
+TGA

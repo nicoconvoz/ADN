@@ -50,7 +50,7 @@ es `0.3`, y un tercio por 3 es 1. Hay un ejemplo en [decimales.adn](../ejemplos/
   después del punto sale como fracción: `1/1000003`. Ese 40 es criterio, no medición.
 - **Leer:** `L x DEC` acepta lo mismo que se muestra (`0.5`, `0.(3)`, `1/3`), y también la coma.
 - **Mezclar:** un `INT` sirve donde va un `DEC`. Al revés no: hay que cortar con `INT`.
-- Va en variables, funciones, listas, matrices, mapas, uniones y `U`. Las cuentas con matrices enteras todavía son sólo de `INT`.
+- Va en variables, funciones, listas, matrices, mapas, uniones y `U`. También en las cuentas de matrices enteras.
 - La fracción siempre está reducida y con el denominador positivo, así que cada número tiene una sola forma.
 - **Lo exacto ocupa.** Sumar decimales comunes no agranda nada; sumar fracciones muy distintas sí, porque el denominador las tiene
   que contener a todas. `1 + 1/2 + … + 1/3000` termina con más de mil cifras, y son todas ciertas.

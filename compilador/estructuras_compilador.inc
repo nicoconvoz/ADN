@@ -490,6 +490,7 @@ row:
         mov edx, B_APPEND_INT
         cmp [s_type], T_INT
         cmove ecx, edx
+        mov edx, B_APPEND_DEC
         cmp [s_type], T_DEC
         cmove ecx, edx
         call emit_runtime

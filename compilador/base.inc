@@ -65,5 +65,7 @@ B_DIGITS     = 256
 B_GET_DEC    = 260
 B_SET_DEC    = 264
 B_APPEND_DEC = 268
+B_SPLIT_ADD  = 272
+B_SPLIT_END  = 276
 
 ATOP = 96                       ; first free byte of the arena of big numbers, from rbx

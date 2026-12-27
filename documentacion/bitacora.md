@@ -32,15 +32,33 @@
 
 | Programa | ADN | Go (`big.Rat`) | Go a mano, en centésimos |
 |---|---|---|---|
-| `decimales_matriz_producto`, 100 × 100 | 37 | 2.685 | 25 |
-| `decimales_matriz_suma`, 20 de 200 × 200 | 118 | 1.558 | 26 |
-| `decimales_matriz_inversos`, 40 × 40 | 76 | 247 | - |
+| `decimales_matriz_producto`, 100 × 100 | 22 | 2.664 | 24 |
+| `decimales_matriz_suma`, 20 de 200 × 200 | 60 | 1.538 | 25 |
+| `decimales_matriz_inversos`, 40 × 40 | 75 | 246 | - |
+| `decimales_inversos`, 1/1 + … + 1/5000 | 30 | 1.139 | - |
 
-- De los 118 de la suma, 87 se van en armar las dos matrices casilla por casilla y en sumar el total.
-- **Pruebas:** 136 programas bien, 300 al azar con el calibre puesto, y la memoria no crece. Las roturas a propósito
+- **Híbrido al llenar, idea de Nicolás:** un entero se guarda entero; lo que no es entero, como un entero sobre la medida de la
+  matriz, igual que quien trabaja en centésimos a mano; y como fracción sólo lo que no entra en ninguna. Nunca se redondea. La
+  medida aparece con la primera casilla que la pide y crece con las que siguen.
+- **Cuánto puede crecer:** cambiar la medida recorre toda la matriz, así que cada escritura paga por 16 casillas (`WRITE_PAYS`).
+  Medido con 1, 4, 8, 16, 64 y sin tope, en cuatro formas de llenar: con 8, una mezcla de doce denominadores gasta 80 en vez de 22;
+  con 64, el peor caso pasa de 88 a 169.
+- **Dos totales enganchados al `G`, idea de Nicolás** (`totales.inc`): si un bucle sólo suma a un decimal, los enteros van a un
+  total y las fracciones a otro, sobre un denominador común, y se juntan al salir. La fracción se simplifica una vez y no en cada
+  vuelta: la suma de inversos pasó de 91 a 30. Si el total se lee adentro del bucle, se suma como está escrito.
+- **El atajo del total no reconocía los decimales escritos** (`0.07`). Ahora sí: 400.000 sumas en bucles de 200 vueltas pasaron de
+  131 a 10.
+- **Lo que cuestan los dos totales:** en bucles de una sola vuelta, un 13 % más; si las medidas nunca se pueden juntar, un 8 % más.
+  Un grupo de fracciones sale sólo si juntó dos o más, porque simplificarlo cuesta y tiene que haber ahorrado una suma.
+- **Dividir números cortos:** las fracciones usaban siempre la división larga del procesador. Con la corta cuando alcanza, sumas y
+  productos sueltos gastan entre 8 % y 10 % menos.
+- **Donde gana Go:** la suma de matrices escrita a mano en centésimos (25 contra 60), y las fracciones gigantes (`decimales_raiz`,
+  129 contra 254), como en la 1.5.0.
+- **Pruebas:** 140 programas bien, las 17 pruebas al azar bien, y la memoria no crece. Las roturas a propósito
   encontraron cuatro bordes sin prueba, que ahora la tienen, y dos controles que sobraban, que se sacaron.
 - **Una falla propia, encontrada al azar:** si la medida no entraba, la división ya se había cambiado por una multiplicación por
   el inverso y no volvía atrás.
+- **Sin medir:** las matrices con raíces contra Go.
 - **Para probar:** el atajo del total espera 48 vueltas, medidas con números sueltos; con matrices convendría mucho antes.
 
 ## 1.5.0: raíces exactas (2026-12-27)
