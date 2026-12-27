@@ -50,7 +50,9 @@ node pruebas/azar_programas.js # programas enteros al azar
 node pruebas/azar_grandes.js  # números de cientos de cifras
 node pruebas/azar_decimales.js # decimales exactos
 node pruebas/azar_raices.js   # raíces exactas, contra un modelo que conoce todos los primos
+node pruebas/azar_exponentes.js # raíces de cualquier índice
 node pruebas/azar_matrices_decimales.js # matrices enteras de decimales y raíces
+node pruebas/azar_capas.js    # matrices con raíces, enteras y casilla por casilla
 node pruebas/azar_totales.js   # los dos totales de un bucle, contra fracciones exactas
 node pruebas/azar_mostrar.js  # números de miles de cifras en pantalla
 node pruebas/azar_puerta.js   # bucles al borde de los números chicos

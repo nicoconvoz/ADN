@@ -83,6 +83,8 @@
 # espera: 4 4
 # espera: 2√2 3√2
 # espera: 4√2 5√2
+# espera: 2√2 2+2√2 5+√2
+# espera: √7
 M principal
 Z r RZ 2 A
 FII u (1 2) (3 4) A
@@ -171,4 +173,15 @@ Z k k BO r A
 V LF k (5, 5), LF k (999999, 5), LF k (1, 1) A
 FII q (2, 2) Z r A
 V q, q BO q, q BJ a A
+# una lista en capas pierde y gana lugares
+F cc r (1 BJ r) RZ 3 A
+Z cc cc BJ cc A
+FJ cc A
+FB cc 5 BJ r A
+V cc A
+FJ cc A
+FJ cc A
+FJ cc A
+FB cc RZ 7 A
+V cc A
 TGA

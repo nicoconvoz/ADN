@@ -1,0 +1,18 @@
+# Veinte sumas de matrices de 200 por 200 con la raíz de 2
+M principal
+Z n 200 A
+Z r RZ 2 A
+FII a (n, n) Z DEC 0 A
+Z i 1 A
+Z j 1 A
+G i H<= n, j H<= n
+    FZ a (i, j) i JO 100.0 BJ r BO (i BJ j) A
+TAA
+Z b a A
+Z k 1 A
+G k H<= 20
+    Z b b BJ a A
+    Z k k BJ 1 A
+TAA
+V LF b (3, 4), LF b (200, 200), LF b (200, 1) A
+TGA

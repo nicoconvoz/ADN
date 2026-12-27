@@ -69,18 +69,23 @@ alguien las pide. Hay un ejemplo en [raices.adn](../ejemplos/raices.adn).
 | Se escribe | Qué hace |
 |---|---|
 | `Z x RZ 2 A` | raíz cuadrada, exacta. Es un `DEC` |
+| `RZ (2, 3)` | raíz cúbica, `2^(1/3)`. El índice es cualquier entero o fracción mayor que cero |
 | `V x` | muestra `√2` |
 | `x BO x` | 2, justo |
 | `RZ 8 BJ x` | `3√2`: los cuadrados salen de adentro y las raíces iguales se juntan |
+| `RZ (2, 3) BO x` | `2^(5/6)`: multiplicar suma los exponentes |
 | `1 JO (1 BJ x)` | `-1+√2`: al dividir, las raíces no quedan abajo |
 | `DEC (x, 20)` | con 20 cifras después del punto, cortadas hacia cero: `1.4142135623730950488` |
 | `INT x` | la parte entera, 1 |
 
+- Las raíces cuadradas se muestran con `√`, y las demás como la base con su exponente: `3*2^(1/3)`, `5^(2/3)/2`.
 - Va en todos los lugares donde va un `DEC`. `RZ` toma sólo el valor que sigue: `RZ (a BJ b)` lleva paréntesis.
 - **Comparar es exacto.** Dos números son iguales si su diferencia no deja ningún pedazo. El orden de dos pedazos sale de sus
   cuadrados; con más, se sacan las cifras que hagan falta para saberlo.
 - `DEC (x, n)` también corta un decimal común: `DEC (2 JO 3.0, 2)` es `0.66`.
-- La raíz de un número negativo frena el programa y dice la línea. La de algo que ya tiene raíces todavía no está.
+- La raíz de índice par de un número negativo frena el programa y dice la línea; la de índice impar es negativa: `RZ (JB 8, 3)` es
+  `-2`. La raíz de una raíz también es exacta, `RZ RZ 2` es `2^(1/4)`, y la de una suma de raíces todavía no está.
+- Un índice muy grande pide números muy largos: `DEC (RZ (2, 1000), 5)` trabaja con más de 5.000 cifras.
 - **Lo que cuesta:** `√2 BJ √3` no se junta, son dos pedazos. Multiplicar muchas raíces distintas los multiplica.
 - Un cuadrado escondido detrás de un divisor de más de 65.536 puede quedar adentro, porque buscarlo tardaría demasiado. El valor
   es el mismo, y al sumar, restar o comparar se reconoce igual.
@@ -124,7 +129,11 @@ Un entero ya es un decimal, también adentro de una matriz, así que se mezclan:
 Una matriz de decimales se crea con `FII a (n, n) Z DEC 0 A`, y hay un ejemplo en
 [matriz_decimales.adn](../ejemplos/matriz_decimales.adn). Por dentro, sus lugares guardan numeradores
 y la matriz entera comparte un solo denominador, así que sus cuentas son las de enteros. Si el denominador común no entra en el
-procesador, o hay raíces, se hace lugar por lugar, con el mismo resultado.
+procesador, se hace lugar por lugar, con el mismo resultado.
+
+Con raíces, la matriz se abre en capas: una para las fracciones y otra para lo que acompaña a cada raíz. Si hay una sola raíz, la
+matriz entera se enlaza a ella. Nada de eso se ve desde afuera, y hay un ejemplo en
+[matriz_raices.adn](../ejemplos/matriz_raices.adn).
 
 - El orden de un producto de matrices cuenta, y los atajos del compilador lo respetan.
 - Antes de multiplicar se averigua una sola vez qué tan grande puede ser un total. Si entra en el procesador, no se controla

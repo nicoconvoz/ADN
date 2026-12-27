@@ -161,8 +161,10 @@ rt_drop:
         jne rt_append.fixed
         cmp qword [rcx+D_NEXT], 0
         je .one
-        mov rdx, rcx
-        call let_go
+        push rcx
+        mov rcx, [rcx+D_NEXT]
+        call rt_drop
+        pop rcx
 .one:
         cmp qword [rcx+D_USED], 0
         je .empty

@@ -451,7 +451,13 @@ key_parts:
 
 ; rax, rcx = what is under two roots -> flags as their order in a number: first by the index, then by the integer
 key_compare:
-        push rax
+        mov edx, eax
+        or edx, ecx
+        test dl, 1
+        jnz .long
+        cmp rax, rcx                    ; two square ones
+        ret
+.long:  push rax
         mov rax, rcx
         call key_parts
         xchg rax, [rsp]
@@ -1147,6 +1153,15 @@ sign_of:
 ; rax = number, r8d = line -> rax = its square root
 rt_root:
         mov ecx, 2*ONE
+        test al, 1
+        jnz rt_root_of
+        cmp rax, 0
+        jle rt_root_of
+        dec_enter                       ; a small integer
+        call pull_squares
+        mov rsi, rax
+        mov r14, rdx
+        jmp rt_root_of.signed
 
 ; rax = number, rcx = index, r8d = line -> rax = its root. The index p/q is the exponent q/p. Of a/b, the root is the one of
 ; a x b^(p - 1), over b; and if it is already c x N^(1/n), it is the one of c^n x N with the index n times p.

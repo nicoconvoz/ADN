@@ -9,9 +9,49 @@
 - Los textos que salen de un número o de una unión quedan en memoria, uno por cada texto distinto: falta que los textos sepan
   devolver la suya.
 - En los bucles, los atajos sólo cuentan vueltas de contadores `INT`.
-- La raíz de algo que ya tiene raíces, y leer raíces desde el teclado.
+- La raíz de una suma de raíces, y leer raíces desde el teclado.
 - Fracciones de más de 12.000 letras, donde Go gana, y sumas de decimales más cerca de las hechas en centavos cuando el total se lee en cada vuelta.
 - `LOGAR`, archivos y el ADN madre.
+
+## Sin publicar: todas las raíces, y matrices en capas (2026-12-27)
+
+- **Pedido de Nicolás: todas las raíces, como las fracciones.** Una raíz es una base con una fracción de exponente, y multiplicar es
+  sumar exponentes: `2^(1/3)` por `√2` es `2^(5/6)`. `RZ (x, n)` es la de índice n, y n también puede ser una fracción.
+- **La forma:** debajo de una raíz cuadrada hay un entero, y debajo de las otras un par, el entero y su índice. No queda adentro
+  ninguna potencia de ese índice, y el índice es el más chico posible: `RZ (4, 4)` es `√2`.
+- **Dividir** por una suma con raíces de cualquier índice: se arman múltiplos del número y cada uno elimina una raíz de los que
+  siguen, hasta que uno queda sin ninguna. Entre raíces cuadradas sigue como antes.
+- **Matrices en capas, idea de Nicolás** (`capas.inc`): las fracciones en una matriz, y lo que acompaña a cada raíz en otra, con
+  huecos donde no hay un término igual. Primero se resuelven las raíces, que dicen qué capa va con cuál y dónde cae, y después cada
+  una es una cuenta de fracciones, o sea de enteros.
+- **Con una sola raíz no hay capas**, también idea suya: la matriz entera queda enlazada a ella, como a su denominador.
+- **Los huecos no ocupan:** cada capa nace rala y se llena sola si lo necesita. Con más de 32 raíces distintas, se sigue lugar por
+  lugar. Ese 32 y lo que cuenta cada lectura (`LAYER_READ`) son criterio, probado en los casos de abajo.
+- **Lo que ahorra**, en millones de ciclos, con el llenado incluido, contra la 1.6.0:
+
+| Matriz de 200 × 200 | 1.6.0 | Ahora |
+|---|---|---|
+| llenarla con `√2` | 47 | 22 |
+| y sumarla 20 veces | 666 | 27 |
+| y multiplicarla por ella misma | 3.856 | 29 |
+| con fracciones y `√2`: 20 sumas | 793 | 74 |
+| con fracciones y `√2`: el producto | 11.209 | 81 |
+| escribir una casilla entre 20 sumas | 623 | 26 |
+
+- **Contra Go**, en millones de ciclos, una sola corrida en una sola PC. El Go a mano sabe de antes qué raíz hay, cuál es el denominador y que todo entra en
+  64 bits:
+
+| Programa | ADN | Go (`big.Rat`) | Go a mano |
+|---|---|---|---|
+| `raices_matriz_producto`, 200 × 200 | 89 | 64.737 | 86 |
+| `raices_matriz_suma`, 20 de 200 × 200 | 86 | 1.988 | 28 |
+
+- **Donde no ahorra:** con una raíz distinta en cada casilla, entre 5 % y 10 % más que antes; con 30 raíces repartidas, la suma
+  empata y el producto gana. La suma de matrices escrita a mano en Go gasta un tercio.
+- **Pruebas:** `azar_exponentes.js`, contra un modelo que conoce los primos, y `azar_capas.js`, el mismo programa con matrices y
+  casilla por casilla. La memoria no crece.
+- **Fallas propias, encontradas al azar:** el índice 1 de una fracción se colgaba; una casilla cuyo denominador no entraba soltaba
+  también la raíz de toda la matriz; y una matriz escrita con todos sus valores dejaba las otras capas como listas.
 
 ## 1.6.0: matrices enteras con decimales (2026-12-27)
 

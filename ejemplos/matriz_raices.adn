@@ -1,0 +1,12 @@
+# Una matriz con raíces: por dentro, una capa para las fracciones y otra por cada raíz
+M principal
+Z r RZ 2 A
+Z c RZ (2, 3) A
+FII m (0.5 r) (c 3) A
+V m A
+V m BO m A
+# con una sola raíz, al multiplicar vuelve a ser de enteros
+FII g (r 2 BO r) (3 BO r r) A
+V g BO g A
+V RZ (2, 3) BO r, RZ (8, 3), 1 JO (1 BJ c), DEC (c, 20) A
+TGA
