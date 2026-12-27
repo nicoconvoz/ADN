@@ -59,7 +59,7 @@ table{border-collapse:collapse;width:100%}td,th{text-align:left;padding:9px 12px
 <b>TGA</b></pre></div></section>
 <section class="band panel"><div class="in">
 <h2>El compilador arma el programa entero</h2>
-<div class="nums"><div><span class="big">61 KB</span>pesa el compilador, escrito a mano en assembler</div><div><span class="big">23 KB</span>pesa un programa chico, que corre sin instalar nada</div><div><span class="big">1 s</span>tardan mil millones de vueltas de un bucle con tres cuentas</div></div>
+<div class="nums"><div><span class="big">71 KB</span>pesa el compilador, escrito a mano en assembler</div><div><span class="big">32 KB</span>pesa un programa chico, que corre sin instalar nada</div><div><span class="big">1 s</span>tardan mil millones de vueltas de un bucle con tres cuentas</div></div>
 <p>No usa enlazador ni bibliotecas de terceros: lee el <code>.adn</code> y escribe el <code>.exe</code> de Windows de 64 bits.</p>
 <p><small>El tiempo es la mediana de cinco corridas, en una sola PC, del ejemplo <a href="https://github.com/nicoconvoz/ADN/blob/main/ejemplos/vueltas.adn">vueltas.adn</a>. En esa misma PC, cada vuelta salió unas 100 veces más rápida que en Python.</small></p>
 </div></section>
@@ -79,13 +79,15 @@ table{border-collapse:collapse;width:100%}td,th{text-align:left;padding:9px 12px
 <li>Si una tabla es su propio espejo, recorre la mitad; si sólo vale la última vuelta de un bucle, va directo a ella.</li>
 <li>Una suma que avanza pareja sale de sus puntas: sumar de 1 a 300 millones es una sola cuenta.</li>
 <li>Los números enteros no tienen tope: crecen solos hasta donde alcance la memoria.</li>
+<li>Los decimales son exactos: <code>0.1 BJ 0.2</code> es <code>0.3</code>, y un tercio por 3 es 1, porque guardan numerador y denominador.</li>
+<li>Las raíces viajan sin resolver: <code>RZ 8 BJ RZ 2</code> es <code>3√2</code>. Sus cifras salen sólo cuando alguien las pide, y todas las que pida.</li>
 <li>Un bucle averigua una sola vez, antes de empezar, si sus números pueden crecer; si no, corre sin controles.</li>
 <li>Si varios productos comparten un factor, se multiplica una sola vez, al final.</li>
 <li>Si algo divide por cero, el programa frena y dice la línea.</li></ul>
-<h2>Lo que falta</h2><p>Decimales exactos y archivos. Y el ADN madre: una semilla mínima de la que crezca el programa completo.</p></div></div></section>
+<h2>Lo que falta</h2><p>Logaritmos y archivos. Y el ADN madre: una semilla mínima de la que crezca el programa completo.</p></div></div></section>
 <section class="band panel"><div class="in two"><div>
-<h2>Probalo</h2><p><a href="https://github.com/nicoconvoz/ADN/releases/latest">Bajá la versión 1.4.0</a> para Windows de 64 bits, abrí el zip y compilá un ejemplo. No está firmada, así que Windows puede avisar que no conoce al autor. También se puede <a href="https://github.com/nicoconvoz/ADN#construir-y-probar">construir desde el código</a>.</p>
-<p><small>Para citar la 1.4.0: <a href="https://doi.org/10.5281/zenodo.25694314">10.5281/zenodo.25694314</a>. El DOI de todas las versiones es <a href="https://doi.org/10.5281/zenodo.25690170">10.5281/zenodo.25690170</a>.</small></p></div>
+<h2>Probalo</h2><p><a href="https://github.com/nicoconvoz/ADN/releases/latest">Bajá la versión 1.5.0</a> para Windows de 64 bits, abrí el zip y compilá un ejemplo. No está firmada, así que Windows puede avisar que no conoce al autor. También se puede <a href="https://github.com/nicoconvoz/ADN#construir-y-probar">construir desde el código</a>.</p>
+<p><small>Para citar la 1.5.0: <a href="https://doi.org/10.5281/zenodo.25695929">10.5281/zenodo.25695929</a>. El DOI de todas las versiones es <a href="https://doi.org/10.5281/zenodo.25690170">10.5281/zenodo.25690170</a>.</small></p></div>
 <pre>.\adn.exe .\ejemplos\hola.adn
 .\ejemplos\hola.exe</pre></div></section>
 <section class="band" id="donaciones"><div class="in"><h2>Donaciones</h2>
