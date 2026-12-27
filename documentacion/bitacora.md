@@ -14,7 +14,7 @@
 - `LOGAR`, archivos y el ADN madre.
 - En la ventana: letras, botones, y que no aparezca la consola al lado.
 
-## Sin publicar: la ventana
+## 1.8.0: la ventana (2026-12-27)
 
 - **Pedido de Nicolás: una interfaz gráfica, a partir de Janax SO** y de cómo dibuja Hiperespacio. `FV p A` muestra una matriz de
   enteros y `FL s A` duerme hasta que pase algo, o hasta el tiempo que se le pida (`ventana.inc`).
