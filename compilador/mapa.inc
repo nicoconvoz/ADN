@@ -10,6 +10,11 @@
 ; that object, and only on that side, gets them sorted by kind, and only once the steps already wasted would have paid
 ; for it (each_rope). What nobody asks is never sorted.
 ;
+; A word is a name or a value: 52 is an object like any other, so "ana edad 52" is a relation and is read from both sides.
+; Each word says what it is in its two lowest bits: the numbers have them already (grandes.inc), and the rest use the two
+; combinations left.
+;   00 small number   01 big number, and the word owns its digits   10 text   11 si or no
+;
 ; It shares the header of the lists and grids (estructuras.inc): D_PTR = row of relations, D_CAP = its room, D_USED =
 ; relations alive, D_MODE = MAP. Then:
 MAP     = 3
@@ -27,7 +32,7 @@ X_USED = 16
 X_NEXT = 0
 X_HASH = 8
 ; Word
-W_TEXT   = 16
+W_VALUE   = 16
 W_LINK   = 24                   ; flag: how many times it is a relation
 W_STAMP  = 32                   ; step in which it was last reached
 W_OUT    = 40                   ; the side of the ropes that leave it
@@ -74,10 +79,13 @@ P_SIDE   = 144
 P_OTHER  = 152                  ; if it is not 0, the word at the other end
 P_ANSWER = 160                  ; which word answers
 P_GROUP  = 184                  ; key of a group: 184, 176, 168
+P_PREV   = 192                  ; of each_rope: the last one alive, and where it is now
+P_HERE   = 200
+P_WANT   = 208                  ; type of the only answer wanted, or 0
 macro map_enter { push rbp
   mov rbp, rsp
   push rsi rdi r13 r14 r15
-  sub rsp, 168
+  sub rsp, 184
   mov [rbp-P_MAP], rdx
   mov r8d, r8d
   mov [rbp-P_LINE], r8
@@ -193,16 +201,31 @@ table_size:                             ; rsi = table, rcx = rows it will have. 
 
 ; ---------------------------------------------------------------- words
 
-; rax = text -> rdi = its word in the map or 0 (zero flag), rsi = table of words, [P_HASH]
+; rax = value -> rdi = its word in the map or 0 (zero flag), rsi = table of words, [P_HASH]. Keeps rax.
 find_word:
         push r13
         mov r13, rax
-        mov rcx, [rax]
         mov r9, GOLD
         mov rdx, r9
+        mov ecx, eax
+        and ecx, 3
+        cmp ecx, 1
+        je .big
+        cmp ecx, 2
+        je .text
+        xor rdx, rax
+        imul rdx, r9
+        jmp .mixed
+.big:   dec rax
+        mov rcx, [rax]
+        btr rcx, SIGN_BIT
+        lea rcx, [rcx*8+8]
+        jmp .byte
+.text:  mov rcx, [rax-2]
+        add rax, 6
 .byte:  dec rcx
         js .mixed
-        movzx r8d, byte [rax+8]
+        movzx r8d, byte [rax]
         inc rax
         xor rdx, r8
         imul rdx, r9
@@ -223,7 +246,24 @@ find_word:
         cmp rax, [rdi+X_HASH]
         jne .next
         mov rax, r13
-        mov rcx, [rdi+W_TEXT]
+        mov rcx, [rdi+W_VALUE]
+        cmp rax, rcx
+        je .end
+        mov edx, eax
+        xor edx, ecx
+        test dl, 3
+        jnz .next                       ; 52 and "52" are two different words
+        test al, 2
+        jnz .texts
+        test al, 1
+        jz .next
+        call rt_compare
+        je .end
+        jmp .next
+.texts: test al, 1
+        jnz .next
+        sub rax, 2
+        sub rcx, 2
         call rt_text_eq
         test eax, eax
         jnz .end
@@ -234,7 +274,7 @@ find_word:
         test rdi, rdi
         ret
 
-word_of:                                ; rax = text -> rdi = its word, new if it was not there
+word_of:                                ; rax = value -> rdi = its word, new if it was not there
         call find_word
         jnz .end
         push rax
@@ -243,17 +283,91 @@ word_of:                                ; rax = text -> rdi = its word, new if i
         call take
         mov rdi, rax
         pop rax
-        mov [rdi+W_TEXT], rax
+        mov ecx, eax
+        and ecx, 3
+        cmp ecx, 1
+        jne .put
+        mov r8, [rbp-P_LINE]
+        call big_clone
+.put:   mov [rdi+W_VALUE], rax
         mov rax, [rbp-P_HASH]
         mov [rdi+X_HASH], rax
         jmp table_put
 .end:   ret
+
+free_digits:                            ; rax = word, about to go: its digits first. Keeps rax.
+        push rax
+        mov rax, [rax+W_VALUE]
+        mov ecx, eax
+        and ecx, 3
+        cmp ecx, 1
+        jne .end
+        dec rax
+        call free_text
+.end:   pop rax
+        ret
+
+; rax = number, r8d = line -> rax = its text. Texts are never given back, so there is one for each number that was asked
+; for as a text, in a hidden map that only has words.
+number_text:
+        push rax
+        mov rdx, [rbx+NUMTEXTS]
+        test rdx, rdx
+        jnz .there
+        push r8
+        call empty_map
+        pop r8
+        mov [rbx+NUMTEXTS], rax
+        mov rdx, rax
+.there: pop rax
+        map_enter
+        mov [rbx+LINE], r8d
+        mov qword [rbx+NUMTO], 1
+        call rt_int
+        xor eax, eax
+        xchg rax, [rbx+NUMTO]
+        or rax, 2
+        call find_word
+        jnz .old
+        call word_of
+        jmp .end
+.old:   sub rax, 2
+        call free_text
+.end:   mov rax, [rdi+W_VALUE]
+        sub rax, 2
+        map_leave
+
+; rax = value of a word, r8d = line -> rax = its text
+value_text:
+        test al, 2
+        jz number_text
+        test al, 1
+        jnz .yesno
+        sub rax, 2
+        ret
+.yesno: test al, 4
+        lea rcx, [t_yes]
+        lea rax, [t_no]
+        cmovnz rax, rcx
+        ret
+
+show_value:                             ; rax = value of a word
+        test al, 2
+        jz rt_int
+        test al, 1
+        jnz .yesno
+        sub rax, 2
+        jmp rt_text
+.yesno: shr eax, 2
+        jmp rt_log
 
 word_gone:                              ; rdi = word that lost one use: with every flag off it leaves the map
         mov rax, [rdi+W_LINK]
         or rax, [rdi+W_OUT+S_COUNT]
         or rax, [rdi+W_IN+S_COUNT]
         jnz .end
+        mov rax, rdi
+        call free_digits
         mov rsi, [rbp-P_MAP]
         add rsi, M_WORDS
         jmp table_take
@@ -357,6 +471,39 @@ hang:                                   ; r13 = relation, r14 = its place: from 
 ; Three words pushed, rdx = map: joins them. Twice is the same as once.
 rt_map_add:
         map_enter
+        call three_words
+        call join
+        map_leave
+
+; The same, but it takes the place of whatever the first word had with that relation: nobody has two ages at once
+rt_map_put:
+        map_enter
+        mov qword [rbp-P_OTHER], 0
+        lea rax, [cut_another]
+        mov [rbp-P_DO], rax
+        call three_words
+        irps n, 0 8 16 {                ; held: one could leave with its last relation
+        mov rax, [rbp-P_KEY+n]
+        inc qword [rax+W_LINK]
+        }
+        mov rdi, [rbp-P_KEY]
+        mov rax, [rbp-P_KEY+8]
+        xor ecx, ecx
+        call each_rope
+        call join
+        irps n, 0 8 16 {
+        mov rdi, [rbp-P_KEY+n]
+        dec qword [rdi+W_LINK]
+        }
+        call tidy
+        map_leave
+cut_another:                            ; r13 = relation: cut, unless it is the one that is wanted
+        mov rax, [rbp-P_KEY+16]
+        cmp [r13+R_TO], rax
+        jne cut_one
+        ret
+
+three_words:                            ; the ones pushed -> P_KEY
         mov r14d, 2
 .word:  mov rax, r14
         neg rax
@@ -365,6 +512,9 @@ rt_map_add:
         mov [rbp-P_KEY+r14*8], rdi
         dec r14
         jns .word
+        ret
+
+join:                                   ; the three words of P_KEY
         mov rax, [rbp-P_KEY]
         mov rcx, [rbp-P_KEY+8]
         mov rdx, [rbp-P_KEY+16]
@@ -394,7 +544,7 @@ rt_map_add:
         mov rax, [rbp-P_KEY+8]
         inc qword [rax+W_LINK]
         call hang
-.end:   map_leave
+.end:   ret
 
 row_size:                               ; rsi = map, rcx = room for relations: the row and its heads
         push r13
@@ -436,11 +586,26 @@ row_size:                               ; rsi = map, rcx = room for relations: t
         pop r13
         ret
 
-; r13 = relation: cuts it. It stays in the row, in its chain and in its ropes until tidy: with no first word it is equal
-; to none, and the ones that walk go past it.
+; r13 = relation: cuts it. It stays in the row until tidy, and in its ropes until somebody walks them. It leaves its chain
+; now: a datum that changes many times would pile them all up in the same one.
 cut_one:
         push rsi
         push rdi
+        push r14
+        mov rax, [r13+R_FROM]
+        mov rcx, [r13+R_KIND]
+        mov rdx, [r13+R_TO]
+        call head_of
+        mov r14, rcx
+.look:  mov rax, [r14]
+        call place
+        cmp rax, r13
+        je .found
+        lea r14, [rax+R_CHAIN]
+        jmp .look
+.found: mov rax, [r13+R_CHAIN]
+        mov [r14], rax
+        pop r14
         mov rax, [rbp-P_MAP]
         dec qword [rax+D_USED]
         xor edi, edi
@@ -612,7 +777,7 @@ forget_groups:                          ; rsi = map: all of them. Keeps rsi.
 
 ; Ropes of the word rdi on the side ecx (0 the ones that leave, 1 the ones that arrive), of the kind rax if it is not 0,
 ; with the word [P_OTHER] at the other end if it is not 0: calls [P_DO] for each one, with the relation in r13. It may
-; cut it.
+; cut it. The ones already cut leave the rope on the way, so each one is only passed once.
 each_rope:
         push r13
         push r14
@@ -629,15 +794,19 @@ each_rope:
         jne .sorted
 .walk:  mov r14, [rsi+S_FIRST]
         xor r15d, r15d                  ; steps for nothing
+        mov [rbp-P_PREV], r15
 .next:  test r14, r14
         jz .walked
+        mov [rbp-P_HERE], r14
         mov rax, r14
         call place
         mov r13, rax
         mov rcx, [rbp-P_SIDE]
         mov r14, [r13+R_ROPE+rcx*8]
         cmp qword [r13+R_FROM], 0
-        je .wasted
+        je .loose
+        mov rax, [rbp-P_HERE]
+        mov [rbp-P_PREV], rax
         mov rax, [rbp-P_KIND]
         test rax, rax
         jz .kind
@@ -652,6 +821,17 @@ each_rope:
         jne .next
 .do:    call qword [rbp-P_DO]
         jmp .next
+.loose: mov rax, [rbp-P_PREV]
+        lea rdx, [rsi+S_FIRST]
+        test rax, rax
+        jz .untie
+        call place
+        lea rdx, [rax+R_ROPE+rcx*8]
+.untie: mov [rdx], r14
+        test r14, r14
+        jnz .wasted
+        mov rax, [rbp-P_PREV]
+        mov [rsi+S_LAST], rax
 .wasted:
         inc r15
         jmp .next
@@ -685,17 +865,23 @@ each_rope:
         jz .end
         mov rsi, [rdi+G_LIST]
         xor r14d, r14d
+        xor r15d, r15d                  ; the ones alive move together over the ones cut
 .place: cmp r14, [rsi+D_USED]
-        jae .end
-        mov rax, [rsi+D_PTR]
-        mov rax, [rax+r14*8]
+        jae .placed
+        mov rdx, [rsi+D_PTR]
+        mov rcx, [rdx+r14*8]
         inc r14
+        mov rax, rcx
         call place
         mov r13, rax
         cmp qword [r13+R_FROM], 0
         je .place
+        mov [rdx+r15*8], rcx
+        inc r15
         call qword [rbp-P_DO]
         jmp .place
+.placed:
+        mov [rsi+D_USED], r15
 .end:   pop rdi
         pop rsi
         pop r15
@@ -810,20 +996,24 @@ read_question:
         mov eax, READ_BETWEEN
         ret
 
-; n words pushed (ecx), rdx = map, r9d = 1 if they had a comma, r8d = line -> rax = a new list with the answers
+; n words pushed (ecx), rdx = map, r9b = 1 if they had a comma, r8d = line -> rax = a new list with the texts of the
+; answers. With a type in the next byte of r9d, there has to be one answer of that type, and rax = its value: big digits
+; still belong to the word.
 rt_map_ask:
         map_enter
-        mov r9d, r9d
-        mov [rbp-P_ONLY], r9
+        movzx eax, r9b
+        mov [rbp-P_ONLY], rax
+        shr r9d, 8
+        mov [rbp-P_WANT], r9
         mov qword [rbp-P_OTHER], 0
         lea rax, [answer]
         mov [rbp-P_DO], rax
         call empty_answer
         call known_words
-        jz .end
+        jz .texts
         call read_question
         test eax, eax
-        jz .end
+        jz .texts
         cmp eax, READ_BETWEEN
         je .between
         mov [rbp-P_ONLY], rax
@@ -882,15 +1072,46 @@ rt_map_ask:
         call ropes_between
         xchg r13, r14
         call ropes_between
-.texts: mov rcx, [rbp-P_LIST]           ; from words to their texts
+.texts: mov rcx, [rbp-P_LIST]
         mov rsi, [rcx+D_PTR]
-        mov rcx, [rcx+D_USED]
-.text:  dec rcx
+        mov r13, [rcx+D_USED]
+        cmp qword [rbp-P_WANT], 0
+        jne .only
+.text:  dec r13                         ; from words to their texts
         js .end
-        mov rax, [rsi+rcx*8]
-        mov rax, [rax+W_TEXT]
-        mov [rsi+rcx*8], rax
+        mov rax, [rsi+r13*8]
+        mov rax, [rax+W_VALUE]
+        mov r8, [rbp-P_LINE]
+        call value_text
+        mov [rsi+r13*8], rax
         jmp .text
+.only:  mov r8, [rbp-P_LINE]
+        cmp r13, 1
+        jb .none
+        ja .many
+        mov r13, [rsi]
+        mov r13, [r13+W_VALUE]
+        mov rax, rcx
+        call rt_free
+        mov r8, [rbp-P_LINE]
+        mov rax, r13
+        test al, 2
+        jz .number
+        test al, 1
+        jnz .yesno
+        sub rax, 2
+        cmp qword [rbp-P_WANT], 2       ; the types of the compiler: INT, TX, LOG
+        jmp .typed
+.number:
+        cmp qword [rbp-P_WANT], 1
+        jmp .typed
+.yesno: shr eax, 2
+        cmp qword [rbp-P_WANT], 3
+.typed: jne .other
+        map_leave
+.none:  fail m_none
+.many:  fail m_many
+.other: fail m_other
 .end:   mov rax, [rbp-P_LIST]
         map_leave
 
@@ -1063,7 +1284,7 @@ map_copy:
         jz .end
         irps n, 0 8 16 {
         mov rax, [r13+n]
-        push qword [rax+W_TEXT]
+        push qword [rax+W_VALUE]
         }
         mov rdx, r15
         mov r8, [rbp-P_LINE]
@@ -1082,8 +1303,8 @@ map_show:
         jz .end
 .next:  irps n, 0 8 16 {
         mov rax, [r13+n]
-        mov rax, [rax+W_TEXT]
-        call rt_text
+        mov rax, [rax+W_VALUE]
+        call show_value
         if n < 16
         call rt_space
         end if
@@ -1117,6 +1338,7 @@ map_clear:
 .word:  test rax, rax
         jz .row
         push qword [rax+X_NEXT]
+        call free_digits
         call free_text
         pop rax
         jmp .word

@@ -1,0 +1,71 @@
+# Datos en los objetos: relaciones que terminan en un valor
+# espera: 52
+# espera: 53
+# espera: 1
+# espera: ana luis
+# espera: ana
+# espera: 53
+# espera: -7
+# espera: 100000000000000000000000000000001
+# espera: mendoza san juan
+# espera: Mendoza
+# espera: si vive
+# espera: ana
+# espera: ana edad 53
+# espera: ana madre luis
+# espera: luis edad 53
+# espera: luis deuda -7
+# espera: luis estrellas 100000000000000000000000000000000
+# espera: ana vive Mendoza
+# espera: ana viva si
+# espera: 7
+# espera: 54 53
+# espera: 0 0
+# espera: 1000 1
+M cumple
+L m FW, quien TX A
+Z otro m A
+FZ otro ((quien) edad) LF m ((quien) edad INT) BJ 1 A
+TAG otro A
+
+M principal
+FW casa A
+FZ casa (ana edad) 52 A
+V LF casa (ana edad) A
+FZ casa (ana edad) LF casa (ana edad INT) BJ 1 A
+V LF casa (ana edad INT) A
+V FH casa A
+FB casa (ana madre luis) A
+FB casa (luis edad 53) A
+V LF casa (edad 53) A
+V LF casa (madre edad 53) A
+V LF casa (ana madre edad) A
+FZ casa (luis deuda) 0 JB 7 A
+V LF casa (luis deuda INT) A
+FZ casa (luis estrellas) 100000000000000000000000000000000 A
+V LF casa (luis estrellas INT) BJ 1 A
+FB casa (ana vive mendoza) A
+FB casa (ana vive "san juan") A
+V LF casa (ana vive) A
+Z lugar "Mendoza" A
+FZ casa (ana vive) lugar A
+V LF casa (ana vive TX) A
+FZ casa (ana viva) si A
+S LF casa (ana viva LOG) T
+    V LF casa (ana viva), "vive" A
+TAA
+V LF casa (viva si) A
+V casa A
+V FH casa A
+Z nueva MI cumple (casa, "ana") A
+V LF nueva (ana edad INT), LF casa (ana edad INT) A
+Z ninguna LF casa (eva edad) A
+Z i 0 A
+V FH ninguna, FH ninguna A
+G i H< 1000
+    Z i i BJ 1 A
+    FZ casa (cuenta vueltas) i A
+TAA
+Z todas LF casa (cuenta vueltas) A
+V LF casa (cuenta vueltas INT), FH todas A
+TGA

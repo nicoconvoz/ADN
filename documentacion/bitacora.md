@@ -2,8 +2,22 @@
 
 ## Pendiente
 
-- Datos sueltos en los objetos (la edad de ana), y recorrer un mapa sin saber de antes cuántos pasos hay.
+- Publicar la versión con los datos sueltos, y entonces poner la página al día.
+- Recorrer un mapa sin saber de antes cuántos pasos hay, y pedir varias respuestas como números.
+- Un número pedido como texto deja ese texto en memoria: resolverlo junto con unir textos.
 - `DEC`, `LOGAR`, unir textos, archivos y el ADN madre.
+
+## Datos sueltos en los objetos (2026-12-27)
+
+- **Un dato es una relación que termina en un valor.** No hizo falta un mecanismo aparte: se busca por el dato, se encadena y se
+  corta con las mismas reglas. Cada palabra dice qué es en sus dos bits más bajos, así que no ocupa más.
+- El tipo va al final de la pregunta (`LF casa (ana edad INT)`), como en `L n INT`, porque el compilador necesita saberlo antes de
+  que el programa corra.
+- **Una rotura que no cambia ningún resultado puede cambiar la velocidad.** Al hacer el mapa perezoso se quitó el desenganche de
+  las relaciones cortadas, porque las pruebas no notaban su falta. Al cambiar un mismo dato muchas veces se amontonaban todas en
+  un lugar: 10.391 ns por cambio con 20.000 relaciones. Repuesto, 231 ns.
+- Quien recorre las relaciones de un objeto saca del camino las cortadas, así cada una se pasa una sola vez.
+- De 16 roturas a propósito, las pruebas notan 14 (dos, recién con un caso de memoria nuevo). Las otras dos no cambian resultados.
 
 ## 1.2.0: objetos en un mapa conceptual (2026-12-27)
 

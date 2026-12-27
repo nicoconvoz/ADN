@@ -180,6 +180,8 @@ s_put:                                  ; FZ name coordinates value A
         mov r13d, [tok_line]
         call changed_structure
         mov rbx, rax
+        cmp dword [rax+V_TYPE], T_MAP
+        je put_map
         call coordinates
         call emit_push
         call expression
@@ -567,7 +569,8 @@ whole_operation:
 ; ---------------------------------------------------------------- maps (mapa.inc)
 
 ; (word word...) of the map in rbx: each one pushed. A name is itself, and so is a text; the value of a variable or of
-; any other TX goes between parentheses. -> [map_words] = how many, [map_comma] = 1 if two were separated by a comma
+; any other expression goes between parentheses. -> [map_words] = how many, [map_comma] = 1 if two were separated by a
+; comma, [map_type] = type written at the end or 0
 words_of_map:
         push r14
         push r15
@@ -584,32 +587,38 @@ words_of_map:
         cmp eax, K_NAME
         je .name
         cmp eax, K_YESNO
-        je .itself
+        je .value
         cmp eax, K_STR
-        je .text
-        cmp eax, K_OPEN
+        je .value
+        cmp eax, K_NUM
+        je .value
+        cmp eax, K_INT
+        jb .open
+        cmp eax, K_LOG
+        jbe .type
+.open:  cmp eax, K_OPEN
         require e, t_map_word
         call next_token
         call expression
-        cmp eax, T_TX
-        require e, t_map_word
         cmp [tok], K_CLOSE
         require e, t_need_close
+        push rax
         call next_token
+        pop rax
         jmp .push
-.text:  call value
+.value: call value
         jmp .push
 .name:  call find_var
         test rax, rax
         require z, t_map_var
-.itself:
         mov rdx, [tok_ptr]
         mov r8d, [tok_len]
         call add_text
         mov ecx, 2
         call emit_load
         call next_token
-.push:  call emit_push
+        mov eax, T_TX
+.push:  call emit_word
         inc r14d
         jmp .next
 .comma: cmp r14d, 1
@@ -619,7 +628,16 @@ words_of_map:
         inc r15d
         call next_token
         jmp .next
-.end:   test r15d, r15d
+.type:  sub eax, K_INT - T_INT
+        push rax
+        call next_token
+        pop rax
+        cmp [tok], K_CLOSE
+        require e, t_map_type
+        jmp .ends
+.end:   xor eax, eax
+.ends:  mov [map_type], eax
+        test r15d, r15d
         jz .counted
         cmp r14d, 2
         require e, t_map_comma
@@ -630,6 +648,19 @@ words_of_map:
         pop r14
         jmp next_token
 
+emit_word:                              ; eax = type of the value in rax: pushed, marked with what it is (mapa.inc)
+        cmp eax, T_INT
+        je emit_push
+        cmp eax, T_TX
+        je .text
+        cmp eax, T_LOG
+        require e, t_map_word
+        emit 48h, 8Dh, 04h, 85h         ; lea rax,[rax*4+3]
+        emit_d 3
+        jmp emit_push
+.text:  emit 48h, 83h, 0C0h, 2          ; add rax,2
+        jmp emit_push
+
 map_call:                               ; ecx = routine: with the words pushed, the map in rbx and the line r13d
         push rcx
         mov ecx, [rbx+V_SLOT]
@@ -638,7 +669,9 @@ map_call:                               ; ecx = routine: with the words pushed, 
         mov eax, [map_words]
         emit_d eax
         emit 41h, 0B9h                  ; mov r9d, comma
-        mov eax, [map_comma]
+        mov eax, [map_type]
+        shl eax, 8
+        or eax, [map_comma]
         emit_d eax
         mov ecx, r13d
         call emit_line
@@ -647,14 +680,21 @@ map_call:                               ; ecx = routine: with the words pushed, 
         mov eax, [map_words]
         jmp emit_unpush
 
-join_map:                               ; FB name (object relation object) A
+; The same, where a type means nothing
+plain_words:
         call words_of_map
+        cmp [map_type], 0
+        require e, t_map_type
+        ret
+
+join_map:                               ; FB name (object relation object) A
+        call plain_words
         cmp [map_words], 3
         require e, t_map_three
         mov ecx, B_MAP_ADD
         jmp change_map
 cut_map:                                ; FJ name (words) A
-        call words_of_map
+        call plain_words
         mov eax, [map_words]
         dec eax
         cmp eax, 3
@@ -666,15 +706,32 @@ change_map:
         pop rbx
         jmp sentence_end
 
-ask_map:                                ; LF name (words): a new list of texts
+put_map:                                ; FZ name (object relation) value A
+        call plain_words
+        cmp [map_words], 2
+        require e, t_map_put
+        cmp [map_comma], 0
+        require e, t_map_put
+        call expression                 ; it may have a map inside
+        call emit_word
+        mov [map_words], 3
+        mov [map_comma], 0
+        mov [map_type], 0
+        mov ecx, B_MAP_PUT
+        jmp change_map
+
+ask_map:                                ; LF name (words): a new list of texts, or with a type at the end, one value
         call words_of_map
         cmp [map_words], 2
         require ae, t_map_ask
         mov ecx, B_MAP_ASK
         call map_call
         mov [value_now], 0
+        mov eax, [map_type]
+        test eax, eax
+        jnz .one
         mov [owned], 1
         mov eax, 100h + T_TX
-        pop r13
+.one:   pop r13
         pop rbx
         ret

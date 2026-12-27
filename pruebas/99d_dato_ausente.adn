@@ -1,0 +1,8 @@
+# espera: 52
+# falla: Error en la línea 7: esa pregunta no tiene respuesta
+M principal
+FW m A
+FZ m (ana edad) 52 A
+V LF m (ana edad INT) A
+V LF m (eva edad INT) A
+TGA

@@ -836,7 +836,7 @@ show_big:
 .write: pop rcx
         sub rcx, rdi
         mov rdx, rdi
-        call rt_write
+        call write_digits
         pop qword [rbx+ATOP]
         pop r15
         pop r14

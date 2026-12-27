@@ -34,6 +34,8 @@ ALIMIT  = 120
 ; 136 = what the processor has (matrices.inc)
 BIG_DEF = 128                   ; 1 = the grid being made starts with a big number
 NUMEND  = 160                   ; digits are written backwards from here (a 64-bit value needs 20)
+NUMTO   = 168                   ; not 0 = digits do not go out: their text is left here (mapa.inc)
+NUMTEXTS = 176                  ; hidden map with the texts of numbers
 OUTBUF  = 256
 OUTCAP  = 65536                 ; criterion, not a measurement
 INBUF   = OUTBUF + OUTCAP
@@ -56,7 +58,7 @@ table:
         dd rt_free, rt_keep, rt_list, rt_append, rt_drop, rt_shape, rt_grid
         dd rt_key, rt_key1, rt_get, rt_get1, rt_set, rt_copy, rt_size, rt_dim, rt_show
         dd rt_hold, rt_lower, rt_big_add, rt_big_sub, rt_big_mul, rt_append_int, rt_set_int, rt_grid_int, rt_math
-        dd rt_map, rt_map_add, rt_map_drop, rt_map_ask
+        dd rt_map, rt_map_add, rt_map_drop, rt_map_ask, rt_map_put
 
 align 8
 imports:
@@ -105,12 +107,21 @@ message m_fixed,    'esa lista tiene tamaño fijo'
 message m_empty,    'la lista está vacía'
 message m_size,     'el tamaño tiene que ser mayor que cero'
 message m_match,    'las formas no coinciden'
+message m_none,     'esa pregunta no tiene respuesta'
+message m_many,     'esa pregunta tiene más de una respuesta'
+message m_other,    'la respuesta es de otro tipo'
 message m_colon,    ': '
 message m_prompt,   '? '
 message m_yes,      'si'
 message m_no,       'no'
 message m_space,    ' '
 message m_newline,  10
+align 8
+t_yes:  dq 2
+        db 'si'
+align 8
+t_no:   dq 2
+        db 'no'
 
 align 1000h
 code_start:
@@ -231,7 +242,25 @@ show_small:                             ; rax = plain number
         lea rcx, [rbx+NUMEND]
         sub rcx, rdi
         pop rdi
-        jmp rt_write
+; rdx = digits, rcx = how many
+write_digits:
+        cmp qword [rbx+NUMTO], 0
+        je rt_write
+        push rsi
+        push rdi
+        mov rsi, rdx
+        push rcx
+        add rcx, 8
+        mov r8d, [rbx+LINE]
+        call take
+        pop rcx
+        mov [rax], rcx
+        lea rdi, [rax+8]
+        rep movsb
+        mov [rbx+NUMTO], rax
+        pop rdi
+        pop rsi
+        ret
 
 rt_text:
         mov rcx, [rax]

@@ -112,6 +112,33 @@ relaciones distintas se le pregunta una y otra vez, se ordenan las suyas, y sól
 Medido con 20.000 relaciones: una pregunta tarda entre 0,2 y 0,5 millonésimos de segundo, y cada relación ocupa entre 170 y 345
 bytes con sus palabras, según cuántas se repitan.
 
+### Datos sueltos en los objetos
+
+Todavía no están en la versión publicada (1.2.0): por ahora hay que construir el compilador.
+
+Un dato es una relación más, que termina en un valor: un número, un texto, `si` o `no`. Por eso también se lee de los dos lados.
+Hay un ejemplo en [datos.adn](../ejemplos/datos.adn).
+
+| Se escribe | Qué hace |
+|---|---|
+| `FZ casa (ana edad) 52 A` | la edad de ana es 52, y reemplaza a la que tenía |
+| `LF casa (ana edad INT)` | la edad como número, para hacer cuentas |
+| `LF casa (ana edad)` | la edad como lista de textos, igual que cualquier pregunta |
+| `LF casa (edad 52)` | quiénes tienen 52 |
+| `LF casa (ana madre edad)` | las edades de sus hijos |
+| `FJ casa (ana edad) A` | borra el dato |
+
+- `FZ` reemplaza y `FB` agrega: con `FB`, ana puede tener dos edades.
+- **Un tipo al final de la pregunta** (`INT`, `TX` o `LOG`) pide un solo valor de ese tipo. Si no hay ninguno, si hay más de uno o si
+  es de otro tipo, el programa frena y dice la línea. Para saber antes si hay respuesta, se guarda la lista y se mide con `FH`.
+- Las respuestas no se repiten: si dos hijos tienen 20, `LF casa (ana madre edad)` contesta un solo `20`. Para contar hijos se
+  pregunta por ellos, no por sus edades.
+- El número `52` y el texto `"52"` son dos palabras distintas; también `si` y `"si"`. En la 1.2.0, `si` suelto era un texto.
+- Los números no tienen tope, como los demás. Cuando un número se pide como texto, ese texto queda en memoria hasta que termina el
+  programa, una sola vez por cada número distinto. Con `INT` no pasa.
+
+Medido: cambiar un dato tarda entre 0,2 y 0,4 millonésimos de segundo, y alrededor de 1 si el objeto tiene 20.000 relaciones.
+
 ## Bucles en una línea
 
 ```
@@ -159,7 +186,6 @@ ella. Mientras los lugares se pueden contar en el procesador, la posición es un
 
 El compilador reconoce estas palabras y avisa que faltan.
 
-- Datos sueltos en los objetos de un mapa, como la edad de ana.
 - `DEC`, decimal exacto en base diez, y `LOGAR`, el logaritmo.
 - Unir textos, archivos y el ADN madre, la semilla que hace crecer el programa.
 

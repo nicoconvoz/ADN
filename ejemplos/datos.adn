@@ -1,0 +1,15 @@
+# Datos sueltos en los objetos: relaciones que terminan en un valor
+M principal
+FW casa A
+FB casa (ana madre luis) A
+FB casa (ana madre eva) A
+FZ casa (ana edad) 52 A
+FZ casa (luis edad) 20 A
+FZ casa (eva edad) 20 A
+V "Edad de ana:", LF casa (ana edad) A
+FZ casa (ana edad) LF casa (ana edad INT) BJ 1 A
+V "Cumplió años:", LF casa (ana edad INT) A
+V "Quiénes tienen 20:", LF casa (edad 20) A
+V "Edades de sus hijos:", LF casa (ana madre edad) A
+V "Quién tiene un hijo de 20:", LF casa (madre edad 20) A
+TGA

@@ -2620,7 +2620,9 @@ t_need_comma    db 'falta una coma', 0
 t_few_args      db 'falta un argumento', 0
 t_many_args     db 'sobra un argumento', 0
 t_need_int      db 'se esperaba un número', 0
-t_map_word      db 'ahí va una palabra, un texto o un valor TX entre paréntesis', 0
+t_map_word      db 'ahí va una palabra, un texto, un número o un valor entre paréntesis', 0
+t_map_put       db 'un dato lleva dos palabras y su valor: FZ casa (ana edad) 52 A', 0
+t_map_type      db 'el tipo va sólo al final de una pregunta', 0
 t_map_var       db 'esa palabra es una variable: para usar su valor va entre paréntesis', 0
 t_map_three     db 'una relación lleva tres palabras: objeto, relación y objeto', 0
 t_map_ask       db 'la pregunta lleva por lo menos dos palabras', 0
@@ -2833,6 +2835,7 @@ nest_name   rb 2
 shown_rows  dd ?
 map_words   dd ?
 map_comma   dd ?
+map_type    dd ?
 any_structs dd ?                ; 1 = there are lists or matrices in the source
 name_count  dd ?                ; see atajos.inc
 names_done  dd ?

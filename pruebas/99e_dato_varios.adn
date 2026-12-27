@@ -1,0 +1,7 @@
+# falla: Error en la línea 6: esa pregunta tiene más de una respuesta
+M principal
+FW m A
+FZ m (ana edad) 52 A
+FB m (ana edad 53) A
+V LF m (ana edad INT) A
+TGA

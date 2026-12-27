@@ -47,5 +47,6 @@ B_MAP        = 184
 B_MAP_ADD    = 188
 B_MAP_DROP   = 192
 B_MAP_ASK    = 196
+B_MAP_PUT    = 200
 
 ATOP = 96                       ; first free byte of the arena of big numbers, from rbx
