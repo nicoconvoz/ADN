@@ -1,0 +1,15 @@
+# RZ guarda la raíz sin resolverla: las cifras salen sólo cuando alguien las pide
+M diagonal
+L ancho DEC, alto DEC A
+TAG RZ (ancho BO ancho BJ alto BO alto) A
+
+M principal
+Z x RZ 2 A
+V "La raíz de 2:", x, "y por sí misma:", x BO x A
+V "Raíz de 8 más raíz de 2:", RZ 8 BJ x A
+V "Con 30 cifras:", DEC (x, 30) A
+Z d MI diagonal (1, 2) A
+V "Diagonal de 1 por 2:", d, "o sea", DEC (d, 3) A
+V "La proporción áurea:", (1 BJ RZ 5) JO 2 A
+V "¿Raíz de 2 más raíz de 3 pasa de 3?", x BJ RZ 3 H> 3 A
+TGA

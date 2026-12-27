@@ -54,11 +54,37 @@ es `0.3`, y un tercio por 3 es 1. Hay un ejemplo en [decimales.adn](../ejemplos/
 - La fracción siempre está reducida y con el denominador positivo, así que cada número tiene una sola forma.
 - **Lo exacto ocupa.** Sumar decimales comunes no agranda nada; sumar fracciones muy distintas sí, porque el denominador las tiene
   que contener a todas. `1 + 1/2 + … + 1/3000` termina con más de mil cifras, y son todas ciertas.
-- Las raíces y los logaritmos casi nunca son una fracción: van a necesitar otra forma.
+- Una raíz casi nunca es una fracción: se guarda sin resolver, como cuenta la parte que sigue. Los logaritmos faltan.
 
 Medido contra las fracciones de Go (`big.Rat`), con el mismo resultado: ADN gasta entre 78 % y 92 % menos cómputo en sumas de
-décimos, interés compuesto y sumas de inversos. Con fracciones de más de unas 12.000 letras gana Go. Los números están en la
+décimos, interés compuesto y sumas de inversos. Con fracciones de más de unas 12.000 letras gana Go: ahí conviene trabajar
+desde la raíz. Los números están en la
 [bitácora](bitacora.md). Los decimales del procesador son más rápidos que los dos, pero ahí `0.1 + 0.2` no es `0.3`.
+
+## Raíces exactas: `RZ`
+
+Todavía no está en la 1.4.0. `RZ 2` no se calcula: se guarda como `√2`, se trabaja desde ella, y las cifras salen sólo cuando
+alguien las pide. Hay un ejemplo en [raices.adn](../ejemplos/raices.adn).
+
+| Se escribe | Qué hace |
+|---|---|
+| `Z x RZ 2 A` | raíz cuadrada, exacta. Es un `DEC` |
+| `V x` | muestra `√2` |
+| `x BO x` | 2, justo |
+| `RZ 8 BJ x` | `3√2`: los cuadrados salen de adentro y las raíces iguales se juntan |
+| `1 JO (1 BJ x)` | `-1+√2`: al dividir, las raíces no quedan abajo |
+| `DEC (x, 20)` | con 20 cifras después del punto, cortadas hacia cero: `1.4142135623730950488` |
+| `INT x` | la parte entera, 1 |
+
+- Va en todos los lugares donde va un `DEC`. `RZ` toma sólo el valor que sigue: `RZ (a BJ b)` lleva paréntesis.
+- **Comparar es exacto.** Dos números son iguales si su diferencia no deja ningún pedazo. El orden de dos pedazos sale de sus
+  cuadrados; con más, se sacan las cifras que hagan falta para saberlo.
+- `DEC (x, n)` también corta un decimal común: `DEC (2 JO 3.0, 2)` es `0.66`.
+- La raíz de un número negativo frena el programa y dice la línea. La de algo que ya tiene raíces todavía no está.
+- **Lo que cuesta:** `√2 BJ √3` no se junta, son dos pedazos. Multiplicar muchas raíces distintas los multiplica.
+- Un cuadrado escondido detrás de un divisor de más de 65.536 puede quedar adentro, porque buscarlo tardaría demasiado. El valor
+  es el mismo, y al sumar, restar o comparar se reconoce igual.
+- `L x DEC` no lee raíces desde el teclado.
 
 ## Listas y matrices
 

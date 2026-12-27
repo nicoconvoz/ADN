@@ -9,8 +9,35 @@
 - Los textos que salen de un número o de una unión quedan en memoria, uno por cada texto distinto: falta que los textos sepan
   devolver la suya.
 - Cuentas de matrices enteras con `DEC`. En los bucles, los atajos sólo cuentan vueltas de contadores `INT`.
+- La raíz de algo que ya tiene raíces, y leer raíces desde el teclado.
 - Fracciones de más de 12.000 letras, donde Go gana, y sumas de decimales comunes más cerca de las hechas en centavos.
 - `LOGAR`, archivos y el ADN madre.
+
+## Sin publicar: raíces exactas (2026-12-27)
+
+- **La idea es de Nicolás:** guardar la raíz, trabajar desde ella y dar el resultado sólo cuando alguien pide la expresión. Salió
+  de buscarle menos esfuerzo a la raíz de 2 por fracciones, el programa donde Go ganaba.
+- **La forma:** una suma de pedazos, cada uno un decimal por la raíz de un entero. Usa el encabezado de las fracciones con una
+  marca más, así que variables, listas, mapas y memoria la guardan sin cambios. En matemática, son los campos multicuadráticos.
+- **Dividir** saca las raíces de abajo de a una, multiplicando por el mismo número con esa raíz de signo contrario.
+- **Un número por sí mismo se espeja:** los pedazos de un lado de la diagonal se cuentan dos veces.
+- **Mostrar era lo caro.** Escribir dos números de 25.000 cifras gastaba unos 156 millones de ciclos, dividiendo por 10^19 una y
+  otra vez. Ahora una potencia de 10 corta el número en dos mitades y cada mitad en otras dos. Vale para todos los enteros
+  largos, desde 10 dígitos de 64 bits: ahí se midió que empieza a convenir.
+- **Contra Go** (mediana de 3, millones de ciclos, `node carrera/correr.js 3 go raices`). El programa de Go está escrito a mano
+  para ese caso: ya sabe qué raíz va a haber, o cuántos bits alcanzan. ADN no lo sabe.
+
+| Programa | ADN | Go | Frente a Go | Memoria, ADN y Go |
+|---|---|---|---|---|
+| potencia: (1 + √2) por sí mismo 16 veces, 50.175 letras | 27 | 32 | 18 % menos | 0,8 y 12 MB |
+| cifras: 10.000 de la raíz de 2 | 25 | 36 | 29 % menos | sin medir y 12 MB |
+| mayores: 300.000 comparaciones de tres raíces | 2.153 | 2.444 | 12 % menos | 0,7 y 17 MB |
+
+- La raíz de 2 por fracciones, paso a paso, bajó de 381 a 251 al mostrar mejor, y Go gasta 128. La potencia de arriba llega a los
+  mismos dos números con 27.
+- La carrera entera, 21 programas: 8.453 contra 23.114, un 63 % menos. Go gana en dos: esas fracciones y `union_saludos`.
+- `azar_raices.js` compara con un modelo que conoce todos los primos: más de 1.100 programas y 57.000 renglones. `azar_mostrar.js`
+  revisa 3.000 números largos. De 31 roturas a propósito las pruebas notan 28; las otras tres sólo cambian cuánto tarda.
 
 ## Sin publicar: decimales exactos (2026-12-27)
 
@@ -30,8 +57,8 @@
 | inversos: 1/1 + … + 1/5000 | 92 | 1.140 | | 92 % menos | 0,7 y 17 MB |
 | raíz de 2 por fracciones, 50.173 letras | 381 | 136 | | gasta 2,8 veces más | 0,9 y 13 MB |
 
-- **Dónde pierde.** La raíz duplica sus cifras en cada paso. Con 6.000 letras ADN gasta 16 contra 25, con 12.500 empatan (35 y
-  34), y con 100.000 gasta 1.458 contra 391. No se separó qué parte es multiplicar, cuál sacar el factor común y cuál mostrar.
+- **Dónde pierde.** La raíz duplica sus cifras en cada paso. Con 6.000 letras ADN gasta 15 contra 25, con 12.500 casi empatan (28 y
+  31), y con 100.000 gasta 941 contra 388. Son los números después de mostrar mejor; la tabla es de antes.
 - Contra Go a mano, la suma gasta 72 veces más y el interés 3. Es lo que cuesta no tener que saber cuántos decimales habrá.
 - **Los atajos de bucles cuentan vueltas enteras.** Con un contador que va de 0.5 a 2.75 darían vueltas de menos o de más. Ahora
   preguntan el tipo al compilar: si hay un decimal, queda el bucle como se escribió. Con enteros no cuesta nada.
