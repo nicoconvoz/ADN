@@ -1,0 +1,19 @@
+# espera: 1 2
+# espera: 2 3
+# espera: 3 4
+# espera: 3
+M principal
+Z i 1 A
+G i H<= 3
+    FI par i (i BJ 1) A
+    V par A
+    Z i i BJ 1 A
+TAA
+FI pila 1 2 3 A
+Z n 0 A
+G FH pila H> 0
+    FJ pila A
+    Z n n BJ 1 A
+TAA
+V n A
+TGA

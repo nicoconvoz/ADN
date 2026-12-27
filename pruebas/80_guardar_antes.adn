@@ -1,0 +1,10 @@
+# error: guardala antes con Z
+M f
+FI a 1 A
+TAG a A
+M g
+L a FI INT A
+TAG 1 A
+M p
+V MI g (MI f ()) A
+TGA

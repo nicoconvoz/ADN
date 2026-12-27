@@ -1,0 +1,8 @@
+# error: el tipo no coincide
+M f
+L a FII INT A
+TAG 1 A
+M p
+FI b 1 A
+V MI f (b) A
+TGA

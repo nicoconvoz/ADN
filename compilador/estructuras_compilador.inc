@@ -1,0 +1,461 @@
+; Lists and grids: declaration, access and changes. A type with structure is the type of its values plus the
+; number of dimensions in the bits from 8 up.
+
+single_value:                           ; eax = type: anything but a structure
+        cmp eax, 0FFh
+        require be, t_single
+        ret
+
+note_read:                              ; rax = variable, for the check of G. Keeps rax.
+        push rax
+        sub rax, [vars]
+        mov ecx, [nrefs]
+        mov r8, [refs]
+        mov [r8+rcx*4], eax
+        inc [nrefs]
+        pop rax
+        ret
+
+note_write:
+        push rax
+        sub rax, [vars]
+        mov ecx, [nwrites]
+        mov r8, [writes]
+        mov [r8+rcx*4], eax
+        inc [nwrites]
+        pop rax
+        ret
+
+writable:                               ; rax = variable
+        cmp dword [rax+V_CONST], 1
+        require ne, t_const
+        cmp dword [rax+V_CONST], V_LENT
+        require ne, t_read_only
+        ret
+
+; The current token names a structure -> rax = its variable; the token is consumed
+structure:
+        cmp [tok], K_NAME
+        require e, t_need_name
+        call find_var
+        test rax, rax
+        require nz, t_no_var
+        cmp dword [rax+V_TYPE], 0FFh
+        require a, t_struct
+        jmp next_token
+
+; A structure about to change -> rax = its variable
+changed_structure:
+        call next_token
+        cmp [tok], K_NAME
+        require e, t_need_name
+        call find_var
+        test rax, rax
+        require nz, t_no_var
+        call writable
+        call structure
+        jmp note_write
+
+emit_structure:                         ; ecx = slot: mov rdx,[rbx+slot]
+        emit 48h, 8Bh, 93h
+        emit_d ecx
+        ret
+
+emit_list:                              ; ecx = slot: mov rcx,[rbx+slot]
+        emit 48h, 8Bh, 8Bh
+        emit_d ecx
+        ret
+
+emit_unpush:                            ; eax = how many: add rsp, 8 * eax
+        shl eax, 3
+        emit 48h, 81h, 0C4h
+        emit_d eax
+        ret
+
+; Coordinates of the structure in rbx, line in r13d. One: a value. More: (value, value...).
+; The generated code leaves the position in rax.
+coordinates:
+        push r14
+        mov r14d, [rbx+V_TYPE]
+        shr r14d, 8
+        cmp r14d, 1
+        jne .many
+        call value
+        cmp eax, T_INT
+        require e, t_need_int
+        mov ecx, [rbx+V_SLOT]
+        call emit_structure
+        mov ecx, r13d
+        call emit_line
+        runtime B_KEY1
+        pop r14
+        ret
+.many:  cmp [tok], K_OPEN
+        require e, t_need_open
+        push r14
+        call next_token
+.next:  call expression
+        cmp eax, T_INT
+        require e, t_need_int
+        call emit_push
+        dec r14d
+        jz .all
+        cmp [tok], K_COMMA
+        require e, t_need_comma
+        call next_token
+        jmp .next
+.all:   cmp [tok], K_CLOSE
+        require e, t_need_close
+        call next_token
+        mov ecx, [rbx+V_SLOT]
+        call emit_structure
+        mov ecx, r13d
+        call emit_line
+        runtime B_KEY
+        pop rax
+        call emit_unpush
+        pop r14
+        ret
+
+read_place:                             ; LF name coordinates
+        push rbx
+        push r13
+        mov r13d, [tok_line]
+        call next_token
+        call structure
+        call note_read
+        mov rbx, rax
+        call coordinates
+        mov ecx, [rbx+V_SLOT]
+        call emit_structure
+        runtime B_GET
+        movzx eax, byte [rbx+V_TYPE]
+        pop r13
+        pop rbx
+        ret
+
+measure:                                ; FH name, or FH (name, dimension)
+        push rbx
+        push r13
+        mov r13d, [tok_line]
+        call next_token
+        cmp [tok], K_OPEN
+        je .which
+        call structure
+        call note_read
+        mov ecx, [rax+V_SLOT]
+        call emit_structure
+        runtime B_LEN
+        jmp .end
+.which: call next_token
+        call structure
+        call note_read
+        mov rbx, rax
+        cmp [tok], K_COMMA
+        require e, t_need_comma
+        call next_token
+        call expression
+        cmp eax, T_INT
+        require e, t_need_int
+        cmp [tok], K_CLOSE
+        require e, t_need_close
+        call next_token
+        mov ecx, [rbx+V_SLOT]
+        call emit_structure
+        mov ecx, r13d
+        call emit_line
+        runtime B_DIM
+.end:   mov eax, T_INT
+        pop r13
+        pop rbx
+        ret
+
+s_put:                                  ; FZ name coordinates value A
+        push rbx
+        push r13
+        mov r13d, [tok_line]
+        call changed_structure
+        mov rbx, rax
+        call coordinates
+        call emit_push
+        call expression
+        movzx ecx, byte [rbx+V_TYPE]
+        cmp eax, ecx
+        require e, t_type
+        emit 59h                        ; pop rcx
+        mov ecx, [rbx+V_SLOT]
+        call emit_structure
+        mov ecx, r13d
+        call emit_line
+        runtime B_SET
+        pop r13
+        pop rbx
+        jmp sentence_end
+
+one_dimension:                          ; rax = variable
+        mov ecx, [rax+V_TYPE]
+        shr ecx, 8
+        cmp ecx, 1
+        require e, t_one_dim
+        ret
+
+s_append:                               ; FB name value A
+        push rbx
+        push r13
+        mov r13d, [tok_line]
+        call changed_structure
+        call one_dimension
+        mov rbx, rax
+        call expression
+        movzx ecx, byte [rbx+V_TYPE]
+        cmp eax, ecx
+        require e, t_type
+        mov ecx, [rbx+V_SLOT]
+        call emit_list
+        mov ecx, r13d
+        call emit_line
+        runtime B_APPEND
+        pop r13
+        pop rbx
+        jmp sentence_end
+
+s_drop:                                 ; FJ name A
+        push r13
+        mov r13d, [tok_line]
+        call changed_structure
+        call one_dimension
+        mov ecx, [rax+V_SLOT]
+        call emit_list
+        mov ecx, r13d
+        call emit_line
+        runtime B_DROP
+        pop r13
+        jmp sentence_end
+
+emit_variable_address:                  ; lea rdx,[rbx+slot of the structure being declared], and the line r15d
+        mov ecx, [s_slot]
+        emit 48h, 8Dh, 93h
+        emit_d ecx
+        mov ecx, r15d
+        jmp emit_line
+
+; F name TYPE A                    an empty list
+; F name value value... A          a list; with more dimensions, rows between parentheses
+; F name (size, size...) Z value A a grid where every place starts with that value
+s_struct:
+        push rbx
+        push r13
+        push r14
+        push r15
+        mov r15d, [tok_line]
+        mov eax, dword [tok_val]
+        mov [s_dims], eax
+        call next_token
+        cmp [tok], K_NAME
+        require e, t_need_name
+        call find_var
+        test rax, rax
+        require z, t_repeated
+        mov r13, [tok_ptr]
+        mov r14d, [tok_len]
+        mov eax, [next_slot]
+        add [next_slot], 8
+        mov [s_slot], eax
+        mov [s_type], 0
+        call next_token
+        mov eax, [tok]
+        cmp eax, K_INT
+        jb .values
+        cmp eax, K_LOG
+        jbe .empty
+.values:
+        cmp eax, K_OPEN
+        jne .literal
+        call is_sized
+        test al, al
+        jnz .sized
+.literal:
+        call emit_variable_address
+        runtime B_LIST
+        mov rax, [counts]               ; sizes unknown; depths beyond the source cannot be reached
+        mov ecx, [s_dims]
+        mov edx, dword [src_len]
+        cmp ecx, edx
+        cmova ecx, edx
+.clear: dec ecx
+        js .cleared
+        mov qword [rax+rcx*8], 0
+        jmp .clear
+.cleared:
+        xor ecx, ecx
+        call row
+        cmp [s_dims], 1
+        je .named
+        xor ebx, ebx
+.size:  mov rax, [counts]
+        mov eax, [rax+rbx*8]
+        emit 68h                        ; push size
+        emit_d eax
+        inc [pushes]
+        inc ebx
+        cmp ebx, [s_dims]
+        jb .size
+        call emit_variable_address
+        mov ecx, [s_dims]
+        emit 0B9h                       ; mov ecx, dimensions
+        emit_d ecx
+        runtime B_SHAPE
+        mov eax, [s_dims]
+        call emit_unpush
+        jmp .named
+.empty: cmp [s_dims], 1
+        require e, t_one_dim
+        call type_name
+        mov [s_type], eax
+        call emit_variable_address
+        runtime B_LIST
+        jmp .named
+.sized: xor ebx, ebx
+.dim:   call next_token
+        call expression
+        cmp eax, T_INT
+        require e, t_need_int
+        call emit_push
+        inc ebx
+        cmp [tok], K_COMMA
+        je .dim
+        cmp [tok], K_CLOSE
+        require e, t_need_close
+        cmp ebx, [s_dims]
+        require e, t_sizes
+        call next_token
+        cmp [tok], K_Z
+        require e, t_need_z
+        call next_token
+        call expression
+        call single_value
+        mov [s_type], eax
+        call emit_variable_address
+        mov ecx, [s_dims]
+        emit 0B9h
+        emit_d ecx
+        runtime B_GRID
+        mov eax, [s_dims]
+        call emit_unpush
+.named: mov r8, r13
+        mov r9d, r14d
+        call add_named_var
+        mov ecx, [s_slot]
+        mov [rax+V_SLOT], ecx
+        mov ecx, [s_dims]
+        shl ecx, 8
+        or ecx, [s_type]
+        mov [rax+V_TYPE], ecx
+        pop r15
+        pop r14
+        pop r13
+        pop rbx
+        jmp sentence_end
+
+; Values of a literal at depth ecx, up to its closing word. All the rows of one depth have the same size.
+row:
+        cmp rsp, [stack_limit]
+        require a, t_deep
+        push rbx
+        push r13
+        mov ebx, ecx
+        xor r13d, r13d
+.next:  cmp [tok], K_A
+        je .end
+        cmp [tok], K_CLOSE
+        je .end
+        lea eax, [rbx+1]
+        cmp eax, [s_dims]
+        je .value
+        cmp [tok], K_OPEN
+        require e, t_need_open
+        call next_token
+        lea ecx, [rbx+1]
+        call row
+        cmp [tok], K_CLOSE
+        require e, t_need_close
+        call next_token
+        jmp .counted
+.value: call expression
+        call single_value
+        mov ecx, [s_type]
+        test ecx, ecx
+        jnz .same
+        mov [s_type], eax
+        mov ecx, eax
+.same:  cmp eax, ecx
+        require e, t_type
+        mov ecx, [s_slot]
+        call emit_list
+        mov ecx, r15d
+        call emit_line
+        runtime B_APPEND
+.counted:
+        inc r13d
+        jmp .next
+.end:   test r13d, r13d
+        require nz, t_need_value
+        mov rax, [counts]
+        mov ecx, [rax+rbx*8]
+        test ecx, ecx
+        jnz .known
+        mov [rax+rbx*8], r13d
+        mov ecx, r13d
+.known: cmp r13d, ecx
+        require e, t_rows
+        pop r13
+        pop rbx
+        ret
+
+; At "(": al = 1 if what follows its ")" is Z, so it holds sizes and not values. The reading does not move.
+is_sized:
+        push rsi
+        push rbx
+        push qword [tok_val]
+        push qword [tok_ptr]
+        mov eax, [tok_len]
+        push rax
+        mov eax, [line]
+        push rax
+        mov eax, [tok_line]
+        push rax
+        mov eax, [prev_line]
+        push rax
+        xor ebx, ebx
+.next:  mov eax, [tok]
+        cmp eax, K_EOF
+        je .end
+        cmp eax, K_OPEN
+        jne .no_open
+        inc ebx
+.no_open:
+        cmp eax, K_CLOSE
+        jne .no_close
+        dec ebx
+.no_close:
+        call next_token
+        test ebx, ebx
+        jnz .next
+.end:   xor ecx, ecx
+        cmp [tok], K_Z
+        sete cl
+        mov [tok], K_OPEN
+        pop rax
+        mov [prev_line], eax
+        pop rax
+        mov [tok_line], eax
+        pop rax
+        mov [line], eax
+        pop rax
+        mov [tok_len], eax
+        pop qword [tok_ptr]
+        pop qword [tok_val]
+        pop rbx
+        pop rsi
+        mov eax, ecx
+        ret

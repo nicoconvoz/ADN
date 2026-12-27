@@ -1,0 +1,7 @@
+# error: cambia su condición
+M p
+FI a 1 A
+G FH a H> 0
+V 1 A
+TAA
+TGA

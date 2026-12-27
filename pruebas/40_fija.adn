@@ -1,0 +1,5 @@
+# falla: línea 4: esa lista tiene tamaño fijo
+M p
+FI a (3) Z 0 A
+FB a 1 A
+TGA

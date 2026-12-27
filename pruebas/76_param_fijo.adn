@@ -1,0 +1,7 @@
+# error: lo que entra por L no se cambia
+M f
+L a FI INT A
+FZ a 1 5 A
+TAG 1 A
+M p
+TGA

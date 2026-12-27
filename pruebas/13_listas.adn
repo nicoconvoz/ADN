@@ -1,0 +1,32 @@
+# espera: 9 3
+# espera: 26
+# espera: 7 9 10 40
+# espera: 7 90 10
+# espera: 0
+# espera: hola mundo
+# espera: si
+M sumar
+L lista FI INT A
+Z total 0 A
+Z i 1 A
+G i H<= FH lista
+    Z total total BJ LF lista i A
+    Z i i BJ 1 A
+TAA
+TAG total A
+M principal
+FI notas 7 9 10 A
+V LF notas 2, FH notas A
+V MI sumar (notas) A
+FB notas 40 A
+V notas A
+FJ notas A
+FZ notas 2 90 A
+V notas A
+F vacia INT A
+V FH vacia A
+FI textos "hola" "mundo" A
+V textos A
+FI dudas si (P si) A
+V LF dudas 1 A
+TGA

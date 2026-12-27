@@ -26,6 +26,7 @@ HHEAP    = 56
 INPOS   = 64
 INEND   = 72
 MOVED   = 80
+LINE    = 88
 NUMEND  = 160                   ; digits are written backwards from here (a 64-bit value needs 20)
 OUTBUF  = 256
 OUTCAP  = 65536                 ; criterion, not a measurement
@@ -46,6 +47,8 @@ table:
         dd rt_int, rt_text, rt_log, rt_space, rt_line
         dd rt_read_int, rt_read_text, rt_read_log
         dd rt_div, rt_rem, rt_overflow, rt_text_eq
+        dd rt_free, rt_keep, rt_list, rt_append, rt_drop, rt_shape, rt_grid
+        dd rt_key, rt_key1, rt_get, rt_get1, rt_set, rt_copy, rt_len, rt_dim, rt_show
 
 align 8
 imports:
@@ -89,6 +92,11 @@ message m_not_int,  'se esperaba un entero'
 message m_not_log,  'se esperaba si o no'
 message m_no_input, 'se terminó la entrada'
 message m_memory,   'no alcanza la memoria'
+message m_place,    'no existe ese lugar'
+message m_fixed,    'esa lista tiene tamaño fijo'
+message m_empty,    'la lista está vacía'
+message m_size,     'el tamaño tiene que ser mayor que cero'
+message m_shape,    'la forma pasa de 64 bits'
 message m_colon,    ': '
 message m_prompt,   '? '
 message m_yes,      'si'
@@ -523,6 +531,8 @@ rt_read_log:
         pop rsi
         ret
 .bad:   fail m_not_log
+
+include 'estructuras.inc'
 
 align 16
 image_end:

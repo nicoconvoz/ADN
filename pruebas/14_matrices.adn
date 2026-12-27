@@ -1,0 +1,19 @@
+# espera: 6 2 3
+# espera: 1 9
+# espera: 8 2 2 2
+# espera: 0 7
+# espera: 5 10
+M principal
+FII tabla (1 2 3) (4 5 6) A
+V LF tabla (2, 3), FH tabla, FH (tabla, 2) A
+FZ tabla (2, 3) 9 A
+V LF tabla (1, 1), LF tabla (2, 3) A
+FIII cubo ((1 2) (3 4)) ((5 6) (7 8)) A
+V LF cubo (2, 2, 2), FH (cubo, 1), FH (cubo, 2), FH (cubo, 3) A
+FIII grande (10, 10, 10) Z 0 A
+FZ grande (1, 5, 9) 7 A
+V LF grande (1, 5, 8), LF grande (1, 5, 9) A
+Z n 5 A
+FII m (n, n BO 2) Z n A
+V LF m (5, 10), FH (m, 2) A
+TGA

@@ -1,0 +1,30 @@
+# espera: 200000
+# espera: 0
+# espera: 0 5
+M principal
+FIV e (1000, 1000, 1000, 1000) Z 0 A
+Z i 1 A
+G i H<= 1000
+    Z j 1 A
+    G j H<= 200
+        FZ e (i, j, i, j) 1 A
+        Z j j BJ 1 A
+    TAA
+    Z i i BJ 1 A
+TAA
+Z s 0 A
+Z i 1 A
+G i H<= 1000
+    Z j 1 A
+    G j H<= 200
+        Z s s BJ LF e (i, j, i, j) A
+        FZ e (i, j, i, j) 0 A
+        Z j j BJ 1 A
+    TAA
+    Z i i BJ 1 A
+TAA
+V s A
+V LF e (7, 7, 7, 7) A
+FZ e (3, 3, 3, 3) 5 A
+V LF e (3, 3, 3, 4), LF e (3, 3, 3, 3) A
+TGA

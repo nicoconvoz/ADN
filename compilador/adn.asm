@@ -44,6 +44,7 @@ V_TYPE = 12
 V_SLOT = 16                     ; offset from rbx
 V_CONST = 20
 V_SIZE = 32
+V_LENT = 2                      ; in V_CONST: a structure that belongs to the caller
 ; Function entry
 F_NAME = 0
 F_LEN  = 8
@@ -192,6 +193,11 @@ start:
         mov [code], rax
         mov eax, dword [base+B_STATE]
         mov [next_slot], eax
+
+        mov rcx, [src_len]
+        lea rcx, [rcx*8+64]
+        call reserve
+        mov [counts], rax
 
         ; First look: checks the words and counts the functions; the last one is the main program
         call rewind
@@ -521,6 +527,8 @@ next_token:
 .upper_end:
         cmp ecx, 64
         ja .unknown
+        cmp r8, 'F'
+        je .roman
         cmp r8, 'H'
         je .compare
         lea r9, [words]
@@ -542,14 +550,104 @@ next_token:
         jmp .measure
 .unknown:
         lea rdx, [t_unknown]
-        cmp r8b, 'F'                    ; F and its Roman numerals: lists, matrices...
-        jne .word_error
-        lea rdx, [t_pending]
+        cmp r8b, 'F'
+        je .roman
 .word_error:
         mov rax, rsi
         sub rax, [tok_ptr]
         mov [tok_len], eax
         jmp compile_error
+.roman: xor eax, eax                    ; F alone is one dimension
+        mov rcx, [tok_ptr]
+        inc rcx
+        cmp rcx, rsi
+        jne .numeral
+        inc eax
+        jmp .dimensions
+.numeral:                               ; adds each letter, and takes it back twice if a larger one follows
+        xor r10d, r10d                  ; previous letter
+.roman_next:
+        cmp rcx, rsi
+        jae .written
+        lea r9, [roman]
+.roman_find:
+        cmp byte [r9], 0
+        je .word_error
+        movzx r11d, byte [rcx]          ; alone: the pairs (IV, IX...) are only for writing
+        cmp r11w, [r9]
+        je .roman_found
+        add r9, 8
+        jmp .roman_find
+.roman_found:
+        mov r11d, [r9+4]
+        add eax, r11d
+        cmp r11d, r10d
+        jbe .roman_kept
+        sub eax, r10d
+        sub eax, r10d
+.roman_kept:
+        mov r10d, r11d
+        inc rcx
+        jmp .roman_next
+.written:                               ; written again properly, it has to come out the same
+        cmp eax, 100000h                ; the dimensions share a dword with the type
+        jae .word_error
+        lea r9, [roman]
+        mov rcx, [tok_ptr]
+        inc rcx
+        mov r10d, eax
+.again: test r10d, r10d
+        jz .compare_length
+        cmp r10d, [r9+4]
+        jae .symbol
+        add r9, 8
+        jmp .again
+.symbol:
+        sub r10d, [r9+4]
+        mov r11b, [r9]
+        cmp r11b, [rcx]
+        jne .misspelled
+        inc rcx
+        mov r11b, [r9+1]
+        test r11b, r11b
+        jz .again
+        cmp r11b, [rcx]
+        jne .misspelled
+        inc rcx
+        jmp .again
+.compare_length:
+        cmp rcx, rsi
+        jne .misspelled
+.dimensions:
+        mov [tok_val], rax
+        mov [tok], K_F
+        jmp .measure
+.misspelled:                            ; the message says how it goes
+        cmp eax, 4000
+        lea rdx, [t_roman]
+        jae .word_error
+        lea rcx, [t_roman_right]
+        lea r9, [roman]
+.spell: test eax, eax
+        jz .spelled
+        cmp eax, [r9+4]
+        jae .letters
+        add r9, 8
+        jmp .spell
+.letters:
+        sub eax, [r9+4]
+        mov r11b, [r9]
+        mov [rcx], r11b
+        inc rcx
+        mov r11b, [r9+1]
+        test r11b, r11b
+        jz .spell
+        mov [rcx], r11b
+        inc rcx
+        jmp .spell
+.spelled:
+        mov byte [rcx], 0
+        jmp .word_error
 .compare:
         movzx eax, word [rsi]
         lea r9, [comparisons]
@@ -833,6 +931,7 @@ comparison:
         call join_operands
         pop rdx
         pop r8
+        call single_value
         cmp eax, edx
         require e, t_type
         cmp eax, T_INT
@@ -961,18 +1060,20 @@ value:  mov eax, [tok]
         je .group
         cmp eax, K_MI
         je .call
+        cmp eax, K_LF
+        je read_place
+        cmp eax, K_FH
+        je measure
         lea rdx, [t_need_value]
         jmp compile_error
 .name:  call find_var
         test rax, rax
         require nz, t_no_var
+        call note_read
+        mov [owned], 0
+        mov [last_var], rax
         mov edx, [rax+V_SLOT]
         push qword [rax+V_TYPE]
-        sub rax, [vars]                 ; remember it was read, for the check of G
-        mov ecx, [nrefs]
-        mov r8, [refs]
-        mov [r8+rcx*4], eax
-        inc [nrefs]
         xor ecx, ecx
         call emit_load
         pop rax
@@ -1039,7 +1140,11 @@ call_function:
         mov rdx, [args]
         cmp eax, [rdx+rcx*8]
         require e, t_type
-        call emit_push                  ; kept aside: another value may call the same function
+        cmp eax, 0FFh
+        jbe .pass
+        cmp [owned], 0
+        require e, t_keep
+.pass:  call emit_push                  ; kept aside: another value may call the same function
         inc r13d
         jmp .arg
 .args_done:
@@ -1065,9 +1170,12 @@ call_function:
         sub eax, 4
         emit_d eax
         mov eax, [rbx+F_RET]
+        mov [owned], 1
         pop r13
         pop rbx
         jmp next_token
+
+include 'estructuras_compilador.inc'
 
 ; ---------------------------------------------------------------- names
 
@@ -1178,10 +1286,26 @@ function:
         call new_var
         push rax
         call next_token
+        xor ecx, ecx
+        cmp [tok], K_F
+        jne .plain
+        cmp [is_main], 0
+        require e, t_pending
+        mov ecx, dword [tok_val]
+        shl ecx, 8
+        push rcx
+        call next_token
+        pop rcx
+.plain: push rcx
         call type_name
+        pop rcx
+        or eax, ecx
         pop rdx
         mov [rdx+V_TYPE], eax
-        cmp [is_main], 0
+        test ecx, ecx
+        jz .lent
+        mov dword [rdx+V_CONST], V_LENT
+.lent:  cmp [is_main], 0
         jne .read
         mov ecx, [nargs]
         inc [nargs]
@@ -1268,22 +1392,26 @@ s_let:                                  ; Z name value A
         mov rbx, rax
         test rax, rax
         jz .value
-        cmp dword [rax+V_CONST], 0
-        require e, t_const
+        call writable
 .value: mov r13, [tok_ptr]
         mov r14d, [tok_len]
         call next_token
         call expression
-        test rbx, rbx
+        cmp eax, 0FFh
+        jbe .ready
+        cmp [owned], 0
+        jne .ready
+        mov ecx, [prev_line]            ; two variables never share one structure
+        call emit_line
+        runtime B_COPY
+.ready: test rbx, rbx
         jz .create
         cmp eax, [rbx+V_TYPE]
         require e, t_type
-        mov rdx, rbx                    ; remember it was written, for the check of G
-        sub rdx, [vars]
-        mov ecx, [nwrites]
-        mov r8, [writes]
-        mov [r8+rcx*4], edx
-        inc [nwrites]
+        push rax
+        mov rax, rbx
+        call note_write
+        pop rax
         jmp .store
 .create:
         push rax
@@ -1294,7 +1422,15 @@ s_let:                                  ; Z name value A
         pop rax
         mov [rbx+V_TYPE], eax
 .store: mov ecx, [rbx+V_SLOT]
+        cmp eax, 0FFh
+        ja .structure
         call emit_store
+        jmp .stored
+.structure:
+        emit 48h, 8Dh, 8Bh              ; lea rcx,[rbx+slot]
+        emit_d ecx
+        runtime B_KEEP
+.stored:
         pop r14
         pop r13
         pop rbx
@@ -1313,6 +1449,7 @@ s_const:                                ; W name value A
         mov r14d, [tok_len]
         call next_token
         call expression
+        call single_value
         push rax
         mov r8, r13
         mov r9d, r14d
@@ -1353,8 +1490,22 @@ s_show:                                 ; V value, ... A
         cmp [tok], K_A
         je .end
 .value: call expression
+        cmp eax, 0FFh
+        ja .list
         lea ecx, [B_INT+(rax-T_INT)*4]
         call emit_runtime
+        jmp .shown
+.list:  cmp [owned], 0
+        require e, t_keep
+        mov ecx, eax
+        shr ecx, 8
+        cmp ecx, 1
+        require e, t_one_dim
+        movzx ecx, al
+        emit 0B9h                       ; mov ecx, type
+        emit_d ecx
+        runtime B_SHOW
+.shown:
         cmp [tok], K_COMMA
         jne .end
         runtime B_SPACE
@@ -1364,6 +1515,9 @@ s_show:                                 ; V value, ... A
         jmp sentence_end
 
 s_call: call call_function              ; MI name (values) A
+        cmp eax, 0FFh
+        jbe sentence_end
+        runtime B_FREE                  ; nobody kept the structure it returned
         jmp sentence_end
 
 condition:                              ; after S, KR or G -> ecx = chain of the jump taken on "no"
@@ -1495,6 +1649,7 @@ s_select:                               ; U value [X value, ... sentences]* [DE 
         push r15
         call next_token
         call expression
+        call single_value
         mov r13d, eax                   ; type
         mov r14d, [next_slot]           ; hidden variable with the value
         add [next_slot], 8
@@ -1558,6 +1713,21 @@ s_return:                               ; TAG [value] A
         cmp [tok], K_A
         je .type
         call expression
+        cmp eax, 0FFh
+        jbe .type
+        cmp [owned], 0
+        jne .type
+        mov rdx, [last_var]
+        cmp dword [rdx+V_CONST], 0
+        jne .copy
+        mov edx, [rdx+V_SLOT]           ; it leaves the function: the variable lets it go
+        emit 48h, 0C7h, 83h             ; mov qword [rbx+slot],0
+        emit_d edx
+        emit_d 0
+        jmp .type
+.copy:  mov ecx, [prev_line]
+        call emit_line
+        runtime B_COPY
 .type:  mov rdx, [func]
         mov ecx, [rdx+F_RET]
         test ecx, ecx
@@ -1780,29 +1950,35 @@ K_G = K_WORD+6
 K_U = K_WORD+7
 K_TAG = K_WORD+8
 K_TGA = K_WORD+9
-K_LAST = K_TGA
-K_M = K_WORD+10
-K_L = K_WORD+11
-K_T = K_WORD+12
-K_Y = K_WORD+13
-K_X = K_WORD+14
-K_A = K_WORD+15
-K_C = K_WORD+16
-K_P = K_WORD+17
-K_KR = K_WORD+18
-K_DE = K_WORD+19
-K_NQ = K_WORD+20
-K_BJ = K_WORD+21
-K_JB = K_WORD+22
-K_BO = K_WORD+23
-K_JO = K_WORD+24
-K_OJ = K_WORD+25
-K_TAA = K_WORD+26
-K_INT = K_WORD+27               ; INT, TX, LOG in the order of the types
-K_TX = K_WORD+28
-K_LOG = K_WORD+29
-K_PENDING = K_WORD+30
-K_FIN = K_WORD+31
+K_F = K_WORD+10                  ; F and its Roman numeral; the value is the number of dimensions
+K_FZ = K_WORD+11
+K_FB = K_WORD+12
+K_FJ = K_WORD+13
+K_LAST = K_FJ
+K_M = K_WORD+14
+K_L = K_WORD+15
+K_T = K_WORD+16
+K_Y = K_WORD+17
+K_X = K_WORD+18
+K_A = K_WORD+19
+K_C = K_WORD+20
+K_P = K_WORD+21
+K_KR = K_WORD+22
+K_DE = K_WORD+23
+K_NQ = K_WORD+24
+K_BJ = K_WORD+25
+K_JB = K_WORD+26
+K_BO = K_WORD+27
+K_JO = K_WORD+28
+K_OJ = K_WORD+29
+K_TAA = K_WORD+30
+K_INT = K_WORD+31               ; INT, TX, LOG in the order of the types
+K_TX = K_WORD+32
+K_LOG = K_WORD+33
+K_LF = K_WORD+34
+K_FH = K_WORD+35
+K_PENDING = K_WORD+36
+K_FIN = K_WORD+37
 
 align 8
 words:
@@ -1810,12 +1986,41 @@ words:
         word_list 'TAG',K_TAG, 'TGA',K_TGA, 'M',K_M, 'L',K_L, 'T',K_T, 'Y',K_Y, 'X',K_X, 'A',K_A
         word_list 'C',K_C, 'P',K_P, 'KR',K_KR, 'DE',K_DE, 'NQ',K_NQ, 'BJ',K_BJ, 'JB',K_JB
         word_list 'BO',K_BO, 'JO',K_JO, 'OJ',K_OJ, 'TAA',K_TAA, 'INT',K_INT, 'TX',K_TX, 'LOG',K_LOG
-        word_list 'DEC',K_PENDING, 'LF',K_PENDING, 'LOGAR',K_PENDING, 'FIN',K_FIN
+        word_list 'DEC',K_PENDING, 'FW',K_PENDING, 'FZ',K_FZ, 'FB',K_FB, 'FJ',K_FJ, 'FH',K_FH, 'LF',K_LF, 'LOGAR',K_PENDING, 'FIN',K_FIN
         dq 0
 handlers:
         dd s_let - handlers, s_const - handlers, s_inner - handlers, s_show - handlers
         dd s_call - handlers, s_if - handlers, s_while - handlers, s_select - handlers
         dd s_return - handlers, s_finish - handlers
+        dd s_struct - handlers, s_put - handlers, s_append - handlers, s_drop - handlers
+roman:                                  ; one or two letters, value; from largest to smallest
+        db 'M', 0, 0, 0
+        dd 1000
+        db 'CM', 0, 0
+        dd 900
+        db 'D', 0, 0, 0
+        dd 500
+        db 'CD', 0, 0
+        dd 400
+        db 'C', 0, 0, 0
+        dd 100
+        db 'XC', 0, 0
+        dd 90
+        db 'L', 0, 0, 0
+        dd 50
+        db 'XL', 0, 0
+        dd 40
+        db 'X', 0, 0, 0
+        dd 10
+        db 'IX', 0, 0
+        dd 9
+        db 'V', 0, 0, 0
+        dd 5
+        db 'IV', 0, 0
+        dd 4
+        db 'I', 0, 0, 0
+        dd 1
+        dq 0
 comparisons:
         dw '==', CC_E, '<=', 0Eh, '=<', 0Eh, '>=', 0Dh, '=>', 0Dh, 0
 
@@ -1868,6 +2073,16 @@ t_repeated      db 'ese nombre ya está usado', 0
 t_no_var        db 'esa variable no existe', 0
 t_no_func       db 'esa función no está definida antes', 0
 t_no_value      db 'esa función no devuelve un valor', 0
+t_roman         db 'ese número romano está mal escrito: va F'
+t_roman_right   rb 32
+t_struct        db 'eso no es una lista ni una matriz', 0
+t_single        db 'ahí va un valor suelto, no una lista ni una matriz', 0
+t_one_dim       db 'eso es sólo para listas de una dimensión', 0
+t_read_only     db 'lo que entra por L no se cambia: copialo con Z', 0
+t_keep          db 'esa lista es nueva: guardala antes con Z', 0
+t_rows          db 'las filas no miden lo mismo', 0
+t_sizes         db 'cada dimensión lleva un tamaño', 0
+t_need_z        db 'falta Z y el valor inicial', 0
 t_fixed         db 'nada adentro del G cambia su condición: no terminaría nunca', 0
 t_deep          db 'demasiados bloques o paréntesis uno adentro de otro', 0
 
@@ -1963,6 +2178,12 @@ text_size   dd ?
 texts_rva   dd ?
 vars_rva    dd ?
 file_size   dd ?
+counts      dq ?                ; sizes of the rows of a literal, by depth
+last_var    dq ?                ; last variable loaded
+s_slot      dd ?                ; structure being declared
+s_type      dd ?
+s_dims      dd ?
+owned       db ?                ; the last structure came from a call: nobody else has it
 is_main     db ?
 closed      db ?
 digits      rb 16
