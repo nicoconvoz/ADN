@@ -23,11 +23,32 @@ const expr = (d, vars, calls = true) => {
 };
 const cond = vars => { const [s, x] = expr(1, vars, false), [t, y] = expr(1, vars, false), o = rnd(4), r = [`${s} ${['H<', 'H==', 'P', 'H>='][o]} ${t}`, e => { const u = x(e, []), v = y(e, []); return [u < v, u === v, u !== v, u >= v][o]; }];
   if (rnd(3)) return r; const [q, z] = cond(vars), and = rnd(2); return [`(${r[0]}) ${and ? 'C' : 'NQ'} (${q})`, e => and ? r[1](e) && z(e) : r[1](e) || z(e)]; };
+const atom = vars => { const n = vars[rnd(vars.length)], v = BigInt(rnd(9) - 2); return rnd(4) ? [n, e => e[n]] : [String(v), () => v]; };
 const block = (d, vars, n) => {
   const src = [], run = [];
   for (let i = 0; i < n; i++) {
     const k = rnd(d > 0 ? 6 : 3), v = vars[rnd(vars.length)];
     const w = vars[rnd(vars.length)], u = vars[rnd(vars.length)];
+    if (rnd(6) === 0) { // products with a factor in common, first or last, sometimes broken by a division
+      const k = atom(vars); let t = '', fs = [];
+      for (let j = 2 + rnd(3); j > 0; j--) {
+        const [x, X] = rnd(3) ? atom(vars) : [`(${u} BJ ${v})`, e => e[u] + e[v]], op = rnd(3) ? 'BJ' : 'JB', q = rnd(9) ? k : atom(vars), cut = !rnd(8), sg = t && op === 'JB' ? -1n : 1n;
+        t += `${t ? ` ${op} ` : ''}${rnd(2) ? `${q[0]} BO ${x}` : `${x} BO ${q[0]}`}${cut ? ' JO 3' : ''}`; fs.push(e => sg * (cut ? q[1](e) * X(e) / 3n : q[1](e) * X(e)));
+      }
+      src.push(`V ${t}, ${w} BJ ${t} A`); run.push((e, o) => { const r = fs.reduce((n, g) => n + g(e), 0n); o.push(`${r} ${e[w] + r}`); }); continue;
+    }
+    if (d > 0 && rnd(4) === 0) { // a loop that accumulates products; other sentences may touch the accumulator or the factor
+      const i = `i${counter++}`, acc = [`p${counter}`, `q${counter}`], m = 1 + rnd(5), all = [...vars, i], body = [], go = [];
+      for (let j = 1 + rnd(4); j > 0; j--) {
+        const t = acc[rnd(2)], x = atom(all), y = atom(all), sg = rnd(3) ? 1n : -1n, k = rnd(9);
+        const add = [`Z ${t} ${t} ${sg > 0 ? 'BJ' : 'JB'} ${x[0]} BO ${y[0]} A`, e => { e[t] += sg * x[1](e) * y[1](e); }];
+        const [q, g] = k < 5 ? add : k === 5 ? [`S ${v} H< ${w} T ${add[0]} TAA`, e => { if (e[v] < e[w]) add[1](e); }]
+          : k === 6 ? [`V ${t} A`, (e, o) => o.push(`${e[t]}`)] : k === 7 ? [`Z ${v} ${i} BJ 2 A`, e => { e[v] = e[i] + 2n; }] : [`Z ${t} ${t} BJ 1 A`, e => { e[t] += 1n; }];
+        body.push(q); go.push(g);
+      }
+      src.push(`Z ${i} 0 A`, ...acc.map(t => `Z ${t} 5 A`), `G ${i} H< ${m}`, ...body, `Z ${i} ${i} BJ 1 A`, 'TAA', `V ${acc.join(', ')} A`);
+      run.push((e, o) => { for (const t of acc) e[t] = 5n; for (e[i] = 0n; e[i] < m; e[i]++) go.forEach(g => g(e, o)); o.push(acc.map(t => e[t]).join(' ')); }); continue;
+    }
     if (rnd(5) === 0) { src.push(`Z ${v} ${w} A`); run.push(e => { e[v] = e[w]; }); continue; } // two names, one value
     if (rnd(5) === 0) { // the same shape both ways round: worth the same only if the operation mirrors
       const o = rnd(3), g = [(x, y) => x - y, (x, y) => x + y, (x, y) => x * y][o], n = ['JB', 'BJ', 'BO'][o];

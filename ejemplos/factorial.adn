@@ -1,0 +1,10 @@
+# El factorial de 100: los números crecen solos
+M principal
+Z f 1 A
+Z i 1 A
+G i H<= 100
+    Z f f BO i A
+    Z i i BJ 1 A
+TAA
+V f A
+TGA

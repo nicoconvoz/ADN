@@ -59,9 +59,9 @@ table{border-collapse:collapse;width:100%}td,th{text-align:left;padding:9px 12px
 <b>TGA</b></pre></div></section>
 <section class="band panel"><div class="in">
 <h2>El compilador arma el programa entero</h2>
-<div class="nums"><div><span class="big">24 KB</span>pesa el compilador, escrito a mano en assembler</div><div><span class="big">9 KB</span>pesa un programa chico, que corre sin instalar nada</div><div><span class="big">3,4 s</span>tardan mil millones de vueltas de un bucle con tres cuentas</div></div>
+<div class="nums"><div><span class="big">31 KB</span>pesa el compilador, escrito a mano en assembler</div><div><span class="big">12 KB</span>pesa un programa chico, que corre sin instalar nada</div><div><span class="big">4,2 s</span>tardan mil millones de vueltas de un bucle con tres cuentas</div></div>
 <p>No usa enlazador ni bibliotecas de terceros: lee el <code>.adn</code> y escribe el <code>.exe</code> de Windows de 64 bits.</p>
-<p><small>El tiempo es la mediana de tres corridas, en una sola PC, del ejemplo <a href="https://github.com/nicoconvoz/ADN/blob/main/ejemplos/vueltas.adn">vueltas.adn</a>. En esa misma PC, cada vuelta salió unas 30 veces más rápida que en Python.</small></p>
+<p><small>El tiempo es la mediana de tres corridas, en una sola PC, del ejemplo <a href="https://github.com/nicoconvoz/ADN/blob/main/ejemplos/vueltas.adn">vueltas.adn</a>. En esa misma PC, cada vuelta salió unas 25 veces más rápida que en Python.</small></p>
 </div></section>
 <section class="band"><div class="in two"><div>
 <h2>Las palabras</h2><table class="w"><tr><td>M … TGA</td><td>El programa empieza y termina</td></tr><tr><td>L · V</td><td>Lo que entra y lo que sale</td></tr><tr><td>Z · W</td><td>Guardar un valor; dejarlo constante</td></tr><tr><td>S T Y TAA</td><td>Si, entonces, si no, y el cierre</td></tr><tr><td>F FI FII … FX</td><td>Listas y matrices: el número romano es la cantidad de dimensiones</td></tr><tr><td>G … TAA</td><td>Repetir mientras se cumpla la condición</td></tr><tr><td>U X DE</td><td>Elegir según el caso</td></tr><tr><td>BJ JB BO JO</td><td>Sumar, restar, multiplicar, dividir</td></tr><tr><td>MI … TAG</td><td>Llamar a una función; devolver un valor</td></tr><tr><td>C NQ P</td><td>Y, o, no</td></tr></table></div>
@@ -71,7 +71,9 @@ table{border-collapse:collapse;width:100%}td,th{text-align:left;padding:9px 12px
 <li>Un bucle que nunca toca su propia condición no compila. Eso ataja olvidos; no garantiza que todo bucle termine.</li>
 <li>Las listas y matrices sólo ocupan la memoria que usan, y salirse de sus límites frena el programa.</li>
 <li>Una cuenta ya hecha no se repite, ni al derecho ni dada vuelta: es el espejo de Janax.</li>
-<li>Si una cuenta no entra en 64 bits o divide por cero, el programa frena y dice la línea.</li></ul>
+<li>Los números enteros no tienen tope: crecen solos hasta donde alcance la memoria.</li>
+<li>Si varios productos comparten un factor, se multiplica una sola vez, al final.</li>
+<li>Si algo divide por cero, el programa frena y dice la línea.</li></ul>
 <h2>Lo que falta</h2><p>Sumar y multiplicar matrices enteras, fichas, decimales exactos, unir textos y archivos. Y el ADN madre: una semilla mínima de la que crezca el programa completo.</p></div></div></section>
 <section class="band panel"><div class="in two"><div>
 <h2>Probalo</h2><p>Por ahora se construye desde el código. Hace falta <a href="https://flatassembler.net">FASM</a>, que es gratis, y Git Bash.</p></div>

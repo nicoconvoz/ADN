@@ -26,7 +26,7 @@ abren o cierran bloques. `#` empieza un comentario.
 
 Prioridad, de mayor a menor: signo (`JB x`), `BO JO OJ`, `BJ JB`, comparación, `P`, `C`, `NQ`. Los paréntesis agrupan.
 
-**Tipos:** `INT` (entero de 64 bits), `TX` (texto UTF-8), `LOG` (`si` o `no`). El primer valor fija el tipo de la
+**Tipos:** `INT` (entero sin tope), `TX` (texto UTF-8), `LOG` (`si` o `no`). El primer valor fija el tipo de la
 variable. La división de enteros corta hacia cero, y el resto lleva el signo del dividendo.
 
 ## Listas y matrices
@@ -55,13 +55,25 @@ devuelve la mitad cuando usa un cuarto. Una matriz hecha con tamaño guarda sól
 a guardarse entera cuando su tabla ocuparía lo mismo. Medido: una `FX` de diez mil millones de lugares con un millón
 escritos ocupa 33 MB (51 MB mientras crece); una `FII` llena de 1000 × 1000, 8 MB.
 
+## Números sin tope
+
+Un `INT` crece solo hasta donde alcance la memoria; no hay que declarar nada. Hay un ejemplo en
+[factorial.adn](../ejemplos/factorial.adn). Mientras el número entra en 62 bits vive en el procesador. Cuando una cuenta
+no entra, el programa la hace en memoria, y si después el resultado vuelve a ser chico, regresa solo.
+
+La memoria se devuelve sin recolector: cada función entrega lo que tomó al terminar, y cada bucle, en cada vuelta.
+Medido: 300.000 vueltas con números de hasta 77 cifras, más el factorial de 5000, ocupan 620 KB en total.
+
+El producto y la división usan el método de lápiz y papel, con cifras de 64 bits: el doble de cifras cuesta cuatro veces más.
+La forma de una matriz sí tiene tope: la cantidad de lugares tiene que entrar en 64 bits.
+
 ## Lo que cuida
 
 - Una función sólo llama a otras definidas antes: no hay recursión.
 - Si nada adentro de un `G` escribe una variable de su condición, ni sale con `TAG` o `TGA`, no compila. Esto ataja
   los olvidos, pero **no garantiza que todo bucle termine**.
 - Una variable creada adentro de un bloque no existe afuera.
-- División por cero, números que no entran en 64 bits y entradas inválidas frenan el programa y dicen la línea.
+- División por cero, falta de memoria y entradas inválidas frenan el programa y dicen la línea.
 
 ## Diseñado, todavía sin construir
 
@@ -74,8 +86,8 @@ El compilador reconoce estas palabras y avisa que faltan.
 
 ## Cómo trabaja el compilador
 
-Lee el programa una vez para revisar las palabras y contar las funciones. Después pasa dos veces por cada función: en la
-primera aprende y en la segunda escribe el código de máquina.
+Lee el programa una vez para revisar las palabras y contar las funciones. Después pasa tres veces por cada función: en la
+primera revisa y busca relaciones, en la segunda aprende qué se usa más y en la tercera escribe el código de máquina.
 Como no hay recursión, cada variable tiene un lugar fijo y el tamaño de la pila se calcula exacto. El `.exe` se arma
 con la base (`base.asm`: pantalla, teclado, errores), el código generado, los textos y el espacio de las variables.
 
@@ -88,14 +100,26 @@ Vienen de la Edición Espejo de Janax, con idea y arquitectura de Nicolás Astor
   un bucle.
 - **Registros:** las seis variables o cuentas más usadas viven en el procesador. Un uso pesa el doble por cada bucle que
   lo rodea.
-- **Camino derecho:** el aviso de desborde queda al final de la función, así la cuenta que sale bien no salta.
+- **Relación:** `3 BO 1 BJ 3 BO 2 BJ 3 BO 3` se hace como `3 BO (1 BJ 2 BJ 3)`: un producto en vez de tres. En un bucle,
+  `Z t t BJ k BO i A` junta los `i` y multiplica una sola vez al terminar, si `k` no cambia y nada más en el bucle usa
+  `t`. El factor puede ir adelante o atrás.
+- **Camino derecho:** lo que se hace con números grandes queda al final de la función, así la cuenta chica no salta.
 
-Medianas de siete corridas en un Pentium G5420, contra la versión anterior del compilador:
+Medianas de siete corridas en un Pentium G5420, contra la primera versión del compilador:
 
 | Programa | Antes | Ahora |
 |---|---|---|
-| Sumar de 1 a 300 millones | 525 ms | 286 ms |
-| Bucle doble, 81 millones de vueltas | 969 ms | 360 ms |
-| Cuentas repetidas y dadas vuelta, 30 millones de vueltas | 1463 ms | 689 ms |
+| Sumar de 1 a 300 millones | 471 ms | 499 ms |
+| Bucle doble, 81 millones de vueltas | 881 ms | 307 ms |
+| Cuentas repetidas y dadas vuelta, 30 millones de vueltas | 1309 ms | 709 ms |
 
-Go sigue adelante: 91 ms en el primero y 118 ms en el segundo, sin controlar desbordes.
+Los números sin tope tienen su precio: antes de tenerlos, la suma simple había bajado a unos 290 ms. Go sigue adelante, con 91 ms en
+el primero y 118 ms en el segundo, pero sus enteros se pasan de 64 bits sin avisar.
+
+Lo que agrega la relación, con y sin ella (medianas de cinco corridas):
+
+| Programa | Sin | Con |
+|---|---|---|
+| Cuatro productos con el mismo factor, 50 millones de vueltas | 539 ms | 335 ms |
+| Sumar `k BO i` en un bucle, 100 millones de vueltas | 305 ms | 195 ms |
+| Lo mismo con un `k` de 39 cifras, 3 millones de vueltas | 135 ms | 9 ms |

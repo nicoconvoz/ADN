@@ -212,6 +212,9 @@ start:
         mov ecx, 32
         call reserve_table
         mov [sites], rax
+        mov ecx, 8
+        call reserve_table
+        mov [records], rax
         mov ecx, 4
         call reserve_table
         mov [wants], rax
@@ -905,6 +908,7 @@ add_text:
 
 include 'espejo.inc'
 include 'enteros.inc'
+include 'relacion.inc'
 
 ; ---------------------------------------------------------------- expressions
 
@@ -1034,7 +1038,7 @@ emit_equal:
 sum:    push rdi                        ; where its code starts, and what the mirror had noted by then
         mov ecx, [njournal]
         push rcx
-        call product
+        call term
 .more:  mov ecx, [tok]
         cmp ecx, K_BJ
         je .have
@@ -1043,8 +1047,12 @@ sum:    push rdi                        ; where its code starts, and what the mi
         add rsp, 16
         ret
 .have:  call left_operand
-        call product
-        call right_operand
+        cmp dword [rsp+32], K_BJ        ; the operator; after a JB the signs of a common factor would change
+        jne .alone
+        call term
+        jmp .right
+.alone: call product
+.right: call right_operand
         push rdx
         mov ecx, r9d
         call emit_sum
@@ -1057,14 +1065,17 @@ product:
         mov ecx, [njournal]
         push rcx
         call sign
-.more:  mov ecx, [tok]
+.more:  mov r8, [tok_ptr]
+        cmp r8, [stop_at]               ; the last factor is a relation, applied later (relacion.inc)
+        je .end
+        mov ecx, [tok]
         cmp ecx, K_BO
         je .have
         cmp ecx, K_JO
         je .have
         cmp ecx, K_OJ
         je .have
-        add rsp, 16
+.end:   add rsp, 16
         ret
 .have:  call left_operand
         call sign
@@ -1376,18 +1387,30 @@ function:
         rep movsb
         pop rsi
         mov rdi, [rsp]
+        mov [finding], 1
+        call function_pass
+        mov [finding], 0
+        mov eax, [records_seen]
+        mov [nrecords], eax
+        call count_places
+        call clear_learned
+        call .again
         call function_pass
         call choose_registers
         mov [learning], 0
-        lea rsi, [state_kept]
-        lea rdi, [state]
-        mov ecx, state_end - state
-        rep movsb
+        call .again
         pop rdi
         pop rsi
         call function_pass
         call clear_learned
         inc [nfuncs]
+        ret
+.again: lea rsi, [state_kept]
+        lea rdi, [state]
+        mov ecx, state_end - state
+        rep movsb
+        mov rdi, [rsp+8]
+        mov rsi, [rsp+16]
         ret
 
 function_pass:
@@ -1398,6 +1421,9 @@ function_pass:
         mov [njournal], 0
         mov [nsites], 0
         mov [loops], 0
+        mov [loop_id], 0
+        mov [nloops], 0
+        mov [records_seen], 0
         call forget
         call next_token
         cmp [tok], K_NAME
@@ -1565,6 +1591,18 @@ s_let:                                  ; Z name value A
 .value: mov r13, [tok_ptr]
         mov r14d, [tok_len]
         call next_token
+        test rbx, rbx
+        jz .normal
+        call accumulation
+        test rax, rax
+        jz .normal
+        cmp dword [rax+R_PICK], 0
+        je .normal
+        cmp [finding], 0
+        jne .normal
+        call s_held
+        jmp .stored
+.normal:
         call expression
         cmp eax, 0FFh
         jbe .ready
@@ -1759,6 +1797,32 @@ s_if:                                   ; S cond T ... [KR cond T ...]* [Y ... |
         jmp patch
 
 s_while:                                ; G cond ... TAA
+        mov eax, [loop_id]
+        push rax
+        push qword [nvars]
+        mov eax, [nrefs]
+        push rax
+        push qword [nwrites]
+        inc [nloops]
+        mov eax, [nloops]
+        mov [loop_id], eax
+        push rax
+        call loop_start
+        call while_loop
+        pop rax
+        mov [loop_id], eax
+        pop r10
+        pop r9
+        pop r8
+        push r8
+        call loop_end
+        pop r8
+        mov [nvars], r8d
+        pop rax
+        mov [loop_id], eax
+        ret
+
+while_loop:
         push rbx
         push r13
         push r14
@@ -2337,16 +2401,18 @@ BASE_SIZE = $ - base
 
 align 8
 state:                          ; what the first pass of a function moves and the second starts from again
+token_state:
 tok_ptr     dq ?
 tok_val     dq ?
 tok_big     dd ?, ?             ; 1 = K_NUM does not fit in tok_val
-nvars       dd ?, ?
-nwrites     dd ?, ?
 line        dd ?
 tok         dd ?
 tok_len     dd ?
 tok_line    dd ?
 prev_line   dd ?
+token_end:
+nvars       dd ?, ?
+nwrites     dd ?, ?
 texts_len   dd ?
 next_slot   dd ?
 nargs       dd ?
@@ -2355,7 +2421,17 @@ exits       dd ?                ; TAG and TGA seen
 pushes      dd ?
 state_end:
 state_kept rb state_end - state
+token_peek rb token_end - token_state
 align 8
+records     dq ?                ; see relacion.inc
+peek_source dq ?
+first_at    dq ?
+last_at     dq ?
+last_bo     dq ?
+try_first   dq ?
+try_last    dq ?
+factor_at   dq ?
+stop_at     dq ?
 entries     dq ?                ; see espejo.inc
 journal     dq ?                ; operations brought back while learning: order, weight
 wants       dq ?                ; times each operation is brought back
@@ -2375,6 +2451,22 @@ nentries    dd ?
 known_from  dd ?
 njournal    dd ?
 nsites      dd ?
+first_len   dd ?
+last_len    dd ?
+try_first_len dd ?
+try_last_len dd ?
+factor_len  dd ?
+run_first   dd ?
+run_last    dd ?
+terms_seen  dd ?
+operands    dd ?
+composed    dd ?
+peek_left   dd ?
+finding     dd ?                ; 1 = first pass
+nrecords    dd ?
+records_seen dd ?
+nloops      dd ?
+loop_id     dd ?                ; loop being compiled; 0 = none
 mark_slot   dd ?
 nborn       dd ?
 nplaces     dd ?

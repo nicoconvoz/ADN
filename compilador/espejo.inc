@@ -2,8 +2,8 @@
 ; (a BO b) nor mirrored (b BO a), and the variables used the most live in the processor, where a use weighs double
 ; for each loop around it.
 ;
-; Each function is compiled twice. The first pass only learns: how much each variable is used and which operations
-; come up again. The second one writes the code. Both read the same source in the same way, so the numbers given
+; Each function is compiled three times. The first pass finds relations (relacion.inc). The second one only learns: how much each variable is used and which operations
+; come up again. The third one writes the code. The last two read the same source in the same way, so the numbers given
 ; to variables and operations in order of appearance match.
 ;
 ; Each value has a number: two expressions with the same number are worth the same. 0 = not known. Where paths
@@ -377,14 +377,18 @@ emit_alu:                               ; r8b = 01h add, 29h sub, 39h cmp: rax w
 
 ; Between the passes: the REG_COUNT places with most use get a register, if they are used more than the two
 ; accesses it costs to keep it for the caller.
-choose_registers:
-        push rbx
-        push rsi
+count_places:
         mov eax, [nborn]
         cmp eax, [nentries]
         cmovb eax, [nentries]
         add eax, eax
         mov [nplaces], eax
+        ret
+
+choose_registers:
+        push rbx
+        push rsi
+        call count_places
         xor ebx, ebx
 .choose:
         mov ecx, [nplaces]

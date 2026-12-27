@@ -1,0 +1,69 @@
+# espera: 30 30 30
+# espera: 55 -5 0
+# espera: 39
+# espera: 5000050000 15000150000 -60
+# espera: 45 89
+# espera: 12 18
+# espera: 11
+# La misma relación en varios productos se guarda y se aplica una sola vez, al final
+M suma
+L k INT, n INT A
+Z t 0 A
+Z i 1 A
+G i H<= n
+    Z t t BJ k BO i A
+    Z i i BJ 1 A
+TAA
+TAG t A
+M principal
+Z k 3 A
+Z a 1 A
+Z b 2 A
+V 3 BO 1 BJ 3 BO 2 BJ 3 BO 3 BJ 3 BO 4, k BO (a BJ b) BJ k BO 7, 1 BO k BJ k BO 2 BJ b BO 3 BO k BJ k A
+V k BO 2 BO 5 BJ k BO 8 BJ a, a BO k JB b BO k BO 2 BJ 4, k BO a JB k BO a A
+V k BO 100 JO 10 BJ k BO 3 A
+Z t 0 A
+Z r 0 A
+Z i 1 A
+G i H<= 5
+    Z t t BJ k BO i A
+    S i H== 3 T Z k 10 A TAA
+    Z r r JB 4 BO i A
+    Z i i BJ 1 A
+TAA
+V MI suma (1, 100000), MI suma (3, 100000), r A
+Z u 0 A
+Z v 0 A
+Z i 1 A
+G i H<= 5
+    Z u u BJ i BO 3 A
+    S u H> 20 T Z v v BJ 1 A TAA
+    Z i i BJ 1 A
+TAA
+V u, u BJ i BO 7 BJ v A
+Z w 0 A
+Z i 1 A
+G i H<= 3
+    Z j 1 A
+    G j H<= 2
+        Z w w BJ b BO (j JB 1) BJ 0 A
+        Z j j BJ 1 A
+    TAA
+    Z i i BJ 1 A
+TAA
+Z i 1 A
+Z x 0 A
+G i H<= 3
+    S i P 2 T Z x x BJ b BO i A TAA
+    Z x x BJ b BO 5 A
+    Z i i BJ 1 A
+TAA
+V w BO 2, x JB 20 A
+Z t 1 A
+Z i 1 A
+G i H<= 4
+    Z t t BJ 1 BO i A
+    Z i i BJ 1 A
+TAA
+V t A
+TGA
