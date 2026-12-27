@@ -11,7 +11,8 @@ D_DEF  = 32                     ; what an untouched place of a sparse grid is wo
 D_VOL  = 40                     ; places of the whole shape
 D_NDIM = 48
 D_BIGS = 56                     ; big numbers it owns (grandes.inc)
-D_DIMS = 64                     ; size of each dimension
+D_DENOM = 64                    ; denominator of all its places (calibre.inc)
+D_DIMS = 72                     ; size of each dimension
 ;
 ; A shape has no limit. While its places can be counted in the processor, sizes and positions are plain numbers.
 ; When they cannot, D_VOL is WIDE and the sizes and the keys are integers like the ones of the language, as long as
@@ -896,7 +897,10 @@ rt_show:
         call volume
         mov rdi, rax
         xor r13d, r13d
-.next:  cmp r13, rdi
+        push qword [rbx+ATOP]
+.next:  mov rcx, [rsp]                  ; what the one before needed
+        mov [rbx+ATOP], rcx
+        cmp r13, rdi
         jae .end
         test r13, r13
         jz .value
@@ -931,7 +935,7 @@ rt_show:
         cmp qword [rsi+D_VOL], WIDE
         jne .place
         lea rax, [rax*4+3]              ; the key as an integer, less 1
-.place: call rt_get
+.place: call rt_get_dec
         inc r13
         lea rcx, [.next]
         push rcx
@@ -939,7 +943,8 @@ rt_show:
         jb rt_int
         je rt_text
         jmp rt_log
-.end:   pop r14
+.end:   pop rcx
+        pop r14
         pop r13
         pop rdi
         pop rsi

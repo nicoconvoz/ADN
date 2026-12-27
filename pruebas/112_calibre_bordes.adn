@@ -1,0 +1,61 @@
+# Cuentas donde el denominador común no entra en el procesador: valen lo mismo
+# espera: si si
+# espera: si si
+# espera: si si
+# espera: si si
+# espera: si si
+# espera: si si
+# espera: si si
+# espera: si si
+# espera: si si
+# espera: 24999999999999999999.625 24999999999999999999.625
+# espera: 0.1875 1/18446744073709551617
+# espera: 0.1875 √2
+# espera: si si
+M principal
+Z d DEC 1 JO 1350851717672992089 A
+FI a (2) Z DEC 0 A
+FZ a 1 d BO 91 A
+FZ a 2 d BO 7 A
+Z b a JO 22.75 A
+V LF b 1 H== d BO 4, LF b 2 H== d BO 7 JO 22.75 A
+Z b a BO 0.01 A
+V LF b 1 H== d BO 0.91, LF b 2 H== d BO 0.07 A
+Z b a OJ (d BO 2.5) A
+V LF b 1 H== d, LF b 2 H== d BO 2 A
+FI c (2) Z 0.125 A
+Z b a BJ c A
+V LF b 1 JB 0.125 H== d BO 91, LF b 2 H== d BO 7 BJ 0.125 A
+# el denominador común pasa de 64 bits
+FI e (2) Z DEC 7 JO 1099511627776 A
+Z b a BJ e A
+V LF b 1 JB d BO 91 H== DEC 7 JO 1099511627776, LF b 2 JB LF e 2 H== d BO 7 A
+Z b a BO (DEC 7 JO 1099511627776) A
+V LF b 1 H== d BO 637 JO 1099511627776, LF b 2 JO 49 H== d JO 1099511627776 A
+Z b a BO 0.125 A
+V LF b 1 H== d BO 91 JO 8, LF b 2 BO 8 H== d BO 7 A
+# dividir por una fracción con denominador de más de 61 bits, de los dos signos
+Z x DEC 1 JO 4611686018427387905 A
+Z b c JO x A
+V LF b 1 H== 576460752303423488.125, LF b 2 BO 8 H== 4611686018427387905 A
+Z b c JO (JB x) A
+V LF b 1 H== JB 576460752303423488.125, LF b 2 BO 8 H== JB 4611686018427387905 A
+# el resto contra un número grande
+Z b c BO 1000000000000000000000 A
+Z b b BJ c A
+Z b b OJ 100000000000000000000.5 A
+V LF b 1, LF b 2 A
+# se escribe un denominador de dos cifras, y raíces, en una ya calibrada
+Z b c BJ c BO 0.5 A
+FZ b 2 DEC 1 JO 18446744073709551617 A
+V LF b 1, LF b 2 A
+Z b c BJ c BO 0.5 A
+FZ b 2 RZ 2 A
+V LF b 1, LF b 2 A
+# numeradores que tampoco entran
+FI u (2) Z DEC 0 A
+FZ u 1 d BO 1180591620717411303424 A
+FZ u 2 d BO 3 A
+Z b u BO 0.125 A
+V LF b 1 H== d BO 147573952589676412928, LF b 2 BO 8 H== d BO 3 A
+TGA

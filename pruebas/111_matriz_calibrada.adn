@@ -1,0 +1,89 @@
+# Una matriz de decimales con un solo denominador: lo que vale cada lugar no cambia
+# espera: 0.75 1.5
+# espera: 2.25 3
+# espera: 0.75 0.125 1.5
+# espera: 0.75 0.(3)
+# espera: 2.25 3
+# espera: 0.75 1.5
+# espera: 2.25 3
+# espera: √2 0.(3)
+# espera: 2.25 1180591620717411303424.5
+# espera: 1 2
+# espera: 3 4
+# espera: 2 si
+# espera: 1.5 2.5
+# espera: 3.5 4.5
+# espera: 1 2
+# espera: 3 4
+# espera: 0.5 0.5 0.2 1.7 2.25 0.(3)
+# espera: 0.5 0.5 0.2 1.7 2.25
+# espera: 1 1 0.4 3.4 4.5 si
+# espera: 0.6 0.6 0.1 0.35 0.6
+# espera: 1.2 0.7 0.6 0.1
+# espera: 0.01 0.02
+# espera: 0.00000000000000000001
+M junta
+L m FII DEC, x FII DEC A
+Z s m BJ x A
+TAG s A
+
+M principal
+FII a (0.5 1) (1.5 2) A
+Z c a BJ a BO 0.5 A
+V c A
+V LF c (1, 1), LF c (1, 1) JB 0.625, LF c (2, 2) JO 2 A
+Z d c A
+FZ c (1, 2) DEC 1 JO 3 A
+V c A
+V d A
+FZ c (1, 1) RZ 2 A
+FZ c (2, 2) 1180591620717411303424.5 A
+V c A
+# de vuelta a los enteros
+Z e d BO 4 JO 3 A
+FII f (1.0 1) (1 1) A
+Z e e JB f BO 0 A
+V e A
+V LF e (1, 2), LF e (2, 1) H== 3 A
+# una matriz de enteros prestada sigue siendo de enteros
+FII n (1 2) (3 4) A
+Z f f BO 0.5 A
+V MI junta (n, f) A
+V n A
+# listas
+F l 0.25 0.25 0.1 0.85 A
+Z l l BO 2 A
+FB l 2.25 A
+FB l DEC 1 JO 3 A
+V l A
+FJ l A
+V l A
+Z l l BJ l A
+V l, LF l (5) H== 4.5 A
+# sólo lo escrito, con un valor inicial que no es entero
+FI s (5) Z 0.1 A
+FZ s 4 0.35 A
+Z t s BO 0.5 BJ s BO 0.5 A
+FZ t 1 0.6 A
+FZ t 2 0.6 A
+FZ t 5 0.6 A
+V t A
+Z t t BJ s A
+FII w (1000000, 1000000) Z 0.1 A
+FZ w (7, 7) 0.7 A
+Z w w BO 0.5 BJ w BO 0.5 A
+FZ w (8, 8) 0.6 A
+FZ w (9, 9) 1.2 A
+V LF w (9, 9), LF w (7, 7), LF w (8, 8), LF w (1, 1) A
+# el denominador deja de entrar en el procesador
+FI g (2) Z 0.1 A
+FZ g 2 0.2 A
+Z h g BO 0.1 A
+V h A
+Z i 1 A
+G i H<= 18
+Z h h BO 0.1 A
+Z i i BJ 1 A
+TAA
+V LF h (1) A
+TGA

@@ -165,7 +165,13 @@ read_place:                             ; LF name coordinates
         call coordinates
         mov ecx, [rbx+V_SLOT]
         call emit_structure
-        runtime B_GET
+        mov ecx, r13d
+        call emit_line
+        mov ecx, B_GET
+        mov edx, B_GET_DEC
+        cmp byte [rbx+V_TYPE], T_DEC
+        cmove ecx, edx
+        call emit_runtime
         mov [value_now], 0
         movzx eax, byte [rbx+V_TYPE]
         pop r13
@@ -232,6 +238,7 @@ s_put:                                  ; FZ name coordinates value A
         mov edx, B_SET_INT
         cmp byte [rbx+V_TYPE], T_INT
         cmove ecx, edx
+        mov edx, B_SET_DEC
         cmp byte [rbx+V_TYPE], T_DEC
         cmove ecx, edx
         call emit_runtime
@@ -268,6 +275,7 @@ s_append:                               ; FB name value A
         mov edx, B_APPEND_INT
         cmp byte [rbx+V_TYPE], T_INT
         cmove ecx, edx
+        mov edx, B_APPEND_DEC
         cmp byte [rbx+V_TYPE], T_DEC
         cmove ecx, edx
         call emit_runtime

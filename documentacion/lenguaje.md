@@ -122,8 +122,9 @@ resultado a una función, primero se guarda con `Z`.
 
 Todavía no está en la 1.5.0: las cuentas de matrices enteras con `DEC`. Un entero ya es un decimal, también adentro de una
 matriz, así que se mezclan: `INT` con `DEC` da `DEC`. `a JO 2` corta hacia cero si todo es entero, y es exacto si hay un decimal.
-Una matriz de decimales se crea con `FII a (n, n) Z DEC 0 A`. En el producto, los denominadores salen una sola vez de cada
-matriz, se multiplican enteros y se divide al final; si no entran en el procesador, o hay raíces, se hace lugar por lugar.
+Una matriz de decimales se crea con `FII a (n, n) Z DEC 0 A`. Por dentro, sus lugares guardan numeradores
+y la matriz entera comparte un solo denominador, así que sus cuentas son las de enteros. Si el denominador común no entra en el
+procesador, o hay raíces, se hace lugar por lugar, con el mismo resultado.
 
 - El orden de un producto de matrices cuenta, y los atajos del compilador lo respetan.
 - Antes de multiplicar se averigua una sola vez qué tan grande puede ser un total. Si entra en el procesador, no se controla

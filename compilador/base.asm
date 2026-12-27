@@ -62,7 +62,7 @@ table:
         dd rt_map, rt_map_add, rt_map_drop, rt_map_ask, rt_map_put
         dd rt_union, rt_join_new, rt_join, rt_piece, rt_union_eq, rt_union_text, rt_union_is
         dd rt_read_dec, rt_dec_div, rt_times, rt_whole, rt_text_dec
-        dd rt_root, rt_digits
+        dd rt_root, rt_digits, rt_get_dec, rt_set_dec, rt_append_dec
 
 align 8
 imports:
@@ -568,6 +568,7 @@ rt_read_log:
 include 'estructuras.inc'
 include 'grandes.inc'
 include 'matrices.inc'
+include 'calibre.inc'
 include 'mapa.inc'
 include 'uniones.inc'
 include 'decimales.inc'
