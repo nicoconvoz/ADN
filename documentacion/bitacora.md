@@ -24,8 +24,8 @@
 - **Los atajos de bucles cuentan vueltas enteras.** Con un contador que va de 0.5 a 2.75 darían vueltas de menos o de más. Ahora
   preguntan el tipo al compilar: si hay un decimal, queda el bucle como se escribió. Con enteros no cuesta nada.
 - `x JO 2` no es la misma operación si `x` es `INT` o `DEC`, aunque valga lo mismo: el espejo las distingue.
-- `azar_decimales.js` compara con un modelo aparte: 435 programas, bucles incluidos. De 28 roturas a propósito, las pruebas
-  notan 26, siete de ellas recién después de endurecerlas. Las otras dos sólo juntan memoria dentro de una misma cuenta.
+- `azar_decimales.js` compara con un modelo aparte: 435 programas, bucles incluidos. De 27 roturas a propósito, las pruebas
+  notan 25, siete de ellas recién después de endurecerlas. Las otras dos sólo juntan memoria dentro de una misma cuenta.
 
 ## 1.4.0: cuánto cómputo se ahorra frente a Go (2026-12-27)
 
