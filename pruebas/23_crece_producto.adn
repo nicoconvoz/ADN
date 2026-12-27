@@ -1,5 +1,6 @@
-# falla: línea 4: el número no entra en 64 bits
+# espera: 9223372036854775808
 M principal
 Z n 4611686018427387904 A
 Z n n BO 2 A
+V n A
 TGA

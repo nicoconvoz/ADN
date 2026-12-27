@@ -1,4 +1,4 @@
-# falla: línea 6: el número no entra en 64 bits
+# espera: 6074001000 0
 M principal
 Z a 3037000500 A
 Z b 1 A

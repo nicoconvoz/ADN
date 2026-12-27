@@ -34,7 +34,7 @@ const block = (d, vars, n) => {
       src.push(`V (${v} ${n} ${w}) BO ${u}, (${w} ${n} ${v}) BO ${u} A`);
       run.push((e, o) => o.push(`${g(e[v], e[w]) * e[u]} ${g(e[w], e[v]) * e[u]}`)); continue;
     }
-    if (k < 2) { const [s, x] = expr(3, vars); src.push(`Z ${v} (${s}) OJ 97 A`); run.push((e, o) => { e[v] = x(e, o) % 97n; }); }
+    if (k < 2) { const [s, x] = expr(3, vars), m = rnd(4) ? 97n : 10n ** 40n; src.push(`Z ${v} (${s}) OJ ${m} A`); run.push((e, o) => { e[v] = x(e, o) % m; }); }
     else if (k === 2) { const [s, x] = expr(2, vars); src.push(`V ${s}, ${v} A`); run.push((e, o) => { const r = x(e, o); o.push(`${r} ${e[v]}`); }); }
     else if (k === 3) { const [c, t] = cond(vars), a = block(d - 1, vars, 1 + rnd(3)), b = block(d - 1, vars, 1 + rnd(2));
       src.push(`S ${c} T`, ...a[0], 'Y', ...b[0], 'TAA'); run.push((e, o) => t(e) ? a[1](e, o) : b[1](e, o)); }
@@ -56,7 +56,6 @@ for (let p = 0; p < programs; p++) {
   const vars = names.slice(0, 3 + rnd(7)), b = block(3, vars, 8), e = {}, want = [];
   src.push('M principal'); vars.forEach((n, i) => { e[n] = BigInt(i * 7 - 9); src.push(`Z ${n} ${e[n]} A`); });
   src.push(...b[0], `V ${vars.join(', ')} A`, 'TGA'); b[1](e, want); want.push(vars.map(n => e[n]).join(' '));
-  if (want.some(l => l.split(' ').some(v => BigInt(v) > 2n ** 60n || BigInt(v) < -(2n ** 60n)))) continue;
   const f = path.join(dir, 'p.adn'), exe = path.join(dir, `p${p}.exe`); fs.writeFileSync(f, src.join('\n'));
   let got; try { execFileSync(path.join(__dirname, '../compilador/adn.exe'), [f, exe]); got = execFileSync(exe, { maxBuffer: 1 << 28 }).toString().trimEnd().split('\n'); }
   catch (x) { console.log('MAL', x.status, String(x.stdout).slice(-300), String(x.stderr), f); process.exit(1); }

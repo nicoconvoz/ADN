@@ -209,9 +209,9 @@ start:
         mov ecx, 8
         call reserve_table
         mov [journal], rax
-        mov ecx, 8
+        mov ecx, 32
         call reserve_table
-        mov [checks], rax
+        mov [sites], rax
         mov ecx, 4
         call reserve_table
         mov [wants], rax
@@ -451,28 +451,41 @@ next_token:
         xor r9d, r9d
 .digits:
         xor eax, eax                    ; as negative, so the minimum fits
+        xor r8d, r8d                    ; 1 = longer than the processor
 .digit: movzx ecx, byte [rsi]
         sub ecx, '0'
         cmp ecx, 9
         ja .number_end
         inc rsi
-        lea rdx, [t_overflow]
+        test r8d, r8d
+        jnz .digit
         imul rax, rax, 10
-        jo .number_error
+        jo .huge
         sub rax, rcx
-        jo .number_error
+        jno .digit
+.huge:  inc r8d
         jmp .digit
 .number_end:
         mov cl, [rsi]
         lea rdx, [t_pending]
         cmp cl, '.'
         je .number_error
-        test r9d, r9d
+        test r8d, r8d
         jnz .number_ready
-        lea rdx, [t_overflow]
+        test r9d, r9d
+        jnz .number_fits
         neg rax
-        jo .number_error
+        jo .long_one
+.number_fits:
+        mov rcx, rax                    ; two bits say what kind of number it is
+        shl rcx, 2
+        sar rcx, 2
+        cmp rcx, rax
+        je .number_ready
+.long_one:
+        inc r8d
 .number_ready:
+        mov [tok_big], r8d
         mov [tok_val], rax
         mov [tok], K_NUM
         jmp .measure
@@ -776,64 +789,6 @@ emit_line:                              ; mov r8d, line (ecx)
         emit_d ecx
         ret
 
-emit_overflow_check:                    ; ecx = line
-        emit 0Fh, 80h                   ; jo to the end of the function: the good path never jumps
-        mov edx, [nchecks]
-        inc [nchecks]
-        shl rdx, 4
-        add rdx, [checks]
-        mov [rdx], rdi
-        mov [rdx+8], ecx
-        add rdi, 4
-        ret
-
-drop_checks:                            ; the code from rdi on is discarded, and its checks with it
-        mov ecx, [nchecks]
-.next:  test ecx, ecx
-        jz .end
-        mov eax, ecx
-        dec eax
-        shl rax, 4
-        add rax, [checks]
-        cmp [rax], rdi
-        jb .end
-        dec ecx
-        jmp .next
-.end:   mov [nchecks], ecx
-        ret
-
-emit_checks:                            ; where the checks of the function land; one for each line
-        push rbx
-        push r13
-        push r14
-        xor ebx, ebx
-        xor r13d, r13d                  ; line of the last one written
-.next:  cmp ebx, [nchecks]
-        jae .end
-        mov eax, ebx
-        shl rax, 4
-        add rax, [checks]
-        inc ebx
-        mov ecx, [rax+8]
-        cmp ecx, r13d
-        je .same
-        mov r13d, ecx
-        mov r14, rdi
-        push rax
-        call emit_line
-        runtime B_OVERFLOW
-        pop rax
-.same:  mov rcx, [rax]
-        mov rdx, r14
-        sub rdx, rcx
-        sub edx, 4
-        mov [rcx], edx
-        jmp .next
-.end:   pop r14
-        pop r13
-        pop rbx
-        ret
-
 emit_push:
         emit 50h
         inc [pushes]
@@ -949,6 +904,7 @@ add_text:
         ret
 
 include 'espejo.inc'
+include 'enteros.inc'
 
 ; ---------------------------------------------------------------- expressions
 
@@ -1044,10 +1000,7 @@ comparison:
         cmp eax, T_TX
         je .text
 .direct:
-        push r8
-        mov r8b, 39h                    ; cmp rax, right
-        call emit_alu
-        pop r8
+        call emit_equal
         emit 0Fh                        ; setcc al / movzx eax,al
         or r8b, 90h
         emit r8b
@@ -1067,6 +1020,17 @@ comparison:
         emit 83h, 0F0h, 01h
 .end:   ret
 
+; eax = type, r8b = condition: compares rax with the right operand, leaving the flags. Keeps r8.
+emit_equal:
+        mov ecx, [prev_line]
+        cmp eax, T_INT
+        je emit_compare
+        push r8
+        mov r8b, 39h                    ; cmp rax, right
+        call emit_alu
+        pop r8
+        ret
+
 sum:    push rdi                        ; where its code starts, and what the mirror had noted by then
         mov ecx, [njournal]
         push rcx
@@ -1082,14 +1046,8 @@ sum:    push rdi                        ; where its code starts, and what the mi
         call product
         call right_operand
         push rdx
-        push r9
-        mov r8b, 01h                    ; add
-        cmp edx, K_BJ
-        je .op
-        mov r8b, 29h                    ; sub
-.op:    call emit_alu
-        pop rcx
-        call emit_overflow_check
+        mov ecx, r9d
+        call emit_sum
         pop rdx
         call mirror_operation
         jmp .more
@@ -1115,10 +1073,7 @@ product:
         mov ecx, r9d
         cmp edx, K_BO
         jne .divide
-        push rcx
         call emit_product
-        pop rcx
-        call emit_overflow_check
         jmp .done
 .divide:
         call emit_division
@@ -1182,9 +1137,10 @@ sign:   cmp [tok], K_JB
         cmp eax, T_INT
         require e, t_need_int
         pop rcx
-        emit 48h, 0F7h, 0D8h            ; neg rax
         mov [value_now], 0
-        jmp emit_overflow_check
+        call emit_negate
+        mov eax, T_INT
+        ret
 
 value:  mov eax, [tok]
         cmp eax, K_NAME
@@ -1221,10 +1177,19 @@ value:  mov eax, [tok]
         mov eax, eax
         jmp next_token
 .number:
+        cmp [tok_big], 0
+        jne .big
         mov ecx, 1
         mov rdx, [tok_val]
+        shl rdx, 2
         call emit_load
         call number_value
+        mov eax, T_INT
+        jmp next_token
+.big:   mov [value_now], 0
+        call add_big_number
+        mov ecx, 2                      ; its address, like the one of a text
+        call emit_load
         mov eax, T_INT
         jmp next_token
 .yesno: mov [value_now], 0
@@ -1376,7 +1341,7 @@ add_named_var:
         mov [rax+V_NAME], r8
         mov [rax+V_LEN], r9d
         mov ecx, [next_slot]
-        add [next_slot], 8
+        add [next_slot], 16             ; its value, and the buffer it uses if it grows (enteros.inc)
         mov [rax+V_SLOT], ecx
         mov dword [rax+V_CONST], 0
         mov dword [rax+V_TYPE], 0
@@ -1431,7 +1396,7 @@ function_pass:
         mov [nborn], 0
         mov [nentries], 0
         mov [njournal], 0
-        mov [nchecks], 0
+        mov [nsites], 0
         mov [loops], 0
         call forget
         call next_token
@@ -1464,10 +1429,11 @@ function_pass:
         sete [is_main]
         call next_token
         cmp [learning], 0
-        jne .inputs
+        jne .mark
         cmp [is_main], 0
-        jne .inputs
+        jne .mark
         call emit_keep_registers
+.mark:  call emit_mark
 
 .inputs:                                ; L name TYPE, ... A
         cmp [tok], K_L
@@ -1556,7 +1522,7 @@ function_pass:
         lea rdx, [t_need_tga]
         jmp compile_error
 .closed:
-        call emit_checks
+        call emit_detours
         pop r13
         pop rbx
         ret
@@ -1835,6 +1801,7 @@ s_while:                                ; G cond ... TAA
         jmp error_at
 .can_end:
         dec [loops]
+        call emit_release
         emit 0E9h                       ; back to the condition
         mov rax, r14
         sub rax, rdi
@@ -1875,9 +1842,11 @@ s_select:                               ; U value [X value, ... sentences]* [DE 
         require e, t_type
         cmp eax, T_TX
         je .text
+        push rax
         call .held
-        mov r8b, 39h                    ; cmp rax, held value
-        call emit_alu
+        pop rax
+        mov r8b, CC_E
+        call emit_equal
         emit 0Fh, 84h                   ; je
         jmp .link
 .text:  call .held
@@ -1959,6 +1928,16 @@ s_return:                               ; TAG [value] A
         cmp eax, ecx
         require e, t_type
 .first: mov [rdx+F_RET], eax
+        cmp eax, T_INT
+        jne .release
+        mov edx, SITE_RETURN
+        call emit_small
+        call emit_release
+        call emit_site_end
+        jmp .registers
+.release:
+        call emit_release
+.registers:
         call emit_return_registers
         emit 0C3h
         call sentence_end
@@ -2268,7 +2247,6 @@ t_unknown       db 'no conozco esa palabra', 0
 t_pending       db 'eso todavía no está en esta versión', 0
 t_fin           db 'el FIN se escribe TAA (cierra), TAG (devuelve) o TGA (termina)', 0
 t_open_text     db 'el texto no se cierra', 0
-t_overflow      db 'el número no entra en 64 bits', 0
 t_need_a        db 'falta la A que termina la sentencia', 0
 t_need_m        db 'se esperaba M', 0
 t_need_t        db 'falta la T después de la condición', 0
@@ -2361,6 +2339,7 @@ align 8
 state:                          ; what the first pass of a function moves and the second starts from again
 tok_ptr     dq ?
 tok_val     dq ?
+tok_big     dd ?, ?             ; 1 = K_NUM does not fit in tok_val
 nvars       dd ?, ?
 nwrites     dd ?, ?
 line        dd ?
@@ -2381,7 +2360,8 @@ entries     dq ?                ; see espejo.inc
 journal     dq ?                ; operations brought back while learning: order, weight
 wants       dq ?                ; times each operation is brought back
 uses        dq ?                ; weight of each variable (even) and operation (odd)
-checks      dq ?                ; overflow checks of the function: where they jump from, line
+sites       dq ?                ; see enteros.inc
+site        dq ?                ; the last one
 regs        dq ?                ; register of each one
 epoch       dq ?
 last_value  dq ?
@@ -2394,7 +2374,8 @@ right_kind  dd ?
 nentries    dd ?
 known_from  dd ?
 njournal    dd ?
-nchecks     dd ?
+nsites      dd ?
+mark_slot   dd ?
 nborn       dd ?
 nplaces     dd ?
 loops       dd ?

@@ -6,7 +6,7 @@
 ; Register contract with the generated code:
 ;   rbx = start of the zeroed area (runtime state first, then one slot per variable)
 ;   r12 = start of the program's texts
-;   rax = value being computed; rcx, rdx, r8-r11 are scratch
+;   rax = value being computed (integers as grandes.inc says); rcx, rdx, r8-r11 are scratch
 ; Texts are a pointer to: qword length, bytes (UTF-8).
 ; Generated code pushes freely, so every routine that calls Windows aligns the stack itself.
 
@@ -27,6 +27,11 @@ INPOS   = 64
 INEND   = 72
 MOVED   = 80
 LINE    = 88
+ATOP    = 96                    ; arena of big numbers (grandes.inc): first free byte
+AEND    = 104                   ; end of the usable part
+ABASE   = 112
+ALIMIT  = 120
+BIG_DEF = 128                   ; 1 = the grid being made starts with a big number
 NUMEND  = 160                   ; digits are written backwards from here (a 64-bit value needs 20)
 OUTBUF  = 256
 OUTCAP  = 65536                 ; criterion, not a measurement
@@ -46,9 +51,10 @@ table:
         dd rt_init, rt_exit
         dd rt_int, rt_text, rt_log, rt_space, rt_line
         dd rt_read_int, rt_read_text, rt_read_log
-        dd rt_div, rt_rem, rt_overflow, rt_text_eq
+        dd rt_div, rt_rem, rt_compare, rt_text_eq
         dd rt_free, rt_keep, rt_list, rt_append, rt_drop, rt_shape, rt_grid
         dd rt_key, rt_key1, rt_get, rt_get1, rt_set, rt_copy, rt_len, rt_dim, rt_show
+        dd rt_hold, rt_lower, rt_big_add, rt_big_sub, rt_big_mul, rt_append_int, rt_set_int, rt_grid_int
 
 align 8
 imports:
@@ -76,7 +82,8 @@ macro api_list [name] {
 }
 align 8
 api_list GetStdHandle, GetFileType, WriteFile, ReadFile, ReadConsoleW, WideCharToMultiByte, \
-         GetConsoleOutputCP, SetConsoleOutputCP, GetProcessHeap, HeapAlloc, HeapReAlloc, HeapFree, ExitProcess
+         GetConsoleOutputCP, SetConsoleOutputCP, GetProcessHeap, HeapAlloc, HeapReAlloc, HeapFree, ExitProcess, \
+         VirtualAlloc, GlobalMemoryStatusEx
 kernel_name db 'KERNEL32.DLL', 0
 
 macro message name, text {
@@ -86,7 +93,6 @@ macro message name, text {
   name#_len = .e - name
 }
 message m_line,     'Error en la línea '
-message m_overflow, 'el número no entra en 64 bits'
 message m_zero,     'división por cero'
 message m_not_int,  'se esperaba un entero'
 message m_not_log,  'se esperaba si o no'
@@ -96,7 +102,7 @@ message m_place,    'no existe ese lugar'
 message m_fixed,    'esa lista tiene tamaño fijo'
 message m_empty,    'la lista está vacía'
 message m_size,     'el tamaño tiene que ser mayor que cero'
-message m_shape,    'la forma pasa de 64 bits'
+message m_shape,    'la forma tiene demasiados lugares'
 message m_colon,    ': '
 message m_prompt,   '? '
 message m_yes,      'si'
@@ -139,7 +145,8 @@ rt_init:
         mov [rbx+OLDCP], rax
         mov ecx, 65001
         call [SetConsoleOutputCP]
-        leave_api
+        leave
+        jmp arena_init
 
 ; ecx = exit code
 rt_exit:
@@ -195,6 +202,10 @@ rt_write:
         ret
 
 rt_int:
+        test al, 1
+        jnz show_big
+        sar rax, 2
+show_small:                             ; rax = plain number
         push rdi
         lea rdi, [rbx+NUMEND]
         mov r8, rax
@@ -259,7 +270,7 @@ rt_fail:
         mov ecx, m_line_len
         call rt_write
         pop rax
-        call rt_int
+        call show_small
         lea rdx, [m_colon]
         mov ecx, m_colon_len
         call rt_write
@@ -275,35 +286,6 @@ rt_fail:
 macro fail text { lea rdx, [text]
   mov ecx, text#_len
   jmp rt_fail }
-
-rt_overflow:
-        fail m_overflow
-
-; rax / rcx, r8d = line. The quotient is cut towards zero; the rest has the sign of the dividend.
-rt_div:
-        test rcx, rcx
-        jz .zero
-        cmp rcx, -1
-        je .minus
-        cqo
-        idiv rcx
-        ret
-.minus: neg rax
-        jo rt_overflow
-        ret
-.zero:  fail m_zero
-
-rt_rem:
-        test rcx, rcx
-        jz rt_div.zero
-        cmp rcx, -1
-        je .none
-        cqo
-        idiv rcx
-        mov rax, rdx
-        ret
-.none:  xor eax, eax
-        ret
 
 ; rax, rcx = texts -> rax = 1 if equal
 rt_text_eq:
@@ -480,22 +462,15 @@ rt_read_int:
         cmp rsi, rdi
         jae .bad
 .digits:
-        xor eax, eax                    ; accumulates as negative, so the minimum also fits
-.next:  movzx ecx, byte [rsi]
+        mov rax, rsi
+.next:  movzx ecx, byte [rax]
         sub ecx, '0'
         cmp ecx, 9
         ja .bad
-        imul rax, rax, 10
-        jo rt_overflow
-        sub rax, rcx
-        jo rt_overflow
-        inc rsi
-        cmp rsi, rdi
+        inc rax
+        cmp rax, rdi
         jb .next
-        test r9d, r9d
-        jnz .ready
-        neg rax
-        jo rt_overflow
+        call big_read
 .ready: xchg rax, r13
         call free_text
         mov rax, r13
@@ -533,6 +508,7 @@ rt_read_log:
 .bad:   fail m_not_log
 
 include 'estructuras.inc'
+include 'grandes.inc'
 
 align 16
 image_end:

@@ -1,5 +1,5 @@
 # espera: 0
-# falla: línea 6: el número no entra en 64 bits
+# espera: 9223372036854775808
 M principal
 Z n -9223372036854775808 A
 V n OJ -1 A

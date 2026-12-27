@@ -166,7 +166,8 @@ measure:                                ; FH name, or FH (name, dimension)
         mov ecx, r13d
         call emit_line
         runtime B_DIM
-.end:   mov [value_now], 0
+.end:   emit 48h, 0C1h, 0E0h, 02h       ; shl rax,2 : the runtime gives a plain number
+        mov [value_now], 0
         mov eax, T_INT
         pop r13
         pop rbx
@@ -189,7 +190,11 @@ s_put:                                  ; FZ name coordinates value A
         call emit_structure
         mov ecx, r13d
         call emit_line
-        runtime B_SET
+        mov ecx, B_SET
+        mov edx, B_SET_INT
+        cmp byte [rbx+V_TYPE], T_INT
+        cmove ecx, edx
+        call emit_runtime
         pop r13
         pop rbx
         jmp sentence_end
@@ -216,7 +221,11 @@ s_append:                               ; FB name value A
         call emit_list
         mov ecx, r13d
         call emit_line
-        runtime B_APPEND
+        mov ecx, B_APPEND
+        mov edx, B_APPEND_INT
+        cmp byte [rbx+V_TYPE], T_INT
+        cmove ecx, edx
+        call emit_runtime
         pop r13
         pop rbx
         jmp sentence_end
@@ -341,7 +350,11 @@ s_struct:
         mov ecx, [s_dims]
         emit 0B9h
         emit_d ecx
-        runtime B_GRID
+        mov ecx, B_GRID
+        mov edx, B_GRID_INT
+        cmp [s_type], T_INT
+        cmove ecx, edx
+        call emit_runtime
         mov eax, [s_dims]
         call emit_unpush
 .named: mov r8, r13
@@ -396,7 +409,11 @@ row:
         call emit_list
         mov ecx, r15d
         call emit_line
-        runtime B_APPEND
+        mov ecx, B_APPEND
+        mov edx, B_APPEND_INT
+        cmp [s_type], T_INT
+        cmove ecx, edx
+        call emit_runtime
 .counted:
         inc r13d
         jmp .next

@@ -10,7 +10,8 @@ D_MODE = 24
 D_DEF  = 32                     ; what an untouched place of a sparse grid is worth
 D_VOL  = 40                     ; places of the whole shape
 D_NDIM = 48
-D_DIMS = 56                     ; size of each dimension
+D_BIGS = 56                     ; big numbers it owns (grandes.inc)
+D_DIMS = 64                     ; size of each dimension
 ;
 ; Modes. A sparse grid keeps only what differs from D_DEF, as {key, value} with key = position + 1 (0 = empty).
 ; It turns dense when its table would take as much memory as the whole shape: a table of N places takes 16N bytes
@@ -55,6 +56,10 @@ took:   leave
 rt_free:
         test rax, rax
         jz .end
+        cmp qword [rax+D_BIGS], 0
+        je .plain
+        call free_bigs
+.plain:
         push rax
         mov rax, [rax+D_PTR]
         test rax, rax
@@ -125,7 +130,18 @@ rt_drop:
         cmp qword [rcx+D_USED], 0
         je .empty
         dec qword [rcx+D_USED]
+        cmp qword [rcx+D_BIGS], 0
+        je .small
         mov rax, [rcx+D_USED]
+        mov rdx, [rcx+D_PTR]
+        push rcx
+        push r8
+        mov rax, [rdx+rax*8]
+        mov rdx, rcx
+        call drop_value
+        pop r8
+        pop rcx
+.small: mov rax, [rcx+D_USED]
         mov rdx, [rcx+D_CAP]
         cmp rdx, 2
         jbe .end
@@ -179,8 +195,15 @@ rt_shape:
         ret
 
 ; rdx = address of the variable, ecx = dimensions, rax = value of every place, sizes pushed in order
+rt_grid_int:
+        test al, 1
+        jz rt_grid
+        call big_clone
+        mov qword [rbx+BIG_DEF], 1
+        jmp rt_grid.go
 rt_grid:
-        push rsi
+        mov qword [rbx+BIG_DEF], 0
+.go:    push rsi
         push rdi
         push r13
         push rax
@@ -196,6 +219,8 @@ rt_grid:
         mov rdi, rax
         mov [rsi], rax
         pop qword [rdi+D_DEF]
+        mov rcx, [rbx+BIG_DEF]
+        mov [rdi+D_BIGS], rcx
         mov [rdi+D_NDIM], r13
         mov eax, 1
         lea rcx, [rsp+32]
@@ -203,12 +228,17 @@ rt_grid:
         js .end
         mov r9, [rcx]
         add rcx, 8
+        test r9b, 1                     ; a big size is too many places or a negative number
+        jnz .big
+        sar r9, 2
         test r9, r9
         jle .size
         mov [rdi+D_DIMS+r13*8], r9
         imul rax, r9
         jno .dim
-        fail m_shape
+.wide:  fail m_shape
+.big:   bt qword [r9-1], 63
+        jnc .wide
 .size:  fail m_size
 .end:   mov [rdi+D_VOL], rax
         pop r13
@@ -223,6 +253,9 @@ rt_key:
         xor ecx, ecx
         xor eax, eax
 .next:  mov r11, [r10]
+        test r11b, 1
+        jnz no_place
+        sar r11, 2
         dec r11
         imul rax, [rdx+D_DIMS+rcx*8]
         cmp r11, [rdx+D_DIMS+rcx*8]
@@ -238,6 +271,9 @@ no_place:
 
 ; rdx = structure of one dimension, rax = place (from 1) -> rax = position (from 0)
 rt_key1:
+        test al, 1
+        jnz no_place
+        sar rax, 2
         dec rax
         cmp qword [rdx+D_MODE], LIST
         jne .grid
@@ -519,6 +555,10 @@ rt_copy:
         shr rcx, 3
         rep movsq
 .end:   mov rax, r13
+        cmp qword [rax+D_BIGS], 0
+        je .plain
+        call own_bigs
+.plain:
         pop r13
         pop rdi
         pop rsi
@@ -534,6 +574,9 @@ rt_len:
 
 ; rdx = structure, rax = which dimension (from 1) -> rax = its size
 rt_dim:
+        test al, 1
+        jnz no_place
+        sar rax, 2
         dec rax
         jz rt_len
         cmp rax, [rdx+D_NDIM]

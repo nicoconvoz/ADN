@@ -1,4 +1,4 @@
-# falla: línea 3: la forma pasa de 64 bits
+# falla: línea 3: la forma tiene demasiados lugares
 M p
 FIII a (9000000000, 9000000000, 2) Z 0 A
 TGA

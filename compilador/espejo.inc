@@ -263,7 +263,7 @@ mirror:
         test edx, edx                   ; not kept: a larger operation around this one is about to be brought back
         jz .end
         mov rdi, r12
-        call drop_checks
+        call drop_sites
         mov edx, [rbx+E_SLOT]
         mov [cmp_end], 0
         mov eax, [rbx+E_REG]
@@ -312,6 +312,18 @@ store_variable:                         ; rax = variable; its value is the one j
         mov rcx, rax
         pop rax
 .value: mov [rax+V_VALUE], rcx
+        cmp dword [rax+V_TYPE], T_INT
+        jne .small
+        cmp [load_end], rdi             ; a number just written there is small
+        jne .look
+        cmp [load_kind], 1
+        je .small
+.look:  push rax
+        mov ecx, [rax+V_SLOT]
+        add ecx, 8
+        call emit_hold
+        pop rax
+.small:
         mov ecx, [rax+V_SLOT]
         mov eax, [rax+V_REG]
         call emit_store_at
@@ -362,64 +374,6 @@ emit_alu:                               ; r8b = 01h add, 29h sub, 39h cmp: rax w
         emit al, r8b, dl
 .end:   pop rax
         ret
-
-emit_product:
-        mov rdx, [right_val]
-        cmp [right_kind], 1
-        je .number
-        cmp [right_kind], 3
-        je .register
-        cmp [right_kind], 4
-        je .rcx
-        emit 48h, 0Fh, 0AFh, 83h
-        emit_d edx
-        ret
-.number:
-        emit 48h, 69h, 0C0h
-        emit_d edx
-        ret
-.rcx:   mov edx, 1
-.register:
-        mov eax, edx
-        shr eax, 3
-        or al, 48h
-        and dl, 7
-        or dl, 0C0h
-        emit al, 0Fh, 0AFh, dl
-        ret
-
-emit_division:                          ; edx = K_JO or K_OJ, ecx = line
-        cmp [right_kind], 1
-        jne .checked
-        cmp [right_val], 0
-        jle .checked
-        push rdx                        ; by a known positive number nothing can fail
-        mov rdx, [right_val]
-        emit 0B9h                       ; mov ecx, number
-        emit_d edx
-        emit 48h, 89h, 0C2h             ; mov rdx,rax
-        emit 48h, 0C1h, 0EAh, 32        ; shr rdx,32
-        emit 75h, 04h                   ; a small dividend takes the short division
-        emit 0F7h, 0F1h                 ; div ecx
-        emit 0EBh, 05h
-        emit 48h, 99h, 48h, 0F7h, 0F9h  ; cqo / idiv rcx
-        pop rdx
-        cmp edx, K_OJ
-        jne .end
-        emit 48h, 89h, 0D0h             ; mov rax,rdx
-.end:   ret
-.checked:
-        push rdx
-        push rcx
-        call right_to_rcx
-        pop rcx
-        call emit_line
-        pop rdx
-        mov ecx, B_DIV
-        cmp edx, K_JO
-        je emit_runtime
-        mov ecx, B_REM
-        jmp emit_runtime
 
 ; Between the passes: the REG_COUNT places with most use get a register, if they are used more than the two
 ; accesses it costs to keep it for the caller.
