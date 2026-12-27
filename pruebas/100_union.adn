@@ -1,0 +1,70 @@
+# OB une bits: cada pedazo vuelve a su forma
+# espera: Hola, Nico!
+# espera: edad 52
+# espera: 6
+# espera: 53 si Nico
+# espera: -5|0|100000000000000000000000000000000|si|no|ñandú|
+# espera: 100000000000000000000000000000001 -4 0 ñandú
+# espera: 5327
+# espera: 4 5 3 2 7
+# espera: si no si no si
+# espera: 12345678910
+# espera: 55 10
+# espera: abab 4
+# espera: <x> <y>
+# espera: 7
+# espera:  0
+# espera: 2305843009213693951 -2305843009213693952 2305843009213693952 18446744073709551616
+M marco
+L t OB, adentro TX A
+Z r "<" OB adentro OB ">" A
+TAG r A
+
+M alargar
+L t OB, n INT A
+Z otra t A
+FB otra n A
+TAG otra A
+
+M principal
+Z nombre "Nico" A
+Z saludo "Hola, " OB nombre OB "!" A
+V saludo A
+V "edad " OB 26 BO 2 A
+Z datos 52 OB si OB nombre OB saludo A
+V FH datos A
+V LF datos (1 INT) BJ 1, LF datos (2 LOG), LF datos (3 TX) A
+Z b "|" A
+Z varios (0 JB 5) OB b OB 0 OB b OB 100000000000000000000000000000000 OB b OB si OB b OB no OB b OB "ñandú" OB b A
+V varios A
+V LF varios (5 INT) BJ 1, LF varios (1 INT) BJ 1, LF varios (3 INT), LF varios (11 TX) A
+Z u (5 OB 3) OB (2 OB 7) A
+V u A
+V FH u, LF u (1 INT), LF u (2 INT), LF u (3 INT), LF u (4 INT) A
+Z w 5 OB 3 OB 2 OB 7 A
+V u H== w, u P w, 5 OB 3 H== 5 OB 3, 5 OB 3 H== 2 OB 7, "a" OB 1 P "a" OB "1" A
+OB t A
+Z i 1 A
+G i H<= 10
+    FB t i A
+    Z i i BJ 1 A
+TAA
+V t A
+Z suma 0 A
+Z i 1 A
+G i H<= FH t
+    Z suma suma BJ LF t (i INT) A
+    Z i i BJ 1 A
+TAA
+V suma, FH t A
+Z doble "a" OB "b" A
+FB doble doble A
+V doble, FH doble A
+V MI marco (u, "x"), MI marco (u, "y") A
+Z larga MI alargar (datos, 9) A
+V FH larga A
+OB nada A
+V nada, FH nada A
+Z borde 2305843009213693951 OB (0 JB 2305843009213693952) OB 2305843009213693952 OB 18446744073709551616 A
+V LF borde (1 INT), LF borde (2 INT), LF borde (3 INT), LF borde (4 INT) A
+TGA

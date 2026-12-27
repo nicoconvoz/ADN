@@ -35,7 +35,7 @@ ALIMIT  = 120
 BIG_DEF = 128                   ; 1 = the grid being made starts with a big number
 NUMEND  = 160                   ; digits are written backwards from here (a 64-bit value needs 20)
 NUMTO   = 168                   ; not 0 = digits do not go out: their text is left here (mapa.inc)
-NUMTEXTS = 176                  ; hidden map with the texts of numbers
+NUMTEXTS = 176                  ; hidden map with the texts that stay (mapa.inc)
 OUTBUF  = 256
 OUTCAP  = 65536                 ; criterion, not a measurement
 INBUF   = OUTBUF + OUTCAP
@@ -59,6 +59,7 @@ table:
         dd rt_key, rt_key1, rt_get, rt_get1, rt_set, rt_copy, rt_size, rt_dim, rt_show
         dd rt_hold, rt_lower, rt_big_add, rt_big_sub, rt_big_mul, rt_append_int, rt_set_int, rt_grid_int, rt_math
         dd rt_map, rt_map_add, rt_map_drop, rt_map_ask, rt_map_put
+        dd rt_union, rt_join_new, rt_join, rt_piece, rt_union_eq
 
 align 8
 imports:
@@ -110,6 +111,7 @@ message m_match,    'las formas no coinciden'
 message m_none,     'esa pregunta no tiene respuesta'
 message m_many,     'esa pregunta tiene más de una respuesta'
 message m_other,    'la respuesta es de otro tipo'
+message m_piece,    'ese pedazo es de otro tipo'
 message m_colon,    ': '
 message m_prompt,   '? '
 message m_yes,      'si'
@@ -542,6 +544,7 @@ include 'estructuras.inc'
 include 'grandes.inc'
 include 'matrices.inc'
 include 'mapa.inc'
+include 'uniones.inc'
 
 align 16
 image_end:

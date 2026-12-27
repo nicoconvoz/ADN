@@ -853,7 +853,7 @@ own_long:                               ; rsi = where the integer is
 ; rdx = structure -> rax = its length (first dimension), an integer of the language
 rt_size:
         mov rax, [rdx+D_USED]
-        cmp qword [rdx+D_MODE], LIST    ; a map measures its relations
+        cmp qword [rdx+D_MODE], LIST    ; a map measures its relations, and a union its pieces
         jae rt_dim.plain
         xor eax, eax
 ; rdx = structure, rax = which dimension (from 0) -> rax = its size, an integer of the language
@@ -881,6 +881,8 @@ rt_dim:
 rt_show:
         cmp qword [rax+D_MODE], MAP
         je map_show
+        cmp qword [rax+D_MODE], STRIP
+        je union_show
         push rsi
         push rdi
         push r13

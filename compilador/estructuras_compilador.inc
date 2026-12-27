@@ -127,6 +127,8 @@ read_place:                             ; LF name coordinates
         mov rbx, rax
         cmp dword [rbx+V_TYPE], T_MAP
         je ask_map
+        cmp dword [rbx+V_TYPE], T_UNION
+        je read_piece
         call coordinates
         mov ecx, [rbx+V_SLOT]
         call emit_structure
@@ -182,6 +184,8 @@ s_put:                                  ; FZ name coordinates value A
         mov rbx, rax
         cmp dword [rax+V_TYPE], T_MAP
         je put_map
+        cmp dword [rax+V_TYPE], T_UNION
+        require ne, t_only_more
         call coordinates
         call emit_push
         call expression
@@ -217,6 +221,8 @@ s_append:                               ; FB name value A
         mov rbx, rax
         cmp dword [rax+V_TYPE], T_MAP
         je join_map
+        cmp dword [rax+V_TYPE], T_UNION
+        je join_more
         call one_dimension
         call expression
         movzx ecx, byte [rbx+V_TYPE]
@@ -243,6 +249,8 @@ s_drop:                                 ; FJ name A
         mov rbx, rax
         cmp dword [rax+V_TYPE], T_MAP
         je cut_map
+        cmp dword [rax+V_TYPE], T_UNION
+        require ne, t_only_more
         call one_dimension
         mov ecx, [rax+V_SLOT]
         call emit_list
@@ -261,6 +269,7 @@ emit_variable_address:                  ; lea rdx,[rbx+slot of the structure bei
         jmp emit_line
 
 ; FW name A                        an empty map (mapa.inc)
+; OB name A                        an empty union (uniones.inc)
 ; F name TYPE A                    an empty list
 ; F name value value... A          a list; with more dimensions, rows between parentheses
 ; F name (size, size...) Z value A a grid where every place starts with that value
@@ -286,9 +295,15 @@ s_struct:
         mov [s_type], 0
         call next_token
         cmp [s_dims], MAP_DIMS
-        jne .shaped
+        jne .not_map
         call emit_variable_address
         runtime B_MAP
+        jmp .named
+.not_map:
+        cmp [s_dims], UNION_DIMS
+        jne .shaped
+        call emit_variable_address
+        runtime B_UNION
         jmp .named
 .shaped:
         mov eax, [tok]
@@ -733,5 +748,50 @@ ask_map:                                ; LF name (words): a new list of texts, 
         mov [owned], 1
         mov eax, 100h + T_TX
 .one:   pop r13
+        pop rbx
+        ret
+
+; ---------------------------------------------------------------- unions (uniones.inc)
+
+join_more:                              ; FB name value A
+        call expression
+        call emit_kind
+        mov ecx, [rbx+V_SLOT]
+        call emit_structure
+        mov ecx, r13d
+        call emit_line
+        runtime B_JOIN
+        pop r13
+        pop rbx
+        jmp sentence_end
+
+read_piece:                             ; LF name (which TYPE)
+        cmp [tok], K_OPEN
+        require e, t_piece
+        call next_token
+        call expression
+        cmp eax, T_INT
+        require e, t_need_int
+        mov eax, [tok]
+        sub eax, K_INT
+        cmp eax, K_LOG - K_INT
+        require be, t_piece
+        add eax, T_INT
+        push rax
+        call next_token
+        cmp [tok], K_CLOSE
+        require e, t_need_close
+        call next_token
+        mov ecx, [rbx+V_SLOT]
+        call emit_structure
+        mov ecx, r13d
+        call emit_line
+        mov eax, [rsp]
+        emit 0B9h                       ; mov ecx, type
+        emit_d eax
+        runtime B_PIECE
+        mov [value_now], 0
+        pop rax
+        pop r13
         pop rbx
         ret

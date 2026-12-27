@@ -3,8 +3,33 @@
 ## Pendiente
 
 - Recorrer un mapa sin saber de antes cuántos pasos hay, y pedir varias respuestas como números.
-- Un número pedido como texto deja ese texto en memoria: resolverlo junto con unir textos.
-- `DEC`, `LOGAR`, unir textos, archivos y el ADN madre.
+- Publicar la versión con `OB`, y entonces poner la página al día.
+- Usar una unión donde se pide un texto: comparar, pasar a una función, guardar en un mapa.
+- Los textos que salen de un número o de una unión quedan en memoria, uno por cada texto distinto: falta que los textos sepan
+  devolver la suya.
+- `DEC`, `LOGAR`, archivos y el ADN madre.
+
+## Unir bits (2026-12-27)
+
+- **La idea es de Nicolás:** en vez de unir textos, unir bits, y así se une cualquier cosa. Y guardar de los números su inverso,
+  para poder volver a la forma original.
+- Se probaron 204.204 uniones de uno a cuatro números del 0 al 20, buscando las que dan los mismos bits:
+
+| Cómo se guarda | Se confunden |
+|---|---|
+| sólo los bits | 123.822 |
+| el número y después su inverso | 9.988 |
+| el número y después dado vuelta | 22.143 |
+| el número y después el inverso dado vuelta | 20.311 |
+| cada bit con su inverso al lado, y un par igual al final | 0 |
+
+- El inverso va sólo en el largo del pedazo, y después sus bits como son: 1.000 letras ocupan 8.028 bits en vez de 16.002.
+- El primer 1 de un número no se guarda, porque siempre es 1; en su lugar va el signo.
+- Una unión viaja como las listas, que ya sabían copiarse y devolver su memoria.
+- Un texto de 283 millones de letras entra y vuelve entero.
+- De 16 roturas a propósito, las pruebas notan 11 y otra se nota con ese texto enorme. Las cuatro restantes: una con un caso de
+  memoria nuevo, dos inofensivas (una copia de más y un lugar que
+  de todos modos devuelve el bucle) y una que no se nota aunque importa: sin el lugar de reserva se escribe fuera de lo pedido.
 
 ## 1.3.0: datos sueltos en los objetos (2026-12-27)
 

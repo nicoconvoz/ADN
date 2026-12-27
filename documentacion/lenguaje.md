@@ -27,7 +27,7 @@ abren o cierran bloques. `#` empieza un comentario.
 | `H==` `H<` `H>` `H<=` `H>=` `P` | comparaciones; `P` entre dos valores es "distinto" |
 | `C` `NQ` `P` adelante | y, o, no. `C` y `NQ` no miran el segundo valor si no hace falta |
 
-Prioridad, de mayor a menor: signo (`JB x`), `BO JO OJ`, `BJ JB`, comparación, `P`, `C`, `NQ`. Los paréntesis agrupan.
+Prioridad, de mayor a menor: signo (`JB x`), `BO JO OJ`, `BJ JB`, `OB`, comparación, `P`, `C`, `NQ`. Los paréntesis agrupan.
 
 **Tipos:** `INT` (entero sin tope), `TX` (texto UTF-8), `LOG` (`si` o `no`). El primer valor fija el tipo de la
 variable. La división de enteros corta hacia cero, y el resto lleva el signo del dividendo.
@@ -137,6 +137,36 @@ Hay un ejemplo en [datos.adn](../ejemplos/datos.adn).
 
 Medido: cambiar un dato tarda entre 0,2 y 0,4 millonésimos de segundo, y alrededor de 1 si el objeto tiene 20.000 relaciones.
 
+## Unir cualquier cosa: `OB`
+
+Todavía no está en la versión publicada (1.3.0): por ahora hay que construir el compilador.
+
+`OB` pone los bits de un valor detrás de los de otro: números, textos, `si` o `no`, y otras uniones. Cada pedazo recuerda dónde
+termina y qué era. Hay un ejemplo en [union.adn](../ejemplos/union.adn).
+
+| Se escribe | Qué hace |
+|---|---|
+| `Z saludo "Hola, " OB nombre A` | une; `V saludo A` muestra los pedazos pegados, cada uno en su forma |
+| `OB tira A` | una unión vacía |
+| `FB tira 52 A` | agrega al final |
+| `LF tira (2 INT)` | el segundo pedazo, que tiene que ser un número; también con `TX` y `LOG` |
+| `FH tira` | cuántos pedazos tiene |
+| `a H== b` / `a P b` | si dos uniones son iguales, pedazo por pedazo, o distintas |
+
+- `OB` va después de las sumas y antes de las comparaciones: `"total: " OB 2 BJ 3` muestra `total: 5`.
+- Los pedazos no se cambian ni se sacan. Una unión se copia con `Z`, entra en una función con `L t OB` y se devuelve con `TAG`.
+- Una unión no es un `TX`: todavía no se la puede comparar con un texto ni pasar donde se pide uno.
+- Para agregar muchas veces conviene `FB t x A`; `Z t t OB x A` copia todo cada vez.
+- Un texto leído de una unión queda en memoria hasta que termina el programa, una sola vez por cada texto distinto.
+
+**Cómo vuelve cada uno a su forma** (Nicolás). Los números no tienen un largo fijo: 5 y 3 pegados dan los mismos bits que 2 y 7.
+Entonces se guarda antes el largo, con cada bit al lado de su inverso. Un bit y su inverso nunca son iguales, así que el primer
+par igual es la costura donde termina el largo. La costura `00` anuncia un número y la `11`, un texto o un `si`/`no`. El 5 ocupa 9
+bits, y un texto de 1.000 letras simples, 28 más que sus letras.
+
+Medido: agregar un número o una palabra tarda unos 30 ns, y leer los pedazos en orden, también. Leer salteado hay que buscarlo
+desde el último leído o desde el comienzo: 3.600 ns de promedio entre 1.000 pedazos.
+
 ## Bucles en una línea
 
 ```
@@ -185,7 +215,7 @@ ella. Mientras los lugares se pueden contar en el procesador, la posición es un
 El compilador reconoce estas palabras y avisa que faltan.
 
 - `DEC`, decimal exacto en base diez, y `LOGAR`, el logaritmo.
-- Unir textos, archivos y el ADN madre, la semilla que hace crecer el programa.
+- Usar una unión donde se pide un texto, archivos y el ADN madre, la semilla que hace crecer el programa.
 
 ## Cómo trabaja el compilador
 

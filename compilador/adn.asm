@@ -995,7 +995,7 @@ include 'restos.inc'
 
 ; ---------------------------------------------------------------- expressions
 
-; or < and < not < comparison < sum < product < sign < value
+; or < and < not < comparison < union < sum < product < sign < value
 
 expression:
         cmp rsp, [stack_limit]
@@ -1058,7 +1058,7 @@ not_level:
 
 comparison:
         push rdi
-        call sum
+        call union
         mov rcx, [tok_val]
         cmp [tok], K_CMP
         je .have
@@ -1067,16 +1067,23 @@ comparison:
         je .have
         add rsp, 8
         ret
-.have:  push rcx
+.have:  cmp eax, T_UNION
+        jne .noted
+        movzx edx, [owned]
+        shl edx, 16
+        or ecx, edx
+.noted: push rcx
         push rax
         call next_token
         call emit_push
         push rdi
-        call sum
+        call union
         pop rcx
         call join_operands
         pop rdx
         pop r8
+        cmp eax, T_UNION
+        je .union
         call single_value
         cmp eax, edx
         require e, t_type
@@ -1110,6 +1117,69 @@ comparison:
         jne .end
         emit 83h, 0F0h, 01h
 .end:   ret
+
+.union: cmp eax, edx
+        require e, t_type
+        movzx ecx, r8w
+        mov edx, ecx
+        and edx, -2
+        cmp edx, CC_E
+        require e, t_order
+        movzx eax, [owned]
+        shr r8d, 16
+        lea eax, [r8+rax*2]             ; which ones have no owner
+        add rsp, 8
+        push rcx
+        push rax
+        call right_to_rcx
+        pop rax
+        emit 41h, 0B8h                  ; mov r8d, those
+        emit_d eax
+        mov [value_now], 0
+        runtime B_UNION_EQ
+        pop r8
+        mov eax, T_LOG
+        cmp r8d, CC_NE
+        jne .end
+        emit 83h, 0F0h, 01h
+        ret
+
+union:                                  ; sum OB sum ... : everything goes to one union, made here
+        call sum
+        cmp [tok], K_OB
+        je .new
+        ret
+.new:   mov ecx, B_JOIN_NEW
+.piece: push rcx
+        call emit_kind
+        mov ecx, [prev_line]
+        call emit_line
+        pop rcx
+        call emit_runtime
+        cmp [tok], K_OB
+        jne .end
+        call emit_push
+        call next_token
+        call sum
+        emit 5Ah                        ; pop rdx
+        mov ecx, B_JOIN
+        jmp .piece
+.end:   mov [value_now], 0
+        mov [owned], 1
+        mov eax, T_UNION
+        ret
+
+emit_kind:                              ; eax = type of a piece: mov ecx, its kind (uniones.inc)
+        cmp eax, T_LOG
+        jbe .known
+        cmp eax, T_UNION
+        require e, t_join
+        movzx eax, [owned]
+        shl eax, 8
+        or eax, 4
+.known: emit 0B9h
+        emit_d eax
+        ret
 
 ; eax = type, r8b = condition: compares rax with the right operand, leaving the flags. Keeps r8.
 emit_equal:
@@ -1632,6 +1702,8 @@ function_pass:
         push rax
         call next_token
         xor ecx, ecx
+        cmp [tok], K_OB
+        je .union
         cmp [tok], K_F
         jne .plain
         cmp [is_main], 0
@@ -1649,7 +1721,13 @@ function_pass:
         pop rcx
 .typed:
         or eax, ecx
-        pop rdx
+        jmp .noted
+.union: cmp [is_main], 0
+        require e, t_pending
+        call next_token
+        mov ecx, T_UNION
+        mov eax, ecx
+.noted: pop rdx
         mov [rdx+V_TYPE], eax
         test ecx, ecx
         jz .lent
@@ -1733,14 +1811,19 @@ sentences:
         mov eax, [tok]
         sub eax, K_FIRST
         cmp eax, K_LAST - K_FIRST
-        ja .end
+        ja .other
         lea rcx, [handlers]
         movsxd rax, dword [rcx+rax*4]
         add rax, rcx
-        call rax
+.do:    call rax
         cmp [closed], 0
         je .next
 .end:   ret
+.other: cmp [tok], K_OB
+        jne .end
+        mov [tok_val], UNION_DIMS
+        lea rax, [s_struct]
+        jmp .do
 
 s_let:                                  ; Z name value A
         push rbx
@@ -1895,6 +1978,8 @@ s_show:                                 ; V value, ... A
 .list:  mov [shown_rows], 0
         cmp eax, 200h
         jb .row
+        cmp eax, T_UNION
+        je .row
         mov [shown_rows], 1             ; its rows go in their own lines
         cmp [space_at], 0
         je .row
@@ -2528,6 +2613,9 @@ K_FIN = K_WORD+37
 K_FW = K_WORD+39                 ; a K_F with MAP_DIMS
 MAP_DIMS = 800000h
 T_MAP = MAP_DIMS shl 8          ; type of a map
+K_OB = K_WORD+40                 ; joins bits (uniones.inc); at the start of a sentence, an empty union
+UNION_DIMS = 400000h
+T_UNION = UNION_DIMS shl 8
 K_NOUGHT = K_WORD+38            ; only written by atajos.inc
 
 align 8
@@ -2535,7 +2623,7 @@ words:
         word_list 'Z',K_Z, 'W',K_W, 'I',K_I, 'V',K_V, 'MI',K_MI, 'S',K_S, 'G',K_G, 'U',K_U
         word_list 'TAG',K_TAG, 'TGA',K_TGA, 'M',K_M, 'L',K_L, 'T',K_T, 'Y',K_Y, 'X',K_X, 'A',K_A
         word_list 'C',K_C, 'P',K_P, 'KR',K_KR, 'DE',K_DE, 'NQ',K_NQ, 'BJ',K_BJ, 'JB',K_JB
-        word_list 'BO',K_BO, 'JO',K_JO, 'OJ',K_OJ, 'TAA',K_TAA, 'INT',K_INT, 'TX',K_TX, 'LOG',K_LOG
+        word_list 'BO',K_BO, 'JO',K_JO, 'OJ',K_OJ, 'OB',K_OB, 'TAA',K_TAA, 'INT',K_INT, 'TX',K_TX, 'LOG',K_LOG
         word_list 'DEC',K_PENDING, 'FW',K_FW, 'FZ',K_FZ, 'FB',K_FB, 'FJ',K_FJ, 'FH',K_FH, 'LF',K_LF, 'LOGAR',K_PENDING, 'FIN',K_FIN
         dq 0
 handlers:
@@ -2620,6 +2708,9 @@ t_need_comma    db 'falta una coma', 0
 t_few_args      db 'falta un argumento', 0
 t_many_args     db 'sobra un argumento', 0
 t_need_int      db 'se esperaba un número', 0
+t_join          db 'OB une números, textos, si o no, y otras uniones', 0
+t_piece         db 'un pedazo se lee con su lugar y su tipo: LF tira (2 INT)', 0
+t_only_more     db 'a una unión sólo se le agrega: ni se cambia ni se saca', 0
 t_map_word      db 'ahí va una palabra, un texto, un número o un valor entre paréntesis', 0
 t_map_put       db 'un dato lleva dos palabras y su valor: FZ casa (ana edad) 52 A', 0
 t_map_type      db 'el tipo va sólo al final de una pregunta', 0

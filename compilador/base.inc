@@ -48,5 +48,10 @@ B_MAP_ADD    = 188
 B_MAP_DROP   = 192
 B_MAP_ASK    = 196
 B_MAP_PUT    = 200
+B_UNION      = 204
+B_JOIN_NEW   = 208
+B_JOIN       = 212
+B_PIECE      = 216
+B_UNION_EQ   = 220
 
 ATOP = 96                       ; first free byte of the arena of big numbers, from rbx

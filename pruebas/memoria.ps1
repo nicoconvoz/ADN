@@ -17,6 +17,7 @@ $cases = [ordered]@{
   ordenada = "Z w m A`nFB w (ana ve uno) A`nFB w (ana ve dos) A`nFB w (ana ve tres) A`nV LF w (ana madre) A`nFB w (ana oye uno) A`nFJ w (ana ve) A`nFJ w (ana) A"
   soltada  = "Z w m A`nFB w (ana ve uno) A`nFB w (ana ve dos) A`nFZ w (ana saldo) n BJ 100000000000000000000 A`nFZ w (ana cinco) 5 A`nV LF w (ana madre), LF w (ana cinco) A"
   datos    = "FZ m (ana edad) n A`nFZ m (ana saldo) n BO 100000000000000000000 A`nFZ m (ana saldo) LF m (ana saldo INT) BJ LF m (ana edad INT) A`nFZ m (ana viva) n H> 5 A`nV LF m (ana saldo INT), LF m (ana viva LOG), LF m (ana vive) A`nZ n LF m (ana edad INT) BO 1 A`nFZ z (1, 1) LF m (ana saldo INT) A"
+  uniones  = "Z u n OB `"hola`" OB si OB (n BO 100000000000000000000) A`nZ u u OB (1 OB u) A`nFB u u OB n A`nV u H== (u OB 1), (u OB 1) P u, LF u (1 INT), LF u (2 TX), LF u (4 INT), u OB 2 A"
   enlazada = 'Z y z BO y A'
 }
 $bad = 0

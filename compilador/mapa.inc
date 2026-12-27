@@ -310,16 +310,7 @@ free_digits:                            ; rax = word, about to go: its digits fi
 ; rax = number, r8d = line -> rax = its text. Texts are never given back, so there is one for each number that was asked
 ; for as a text, in a hidden map that only has words.
 number_text:
-        push rax
-        mov rdx, [rbx+NUMTEXTS]
-        test rdx, rdx
-        jnz .there
-        push r8
-        call empty_map
-        pop r8
-        mov [rbx+NUMTEXTS], rax
-        mov rdx, rax
-.there: pop rax
+        call hidden_map
         map_enter
         mov [rbx+LINE], r8d
         mov qword [rbx+NUMTO], 1
@@ -336,6 +327,42 @@ number_text:
 .end:   mov rax, [rdi+W_VALUE]
         sub rax, 2
         map_leave
+
+; rax = text that is about to disappear, r8d = line -> rax = an equal one that stays, only one for each different text
+kept_text:
+        call hidden_map
+        map_enter
+        add rax, 2
+        call find_word
+        jnz .end
+        lea r13, [rax-2]
+        mov rcx, [r13]
+        add rcx, 8
+        push rcx
+        mov r8, [rbp-P_LINE]
+        call take
+        pop rcx
+        mov rsi, r13
+        mov rdi, rax
+        rep movsb
+        add rax, 2
+        call word_of
+.end:   mov rax, [rdi+W_VALUE]
+        sub rax, 2
+        map_leave
+
+hidden_map:                             ; -> rdx = the map with the texts that stay. Keeps rax, r8.
+        mov rdx, [rbx+NUMTEXTS]
+        test rdx, rdx
+        jnz .end
+        push rax
+        push r8
+        call empty_map
+        mov [rbx+NUMTEXTS], rax
+        mov rdx, rax
+        pop r8
+        pop rax
+.end:   ret
 
 ; rax = value of a word, r8d = line -> rax = its text
 value_text:

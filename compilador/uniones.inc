@@ -1,0 +1,485 @@
+; Union: bits one after another, OB. The idea is Nicolas Astorga's: join bits, and anything can be joined; and keep with
+; each number its inverse, so that it can go back to what it was.
+;
+; A bit and its inverse are never equal. So the length of each piece is written with every bit next to its inverse, from
+; the lowest one, and the first pair of equal bits is the seam where the length ends. The bits of the piece follow, as
+; they are:
+;   seam 00   a number: its sign, and its bits from the lowest one without the highest, which is always 1. 0 has none.
+;   seam 11   1 bit: si or no. Otherwise a text, whose bits are always a multiple of 8.
+; So 5 takes 9 bits, and a text of 1000 letters 28 more than its letters.
+;
+; It shares the header of the lists and grids (estructuras.inc): D_PTR = the bits, D_CAP = room in qwords, D_USED = pieces.
+; The lowest bit of each qword goes first, and what is past the end is always 0, up to one qword to spare. It does not
+; know where its pieces are: it looks for them when they are asked for, and only remembers the last one.
+STRIP = 4
+U_BITS  = D_VOL                 ; bits written
+U_PIECE = D_DEF                 ; last piece looked for, from 0, and the bit where it starts
+U_AT    = D_DIMS
+U_SIZE  = D_DIMS + 8
+
+; Kinds, those of the compiler
+KIND_INT   = 1
+KIND_TX    = 2
+KIND_LOG   = 3
+KIND_UNION = 4
+KIND_OWNED = 100h               ; that union has no owner: it is given back
+
+J_LINE = 48                     ; below rbp
+J_ROOM = 56                     ; bits on their way
+J_ATOP = 64
+J_DIGIT = 72                    ; the only digit of a small number
+J_SIGN = 80
+macro union_enter { push rbp
+  mov rbp, rsp
+  push rsi rdi r13 r14 r15
+  sub rsp, 40
+  mov r8d, r8d
+  mov [rbp-J_LINE], r8 }
+macro union_leave { lea rsp, [rbp-40]
+  pop r15 r14 r13 rdi rsi rbp
+  ret }
+
+; rdx = address of the variable: an empty union
+rt_union:
+        push rsi
+        mov rsi, rdx
+        xor eax, eax
+        xchg rax, [rsi]
+        push r8
+        call rt_free
+        pop r8
+        call empty_union
+        mov [rsi], rax
+        pop rsi
+        ret
+empty_union:
+        mov ecx, U_SIZE
+        call take
+        mov qword [rax+D_MODE], STRIP
+        mov qword [rax+D_NDIM], 1
+        ret
+
+; rax = value, ecx = its kind, r8d = line -> rax = a union that starts with it
+rt_join_new:
+        cmp ecx, KIND_UNION + KIND_OWNED
+        je .same
+        push rax
+        push rcx
+        push r8
+        call empty_union
+        mov rdx, rax
+        pop r8
+        pop rcx
+        pop rax
+        jmp rt_join
+.same:  ret
+
+; rdx = union, rax = value, ecx = its kind, r8d = line: adds it at the end -> rax = the union
+rt_join:
+        union_enter
+        mov rsi, rdx
+        cmp cl, KIND_UNION
+        je .union
+        inc qword [rsi+D_USED]
+        cmp cl, KIND_TX
+        je .text
+        cmp cl, KIND_LOG
+        je .yesno
+        lea rdx, [rbp-J_DIGIT]
+        call big_view
+        mov r13, rdx
+        mov [rbp-J_SIGN], rax
+        xor r15d, r15d                  ; length
+        test rcx, rcx
+        jz .length
+        dec rcx
+        bsr r14, [r13+rcx*8]
+        shl rcx, 6
+        add r14, rcx                    ; bits below the highest one
+        lea r15, [r14+1]
+.length:
+        mov rax, r15
+        xor r9d, r9d
+        call put_length
+        test r15, r15
+        jz .end
+        lea rdx, [rbp-J_SIGN]
+        mov ecx, 1
+        call put_bits
+        mov rdx, r13
+        mov rcx, r14
+        jmp .put
+.text:  mov r13, rax
+        mov rax, [r13]
+        shl rax, 3
+        mov r9d, 3
+        call put_length
+        lea rdx, [r13+8]
+        mov rcx, [r13]
+        shl rcx, 3
+        jmp .put
+.yesno: mov r13, rax
+        mov eax, 1
+        mov r9d, 3
+        call put_length
+        mov [rbp-J_ROOM], r13
+        lea rdx, [rbp-J_ROOM]
+        mov ecx, 1
+.put:   call put_bits
+.end:   mov rax, rsi
+        union_leave
+.union: mov r13, rax                    ; its bits are already as they have to be
+        mov r14d, ecx
+        mov rcx, [r13+U_BITS]
+        call room_for                   ; it may be the same union: it could move
+        mov rax, [r13+D_USED]
+        add [rsi+D_USED], rax
+        mov rdx, [r13+D_PTR]
+        mov rcx, [r13+U_BITS]
+        call put_bits
+        test r14d, KIND_OWNED
+        jz .end
+        mov rax, r13
+        call rt_free
+        jmp .end
+
+; rax = length, r9d = seam: each bit next to its inverse, and the seam
+put_length:
+        push r13
+        push r14
+        mov r13, rax
+        mov r14d, r9d
+.start: xor edx, edx
+        xor ecx, ecx
+.bit:   test r13, r13
+        jz .seam
+        mov r8d, r13d
+        and r8d, 1
+        mov eax, 2
+        sub eax, r8d                    ; 01 for a 1, 10 for a 0
+        shl rax, cl
+        or rdx, rax
+        shr r13, 1
+        add ecx, 2
+        cmp ecx, 64
+        jb .bit
+        call .out
+        jmp .start
+.seam:  mov eax, r14d
+        shl rax, cl
+        or rdx, rax
+        add ecx, 2
+        call .out
+        pop r14
+        pop r13
+        ret
+.out:   mov [rbp-J_ROOM], rdx
+        lea rdx, [rbp-J_ROOM]
+        jmp put_bits
+
+; rsi = union, rcx = bits that are coming: room for them, and a qword to spare
+room_for:
+        mov rax, [rsi+U_BITS]
+        lea rcx, [rax+rcx+127]
+        shr rcx, 6
+        mov rax, [rsi+D_CAP]
+        cmp rcx, rax
+        jbe .end
+        add rax, rax                    ; it doubles, or takes what it needs if that is more
+        cmp rcx, rax
+        cmovb rcx, rax
+        push rcx
+        shl rcx, 3
+        mov rax, [rsi+D_PTR]
+        mov r8, [rbp-J_LINE]
+        call resize
+        mov [rsi+D_PTR], rax
+        pop qword [rsi+D_CAP]
+.end:   ret
+
+; rsi = union, rdx = where the bits are (whole qwords can be read there), rcx = how many: adds them at the end
+put_bits:
+        push rdx
+        push rcx
+        call room_for
+        pop r11
+        pop rdx
+        test r11, r11
+        jz .end
+        mov r9, [rsi+U_BITS]
+        add [rsi+U_BITS], r11
+        mov r10, r9
+        shr r10, 6
+        shl r10, 3
+        add r10, [rsi+D_PTR]
+        and r9d, 63
+.next:  mov rax, [rdx]
+        add rdx, 8
+        cmp r11, 64
+        jae .whole
+        mov ecx, r11d
+        mov r8, -1
+        shl r8, cl
+        not r8
+        and rax, r8
+.whole: mov ecx, r9d
+        mov r8, rax
+        shl rax, cl
+        or [r10], rax
+        neg ecx
+        jz .even
+        shr r8, cl
+        or [r10+8], r8
+.even:  add r10, 8
+        sub r11, 64
+        ja .next
+.end:   ret
+
+; rsi = union, rax = first bit, rcx = how many, rdi = where they go, in whole qwords
+get_bits:
+        test rcx, rcx
+        jz .end
+        mov r11, rcx
+        mov r10, rax
+        shr r10, 6
+        shl r10, 3
+        add r10, [rsi+D_PTR]
+        mov r9d, eax
+        and r9d, 63
+.next:  mov rax, [r10]
+        mov ecx, r9d
+        shr rax, cl
+        neg ecx
+        jz .even
+        mov rdx, [r10+8]
+        shl rdx, cl
+        or rax, rdx
+.even:  add r10, 8
+        cmp r11, 64
+        jae .put
+        mov ecx, r11d
+        mov rdx, -1
+        shl rdx, cl
+        not rdx
+        and rax, rdx
+.put:   mov [rdi], rax
+        add rdi, 8
+        sub r11, 64
+        ja .next
+.end:   ret
+
+; rsi = union, rax = bit where a piece starts -> r14 = first of its own bits, r15 = how many, ecx = kind
+piece_at:
+        mov r8, rax
+        xor r15d, r15d
+        xor r11d, r11d
+.load:  mov r10, r8
+        shr r10, 6
+        shl r10, 3
+        add r10, [rsi+D_PTR]
+        mov ecx, r8d
+        and ecx, 63
+        mov r9, [r10]
+        shr r9, cl
+        neg ecx
+        jz .even
+        mov rdx, [r10+8]
+        shl rdx, cl
+        or r9, rdx
+.even:  mov r10d, 32
+.pair:  mov eax, r9d
+        and eax, 3
+        add r8, 2
+        cmp eax, 2
+        je .zero
+        cmp eax, 1
+        jne .seam                       ; two equal bits
+        bts r15, r11
+.zero:  inc r11d
+        shr r9, 2
+        dec r10d
+        jnz .pair
+        jmp .load
+.seam:  mov r14, r8
+        mov ecx, KIND_INT
+        test eax, eax
+        jz .end
+        mov ecx, KIND_LOG
+        cmp r15, 1
+        je .end
+        mov ecx, KIND_TX
+.end:   ret
+
+; r14, r15 = the bits of a number -> rax, in the arena if it is big
+piece_number:
+        xor eax, eax
+        test r15, r15
+        jz .end
+        lea rcx, [r15-1]
+        shr rcx, 6
+        inc rcx                         ; digits
+        push rcx
+        mov r8, [rbp-J_LINE]
+        call arena_take
+        push rax
+        mov rcx, [rsp+8]
+        lea rdi, [rax+rcx*8]
+        mov qword [rdi], 0
+        lea rdi, [rax+8]
+        lea rax, [r14+1]
+        lea rcx, [r15-1]
+        call get_bits
+        pop rdi
+        pop rcx
+        lea rax, [r15-1]
+        and eax, 63
+        mov rdx, [rdi+rcx*8]
+        bts rdx, rax                    ; the highest one, which is not written
+        mov [rdi+rcx*8], rdx
+        mov rdx, r14
+        shr rdx, 3
+        add rdx, [rsi+D_PTR]
+        movzx eax, byte [rdx]
+        mov edx, r14d
+        and edx, 7
+        bt eax, edx
+        setc al
+        movzx eax, al
+        jmp big_finish
+.end:   ret
+
+piece_yesno:                            ; r14 = its bit -> eax
+        mov rax, r14
+        mov ecx, 1
+        lea rdi, [rbp-J_ROOM]
+        call get_bits
+        mov eax, [rbp-J_ROOM]
+        ret
+
+piece_text:                             ; r14, r15 = the bits of a text -> rax = the text, in the arena
+        lea rcx, [r15+63]
+        shr rcx, 6
+        mov r8, [rbp-J_LINE]
+        call arena_take
+        push rax
+        mov rcx, r15
+        shr rcx, 3
+        mov [rax], rcx
+        lea rdi, [rax+8]
+        mov rax, r14
+        mov rcx, r15
+        call get_bits
+        pop rax
+        ret
+
+; rdx = union, rax = which piece (from 1), ecx = kind wanted, r8d = line -> rax = its value
+rt_piece:
+        test al, 1
+        jnz no_place
+        sar rax, 2
+        dec rax
+        cmp rax, [rdx+D_USED]
+        jae no_place
+        union_enter
+        mov rsi, rdx
+        mov r13, rax
+        push rcx
+        mov rdi, [rsi+U_PIECE]          ; from the last one, or from the start if that one is behind
+        mov rax, [rsi+U_AT]
+        cmp r13, rdi
+        jae .look
+        xor edi, edi
+        xor eax, eax
+.look:  cmp rdi, r13
+        jae .found
+        call piece_at
+        lea rax, [r14+r15]
+        inc rdi
+        jmp .look
+.found: mov [rsi+U_PIECE], r13
+        mov [rsi+U_AT], rax
+        call piece_at
+        pop rdx
+        mov r8, [rbp-J_LINE]
+        cmp ecx, edx
+        jne .other
+        cmp ecx, KIND_TX
+        je .text
+        ja .yesno
+        call piece_number
+        union_leave
+.yesno: call piece_yesno
+        union_leave
+.text:  mov rax, [rbx+ATOP]
+        mov [rbp-J_ATOP], rax
+        call piece_text
+        mov r8, [rbp-J_LINE]
+        call kept_text
+        mov rcx, [rbp-J_ATOP]
+        mov [rbx+ATOP], rcx
+        union_leave
+.other: fail m_piece
+
+; rax = union: shows its pieces, one next to the other
+union_show:
+        union_enter
+        mov rsi, rax
+        mov r13, [rsi+D_USED]
+        mov rax, [rbx+ATOP]
+        mov [rbp-J_ATOP], rax
+        xor eax, eax
+.next:  dec r13
+        js .end
+        call piece_at
+        cmp ecx, KIND_TX
+        je .text
+        ja .yesno
+        call piece_number
+        call rt_int
+        jmp .shown
+.yesno: call piece_yesno
+        call rt_log
+        jmp .shown
+.text:  call piece_text
+        call rt_text
+.shown: mov rax, [rbp-J_ATOP]
+        mov [rbx+ATOP], rax
+        lea rax, [r14+r15]
+        jmp .next
+.end:   union_leave
+
+; rax, rcx = unions, r8d = 1 if the first one has no owner, plus 2 if the second -> rax = 1 if they are equal
+rt_union_eq:
+        push rsi
+        push rdi
+        push r13
+        push r14
+        push rcx
+        push rax
+        mov r14d, r8d
+        xor r13d, r13d
+        mov rdx, [rax+U_BITS]
+        cmp rdx, [rcx+U_BITS]
+        jne .free
+        mov rsi, [rax+D_PTR]
+        mov rdi, [rcx+D_PTR]
+        lea rcx, [rdx+63]
+        shr rcx, 6
+        cmp rcx, rcx                    ; two empty ones are equal
+        repe cmpsq
+        sete r13b
+.free:  pop rax
+        test r14d, 1
+        jz .second
+        call rt_free
+.second:
+        pop rax
+        test r14d, 2
+        jz .end
+        call rt_free
+.end:   mov eax, r13d
+        pop r14
+        pop r13
+        pop rdi
+        pop rsi
+        ret

@@ -1,0 +1,5 @@
+# falla: Error en la línea 4: ese pedazo es de otro tipo
+M principal
+Z u 5 OB "hola" A
+V LF u (2 INT) A
+TGA

@@ -35,6 +35,8 @@ expand_loops:
         je .looked
         cmp eax, K_F
         je .struct
+        cmp eax, K_OB
+        je .struct
         call next_token
         jmp .look
 .struct:
