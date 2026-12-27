@@ -2,7 +2,11 @@
 
 ## Pendiente
 
-- Fichas, `DEC`, `LOGAR`, unir textos, archivos y el ADN madre.
+- **Objetos en un mapa conceptual** (Nicolás, 2026-12-27), en lugar de las fichas planas. Los objetos se unen con relaciones que
+  tienen nombre, y cada tipo de relación es una dimensión. Decidido: **toda relación se lee de los dos lados**. Se apoya en las
+  matrices sin tope, y encadenar relaciones es multiplicarlas. Cuidar: marcar por dónde ya se pasó al recorrer, soltar las
+  relaciones de un objeto que se borra, y que convivan con datos sueltos. Falta decidir cómo se escribe.
+- `DEC`, `LOGAR`, unir textos, archivos y el ADN madre.
 
 ## 1.1.0: cuentas de matrices, y formas sin tope (2026-12-27)
 
