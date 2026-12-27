@@ -21,6 +21,7 @@ $cases = [ordered]@{
   uniones  = "Z u n OB `"hola`" OB si OB (n BO 100000000000000000000) A`nZ u u OB (1 OB u) A`nFB u u OB n A`nV u H== (u OB 1), (u OB 1) P u, LF u (1 INT), LF u (2 TX), LF u (4 INT), u OB 2 A"
   textos   = "Z k 5 OB `"b`" A`nZ u n OB `"hola`" A`nV u H== `"hola`", (u OB 1) H== `"hola`", `"hola`" P (u OB `"x`"), MI eco (1 OB `"a`"), MI eco (k) A`nZ k 5 OB `"b`" A"
   decimales = "Z d n JO 7.0 BJ DEC 1 JO 3 BJ 100000000000000000000.5 A`nZ d (d JB 0.25) JO d BO (d OJ 1.5) A`nF l d 0.5 A`nFB l d BO d A`nFZ l 2 d JB 1 A`nZ u d OB `"x`" OB 0.5 A`nFZ m (ana saldo) d A`nV d, l, u, LF u (1 DEC) H== d, LF m (ana saldo DEC) H< d, INT (d BO 1000) A`nFJ m (ana saldo) A"
+  raices = "Z r RZ (n OJ 97 BJ 2) BJ RZ 3 BJ 0.5 A`nZ r r BO r JO (r JB 1) A`nF l DEC A`nFB l r A`nFZ l 1 r BJ RZ 5 A`nZ u r OB `"x`" OB RZ 100000000000000000000000000 A`nFZ m (ana saldo) r A`nV r, l, u, LF u (1 DEC) H== r, LF m (ana saldo DEC) H< r, DEC (r, 25), INT r, r OJ 1 A`nFJ m (ana saldo) A"
   enlazada = 'Z y z BO y A'
 }
 $bad = 0

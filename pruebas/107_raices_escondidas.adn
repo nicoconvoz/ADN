@@ -1,0 +1,33 @@
+# Cuadrados de primos demasiado grandes para buscarlos: dos raíces iguales se reconocen igual, y el signo sale bien
+# espera: 1000004√5000000029 1000004√5000000029
+# espera: 65537196611 1
+# espera: si si no
+# espera: 12 12 4
+M principal
+Z p 1000003 A
+Z q 5000000029 A
+V RZ (p BO p BO q) BJ RZ q, RZ q BJ RZ (p BO p BO q) A
+Z d RZ (p BO p BO q) BJ RZ (p BO 4294967311) A
+V RZ (65537 BO 65537 BO p) BO RZ p, 1 JO d BO d A
+Z s RZ 2 BJ RZ 3 BJ RZ 5 A
+V JB s H< DEC (JB s, 40), s H> DEC (s, 40), s H< DEC (s, 40) A
+Z a 0 A
+Z b 0 A
+Z c 0 A
+Z i 1 A
+Z j 1 A
+G i H<= RZ 9, j H<= RZ 16
+    Z a a BJ 1 A
+TAA
+Z i 1 A
+Z j 1 A
+G i H<= RZ 10, j H<= RZ 20
+    Z b b BJ 1 A
+TAA
+Z i 1 A
+Z j 1 A
+G i, j H<= RZ 17
+    Z c c BJ 1 A
+TAA
+V a, b, c A
+TGA

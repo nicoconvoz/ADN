@@ -25,6 +25,28 @@ macro with_fractions routine { local .whole
 macro with_roots routine { call any_roots
   jnz routine }
 
+; Frame of the routines made of these operations: decimals, roots, and showing a long number
+Q_LINE = 48                     ; below rbp
+Q_TOP  = 56                     ; the arena as it was
+Q_A = 64                        ; numerator and denominator of the left one
+Q_B = 72
+Q_C = 80                        ; of the right one
+Q_D = 88
+Q_G = 96
+Q_X = 104
+Q_Y = 112
+macro dec_enter { push rbp
+  mov rbp, rsp
+  push rsi rdi r13 r14 r15
+  sub rsp, 88
+  mov r8d, r8d
+  mov [rbp-Q_LINE], r8
+  mov r9, [rbx+ATOP]
+  mov [rbp-Q_TOP], r9 }
+macro dec_leave { lea rsp, [rbp-40]
+  pop r15 r14 r13 rdi rsi rbp
+  ret }
+
 arena_init:
         push rbp
         mov rbp, rsp
@@ -149,7 +171,7 @@ S_LINE = 112
 D_ROOM = S_1                    ; result
 D_U = S_2                       ; dividend, shifted
 D_V = S_3                       ; divisor, shifted
-D_REST = S_4                    ; 1 = the rest is wanted
+D_REST = S_4                    ; 1 = the rest is wanted, 2 = both
 macro big_enter { push rbp
   mov rbp, rsp
   push rsi rdi r13 r14 r15
@@ -370,6 +392,12 @@ rt_compare:
         cmp eax, 0
         ret
 
+; rax, rcx = positive integers, the second one with two digits at least, r8d = line -> rax = quotient, and if it is not 0,
+; rdx = rest: the same work gives both
+rt_div_rem:
+        mov r10d, 2
+        jmp rt_rem.big
+
 ; rax / rcx, r8d = line. The quotient is cut towards zero; the rest has the sign of the dividend.
 rt_div:
         xor r10d, r10d
@@ -411,8 +439,8 @@ rt_rem:
         call big_against
         jae .divide
         xor eax, eax                    ; smaller than the divisor: nothing, and the rest is all of it
-        cmp qword [rbp-D_REST], 0
-        je .out
+        cmp qword [rbp-D_REST], 1
+        jne .out
         mov rax, [rbp+8]
 .out:   lea rsp, [rbp-40]
         pop r15 r14 r13 rdi rsi rbp
@@ -545,19 +573,28 @@ rt_rem:
         jnz .back
         adc qword [rdi+r9*8], 0
 .guessed:
-        cmp qword [rbp-D_REST], 0
-        jne .next
+        cmp qword [rbp-D_REST], 1
+        je .next
         mov rax, [rbp-D_ROOM]
         mov [rax+r13*8+8], r8
 .next:  dec r13
         jns .digit
         mov rdi, [rbp-D_ROOM]
-        cmp qword [rbp-D_REST], 0
-        jne .unshift
+        cmp qword [rbp-D_REST], 1
+        je .unshift
         mov rcx, r14
         sub rcx, rsi
         inc rcx
-        jmp .quotient
+        cmp qword [rbp-D_REST], 0
+        je .quotient
+        xor eax, eax
+        call big_finish
+        mov [rbp-D_ROOM], rax
+        mov rdi, [rbx+ATOP]             ; the rest goes after it, over what is no longer needed: never past where it comes from
+        call .unshift
+        mov rdx, rax
+        mov rax, [rbp-D_ROOM]
+        jmp .out
 .unshift:
         mov rcx, [rbp-A_ONE]
         mov r13, [rbp-D_U]
@@ -570,7 +607,10 @@ rt_rem:
         cmp r9, rsi
         jb .right
         mov rcx, rsi
-        jmp .remainder
+        cmp qword [rbp-D_REST], 1
+        je .remainder
+        xor eax, eax
+        jmp big_finish
 
 ; rax = big number, rdx = address of the buffer of a variable, r8d = line -> rax = the number, kept there.
 ; The buffer has its capacity before the count. It doubles when short and halves when a quarter is used.
@@ -809,34 +849,141 @@ own_bigs:
         pop rsi
         ret
 
-; rax = big number: shows it. Divides by 10^19 again and again, each time leaving 19 decimal digits.
+; rax = big number, r8d = line: shows it. Dividing by 10^19 again and again takes the square of its length in divisions of the
+; processor, which are slow. So a long one is cut in halves by a power of 10, and each half in two: those divisions are made
+; of products.
+SHOWN_TOGETHER = 8              ; the shortest power has 19 digits this many times, the digits of 64 bits that it takes
+SHOWN_CUT = 10                  ; from this many digits of 64 bits on it is cut. Measured: with 9 it costs more, with 11 less.
 show_big:
         bt qword [rax-1], FRACTION
         jc show_fraction
-        push rsi
-        push rdi
-        push r13
-        push r14
-        push r15
-        push qword [rbx+ATOP]
-        lea rsi, [rax-1]
-        mov rcx, [rsi]
-        mov r15, rcx                    ; sign
-        btr rcx, SIGN_BIT
-        mov r13, rcx
-        call arena_take                 ; a copy to be used up
-        mov r14, rax
-        mov rdi, rax
-        lea rcx, [r13+1]
-        rep movsq
-        lea rcx, [r13+r13*4+7]          ; 20 decimal digits for each one, in qwords and rounded up
+        dec_enter
+        mov rsi, rax
+        bt qword [rsi-1], SIGN_BIT
+        jnc .positive
+        lea rdx, [m_minus]
+        mov ecx, m_minus_len
+        call rt_write
+        mov rcx, rsi
+        xor eax, eax
+        mov r8, [rbp-Q_LINE]
+        call rt_big_sub
+        mov rsi, rax
+.positive:
+        mov r13, [rsi-1]
+        lea rcx, [r13+r13*4+4]          ; 20 decimal digits for each one, in qwords and rounded up
         shr rcx, 1
         push rcx
         inc rcx                         ; what is past the end can be read
+        mov r8, [rbp-Q_LINE]
         call arena_take
         pop rcx
         lea rdi, [rax+rcx*8+8]          ; written backwards
-        push rdi
+        mov [rbp-Q_A], rdi
+        mov ecx, -1
+        cmp r13, SHOWN_CUT
+        jb .cut
+        mov ecx, 64
+        call arena_take
+        mov r15, rax                    ; the powers, each one the square of the one before
+        mov ecx, 19*SHOWN_TOGETHER
+        call power_ten
+        xor r14d, r14d
+.power: mov [r15+r14*8], rax
+        mov rcx, [rax-1]
+        add rcx, rcx
+        cmp rcx, r13
+        ja .known
+        inc r14
+        mov rcx, rax
+        mov r8, [rbp-Q_LINE]
+        call rt_big_mul
+        jmp .power
+.known: mov ecx, r14d
+.cut:   mov rax, rsi
+        xor edx, edx
+        call decimal_digits
+        mov rdx, rdi
+        mov rcx, [rbp-Q_A]
+        sub rcx, rdi
+        call rt_write
+        mov rcx, [rbp-Q_TOP]
+        mov [rbx+ATOP], rcx
+        dec_leave
+
+; rax = integer, not negative, ecx = power to cut it by, or less than 0, edx = digits to fill with zeros, or 0, rdi = end
+; of its digits, r15 = powers, frame of dec_enter -> rdi = the first one
+decimal_digits:
+        push rsi
+        push r13
+        push r14
+        push qword [rbx+ATOP]
+        mov rsi, rax
+        movsxd r13, ecx
+        mov r14d, edx
+.next:  test r13, r13
+        js .last
+        mov rcx, [r15+r13*8]
+        mov rax, rsi
+        mov r8, [rbp-Q_LINE]
+        call rt_div_rem
+        dec r13
+        test rax, rax
+        jz .next                        ; shorter than that power
+        push rax
+        mov rax, rdx
+        mov edx, 19*SHOWN_TOGETHER
+        lea ecx, [r13+1]
+        shl edx, cl
+        mov esi, edx
+        mov ecx, r13d
+        call decimal_digits
+        pop rax
+        mov edx, r14d
+        sub edx, esi
+        test r14d, r14d
+        cmovz edx, r14d
+        mov ecx, r13d
+        call decimal_digits
+        jmp .end
+.last:  push rdi
+        mov rax, rsi
+        call few_digits
+        pop rcx
+        sub rcx, r14
+        jmp .filled
+.zero:  dec rdi
+        mov byte [rdi], '0'
+.filled:
+        cmp rdi, rcx
+        ja .zero
+.end:   pop qword [rbx+ATOP]
+        pop r14
+        pop r13
+        pop rsi
+        ret
+
+few_digits:                             ; rax = integer, not negative, rdi = end of its digits -> rdi = the first one
+        push rsi
+        push r13
+        push r14
+        sub rsp, 8
+        mov rdx, rsp
+        call big_view
+        mov r13, rcx
+        mov rsi, rdx
+        mov r8, [rbp-Q_LINE]
+        call arena_take                 ; a copy to be used up
+        mov r14, rax
+        mov rcx, r13
+        jmp .copied
+.copy:  mov rax, [rsi+rcx*8]
+        mov [r14+rcx*8+8], rax
+.copied:
+        dec rcx
+        jns .copy
+        test r13, r13
+        jz .none
 .chunk: mov r10, 10000000000000000000
         xor edx, edx
         mov rcx, r13
@@ -871,21 +1018,14 @@ show_big:
 .chunked:
         test r13, r13
         jnz .chunk
-        test r15, r15
-        jns .write
-        dec rdi
-        mov byte [rdi], '-'
-.write: pop rcx
-        sub rcx, rdi
-        mov rdx, rdi
-        call rt_write
-        pop qword [rbx+ATOP]
-        pop r15
+.end:   add rsp, 8
         pop r14
         pop r13
-        pop rdi
         pop rsi
         ret
+.none:  dec rdi
+        mov byte [rdi], '0'
+        jmp .end
 
 ; rsi = first decimal digit, rdi = their end, r9d = 1 if negative, r8d = line -> rax. All of them are digits.
 big_read:

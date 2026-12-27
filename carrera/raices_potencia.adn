@@ -1,0 +1,9 @@
+M principal
+Z u 1 BJ RZ 2 A
+Z i 1 A
+G i H<= 16
+    Z u u BO u A
+    Z i i BJ 1 A
+TAA
+V u A
+TGA

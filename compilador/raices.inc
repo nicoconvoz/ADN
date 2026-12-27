@@ -401,6 +401,14 @@ pull_squares:
         xor edx, edx
         div rcx
         mov r15, rax
+        mov eax, r14d
+        xor edx, edx
+        mov ecx, 6
+        div ecx
+        mov r9d, 2                      ; from 6k - 1 to the next one, and 4 from 6k + 1
+        cmp edx, 1
+        jne .try
+        mov r9d, 4
 .try:   cmp r14, r15
         ja .stays
         cmp r11, 1
@@ -420,8 +428,13 @@ pull_squares:
 .wide:  div r14
 .tried: test rdx, rdx
         jz .found
-.other: inc r14                         ; 2, 3, 5, 7, 9...
+.other: cmp r14, 5
+        jae .third
+        inc r14                         ; 2, 3, 5, and then 2 and 4 more in turns: the ones that 2 and 3 do not divide
         or r14, 1
+        jmp .try
+.third: add r14, r9
+        xor r9d, 6
         jmp .try
 .long:  xor edx, edx
         mov rcx, r11
@@ -447,8 +460,13 @@ pull_squares:
 .once:  int_operation rt_big_mul, r13, rcx
         mov r13, rax
         jmp .changed
-.stays: int_operation rt_big_mul, r13, rsi
-        mov rdx, rdi
+.stays: mov rax, rsi
+        cmp r13, ONE
+        jne .both
+        test al, 1
+        jz .out
+.both:  int_operation rt_big_mul, r13, rsi
+.out:   mov rdx, rdi
 .end:   add rsp, 8
         pop r15
         pop r14
@@ -481,13 +499,14 @@ square_root:
 .no:    xor eax, eax
 .end:   ret
 
-; rax = integer, not negative -> rax = its root, without what is after the point. In each step the root of the first bits
-; has twice as many right, so the last one, a single division, costs about as much as all the others.
+; rax = integer, not negative -> rax = its root, without what is after the point. It starts from the root of its first bits,
+; which the processor knows. In each step twice as many are right, so the last one, a single division, costs about as much
+; as all the others.
 whole_root:
         test al, 1
         jnz .big
         sar rax, 2
-        cvtsi2sd xmm0, rax              ; it may be one too many or too few
+.digit: cvtsi2sd xmm0, rax              ; it may be one too many or too few
         sqrtsd xmm0, xmm0
         cvttsd2si rcx, xmm0
         mov rdx, rcx
@@ -502,23 +521,42 @@ whole_root:
         inc rcx
 .small: lea rax, [rcx*4]
         ret
-.big:   push rsi
+.big:   mov rcx, [rax-1]
+        cmp rcx, 1
+        jne .long
+        mov rdx, SMALL_TOP
+        cmp [rax+7], rdx                ; a small one written as big
+        jae .long
+        mov rax, [rax+7]
+        jmp .digit
+.long:  push rsi
         push rdi
         push r13
         push r14
         push r15
         mov rsi, rax
-        mov rcx, [rax-1]
         bsr r13, [rax+rcx*8-1]
         dec rcx
         shl rcx, 6
         add r13, rcx
         shr r13, 1                      ; bits of the root, less 1
-        mov edi, ONE
-        xor r15d, r15d                  ; bits right so far
-        bsr r14, r13
-        jz .last
+        bsr rcx, r13                    ; r13 is 30 at least
+        sub ecx, 4
+        mov r14, rcx                    ; steps, and r15 = bits right so far, less 1: up to 29, so twice as many are small
+        mov r15, r13
+        shr r15, cl
+        cmp r15, 30
+        jb .first
+        shr r15, 1
         inc r14
+.first: lea rcx, [r13+r13]
+        sub rcx, r15
+        sub rcx, r15
+        neg rcx
+        mov rax, rsi
+        call shift_bits
+        call whole_root
+        mov rdi, rax
 .next:  dec r14
         js .last
         mov rdx, r15
@@ -668,19 +706,29 @@ rt_root:
         dec_enter
         call parts_of
         mov r14, rax
+        mov esi, ONE
+        mov edi, ONE
+        cmp rdx, ONE
+        je .above
         mov rax, rdx
         call pull_squares
         mov rsi, rax
         int_operation rt_big_mul, rdx, rsi
         mov rdi, rax                    ; what stays below goes up, and all of it below
-        mov rax, r14
+.above: mov rax, r14
         call pull_squares
         mov r14, rdx
+        cmp rdi, ONE
+        je .put
         int_operation rt_big_mul, rax, rsi
         mov rsi, rax
+        int_operation rt_dec_div, r14, rdi
+        mov r14, rax
+        mov rax, rsi
+.put:   mov rsi, rax
         mov ecx, 1
         call new_list
-        int_operation rt_dec_div, r14, rdi
+        mov rax, r14
         mov rcx, rsi
         call add_term
         jmp roots_end
@@ -691,7 +739,8 @@ rt_root:
         fail m_nested
 
 ; To divide, the roots below go away one by one: with b = u + v, where v has the terms with the root of p, b x (u - v) has
-; none of them left. p is a divisor of what is under the roots, one that is whole or absent in each of them.
+; none of them left. p is a divisor of what is under the roots that shares nothing with what it leaves in any of them; v
+; has the ones where it is an odd number of times.
 roots_div:
         dec_enter
         mov [rbp-Q_A], rax
@@ -706,12 +755,9 @@ roots_div:
         mov r13, rdx                    ; p: the largest one, or what it has in common with others
 .refine:
         xor r14d, r14d
-        mov qword [rbp-Q_G], 0          ; not 0 = there was a square left under a root
 .look:  cmp r14, [rbp-Q_D]
         jae .chosen
         call .split
-        shr rdx, 1
-        or [rbp-Q_G], rdx
         int_operation common, rax, r13
         inc r14
         cmp rax, ONE
@@ -725,43 +771,24 @@ roots_div:
 .term:  cmp r14, [rbp-Q_D]
         jae .built
         call .split
-        cmp qword [rbp-Q_G], 0
-        jne .square
         mov rsi, rdx
         mov rax, [rbp-Q_B]
         mov rcx, r14
         call term_of
         mov rdi, rdx
-        test rsi, rsi
+        test esi, 1
         jz .add
         int_operation rt_big_sub, 0, rax
 .add:   mov rcx, rdi
         call add_term
         inc r14
         jmp .term
-.square:                                ; p goes out as many times as pairs there are
-        mov rdi, rax
-        mov rsi, rdx
-        test esi, 1
-        jz .even
-        int_operation rt_big_mul, rdi, r13
-        mov rdi, rax
-.even:  shr rsi, 1
-        mov rax, [rbp-Q_B]
-        mov rcx, r14
-        call term_of
-.out:   dec rsi
-        js .add
-        int_operation rt_big_mul, rax, r13
-        jmp .out
 .built: call list_number
         mov rdi, rax
-        cmp qword [rbp-Q_G], 0
-        jne .again
         int_operation rt_big_mul, [rbp-Q_A], rdi
         mov [rbp-Q_A], rax
         int_operation rt_big_mul, [rbp-Q_B], rdi
-.again: mov [rbp-Q_B], rax
+        mov [rbp-Q_B], rax
         jmp .next
 .last:  int_operation rt_dec_div, ONE, [rbp-Q_B]
         int_operation rt_big_mul, [rbp-Q_A], rax
@@ -916,12 +943,15 @@ scaled:
         xchg rax, [rsp]
         int_operation rt_big_mul, rax, rax
         int_operation rt_big_mul, rax, [rbp-Q_C]
+        cmp qword [rbp-Q_D], ONE
+        je .divided
         push rax
         int_operation rt_big_mul, [rbp-Q_D], [rbp-Q_D]
         pop rcx
         xchg rax, rcx
         mov r8, [rbp-Q_LINE]
         call rt_div
+.divided:
         call whole_root
         pop rcx
         test ecx, ecx

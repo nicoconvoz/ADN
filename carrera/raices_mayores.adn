@@ -1,0 +1,9 @@
+M principal
+Z veces 0 A
+Z i 1 A
+G i H<= 300000
+    S RZ i BJ RZ (i BJ 2) H> 2 BO RZ (i BJ 1) T Z veces veces BJ 1 A TAA
+    Z i i BJ 1 A
+TAA
+V veces A
+TGA

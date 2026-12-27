@@ -14,27 +14,6 @@ ONE = 4                         ; 1 as a small integer
 
 NOT_NUMBER = 1                  ; no value is written like this
 
-Q_LINE = 48                     ; below rbp
-Q_TOP  = 56                     ; the arena as it was
-Q_A = 64                        ; numerator and denominator of the left one
-Q_B = 72
-Q_C = 80                        ; of the right one
-Q_D = 88
-Q_G = 96
-Q_X = 104
-Q_Y = 112
-macro dec_enter { push rbp
-  mov rbp, rsp
-  push rsi rdi r13 r14 r15
-  sub rsp, 88
-  mov r8d, r8d
-  mov [rbp-Q_LINE], r8
-  mov r9, [rbx+ATOP]
-  mov [rbp-Q_TOP], r9 }
-macro dec_leave { lea rsp, [rbp-40]
-  pop r15 r14 r13 rdi rsi rbp
-  ret }
-
 ; rax, rcx = numbers: zero flag clear if one of them is a fraction. Uses rdx.
 any_fraction:
         test al, 1
@@ -849,33 +828,34 @@ rt_text_dec:
         pop rsi
         ret
 
-; rax = positive integer, rcx = small one, rdx = how many it counts for: rax without it as many times as it divides, and
-; adds to r14 what it counts
+; rax = positive integer, rcx = divisor, edx = how many it counts for -> rax without it as many times as it divides, which
+; are added to r14. Its square goes first, and the square of that: then each one is there once at most.
 take_out:
         push rsi
         push rdi
         push r13
         mov rsi, rax
         mov rdi, rcx
-        mov r13, rdx
-.next:  int_operation rt_rem, rsi, rdi
+        mov r13d, edx
+        int_operation rt_compare, rdi, rsi
+        jg .end
+        int_operation rt_big_mul, rdi, rdi
+        mov rcx, rax
+        mov rax, rsi
+        lea edx, [r13+r13]
+        call take_out
+        mov rsi, rax
+        int_operation rt_rem, rsi, rdi
         test rax, rax
         jnz .end
         int_operation rt_div, rsi, rdi
         mov rsi, rax
         add r14, r13
-        jmp .next
 .end:   mov rax, rsi
         pop r13
         pop rdi
         pop rsi
         ret
-macro without factor, large, count { mov rcx, large*4
-  mov edx, count
-  call take_out
-  mov ecx, factor*4
-  mov edx, 1
-  call take_out }
 
 ; rax = fraction. If its digits end, all of them. If not, the ones that repeat go between parentheses, when that is not
 ; long, or else its two numbers.
@@ -900,10 +880,14 @@ show_fraction:
         mov [rbp-Q_D], rax              ; and what is left
         mov rax, [rbp-Q_B]
         xor r14d, r14d
-        without 2, 1152921504606846976, 60
+        mov ecx, 2*4
+        mov edx, 1
+        call take_out
         mov r15, r14
         xor r14d, r14d
-        without 5, 1490116119384765625, 26
+        mov ecx, 5*4
+        mov edx, 1
+        call take_out
         cmp r14, r15
         cmovb r14, r15                  ; digits before the ones that repeat
         xor r15d, r15d                  ; and how many repeat
