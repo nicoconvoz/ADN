@@ -1,0 +1,174 @@
+# La matriz entera comparte la raíz, como una base con exponente en fracción: multiplicar suma los exponentes
+# espera: √2 2√2
+# espera: 3√2 4√2
+# espera: 2√2 4√2
+# espera: 6√2 8√2
+# espera: -2√2 -4√2
+# espera: -6√2 -8√2
+# espera: 14 20
+# espera: 30 44
+# espera: 8 12
+# espera: 18 26
+# espera: 2 4
+# espera: 6 8
+# espera: 1 2
+# espera: 3 4
+# espera: √2/3 2√2/3
+# espera: √2 4√2/3
+# espera: -0.2 -0.4
+# espera: -0.6 -0.8
+# espera: 14√3 20√3
+# espera: 30√3 44√3
+# espera: 2√3 4√3
+# espera: 6√3 8√3
+# espera: √6 2√6
+# espera: 3√6 4√6
+# espera: 7√2/20 7√2/10
+# espera: 21√2/20 7√2/5
+# espera: 1.715 2.45
+# espera: 3.675 5.39
+# espera: 1+√2 2+2√2
+# espera: 3+3√2 4+4√2
+# espera: √2+√6 2√2+2√6
+# espera: 3√2+3√6 4√2+4√6
+# espera: 21+14√2 30+20√2
+# espera: 45+30√2 66+44√2
+# espera: 2√2 √2
+# espera: 0 2√2
+# espera: -6+5√2 -12+10√2
+# espera: -21+15√2 -27+20√2
+# espera: 2√2 3√2/2 4√2/3
+# espera: 3√2 2√2 5√2/3
+# espera: 4√2 5√2/2 2√2
+# espera: 27.(6) 18.(6) 15.(6)
+# espera: 37.(3) 25.(3) 21.(3)
+# espera: 47 32 27
+# espera: 2√2 3√2/2 4√2/3
+# espera: 3√2 0 5√2/3
+# espera: 4√2 5√2/2 2√2
+# espera: 2√2 3√2/2 4√2/3
+# espera: 3√2 7 5√2/3
+# espera: 4√2 5√2/2 2√2
+# espera: 4√2 3√2 8√2/3
+# espera: 6√2 14 10√2/3
+# espera: 8√2 5√2 4√2
+# espera: √3 1+√2 8√2/3
+# espera: 6√2 2√2 10√2/3
+# espera: 8√2 5√2 4√2
+# espera: √2 √2/3 0 100000000000000000000√2
+# espera: 2√2 2√2/3 0 200000000000000000000√2
+# espera: 2√2 2√2/3 0 200000000000000000000√2 0.5
+# espera: 4 1.(3) 0 400000000000000000000
+# espera: 2√2 4√2
+# espera: 6√2 8√2
+# espera: 56 80
+# espera: 120 176
+# espera: 0 0
+# espera: 0 0
+# espera: √2 2√2
+# espera: 3√2 4√2
+# espera: 297747071055821155530452781502797185024 425352958651173079329218259289710264320
+# espera: 638029437976759618993827388934565396480 935776509032580774524280170437362581504
+# espera: 16140901064495857657 23058430092136939510
+# espera: 34587645138205409265 50728546202701266922
+# espera: 7√4611686018427387902 10√4611686018427387902
+# espera: 15√4611686018427387902 22√4611686018427387902
+# espera: √18446744073709551629 2√18446744073709551629
+# espera: 3√18446744073709551629 4√18446744073709551629
+# espera: 2√2 √2 0
+# espera: 4 2 0
+# espera: √2 √2
+# espera: √2 √2
+# espera: 4 4
+# espera: 4 4
+# espera: 2√2 3√2
+# espera: 4√2 5√2
+M principal
+Z r RZ 2 A
+FII u (1 2) (3 4) A
+Z a u BO r A
+V a A
+V a BJ a, a JB a BO 3 A
+# 1/2 más 1/2 es 1: la raíz sale y vuelve a ser de enteros
+Z b a BO a A
+V b A
+V b JO 2 BJ u A
+Z c a BO r A
+V c A
+V a JO r A
+V a JO 3 A
+V a JO (JB r BO 5) A
+# otra raíz: se multiplican, y lo que es cuadrado sale
+Z d u BO RZ 6 A
+V a BO d A
+V a BO RZ 6, a BO RZ 3 A
+# con fracciones
+Z e a JO 4 BJ a BO 0.1 A
+V e A
+V e BO e A
+# distintas: casilla por casilla
+V a BJ u A
+V a BJ d A
+V (a BJ u) BO (a BJ u) A
+# el resto
+V (a BO 5) OJ (r BO 3) A
+V (a BO 5) OJ 3 A
+# se llena casilla por casilla
+FII f (3, 3) Z DEC 0 A
+Z i 1 A
+Z j 1 A
+G i H<= 3, j H<= 3
+    FZ f (i, j) r BO (i BJ j) JO j A
+TAA
+V f A
+Z g f BO f A
+V g A
+FZ f (2, 2) 0 A
+V f A
+FZ f (2, 2) 7 A
+V f A
+Z g f BJ f A
+V g A
+FZ f (2, 2) r A
+Z g f BJ f A
+FZ g (1, 1) RZ 3 A
+FZ g (1, 2) 1 BJ r A
+V g A
+# una lista
+F l DEC A
+FB l r A
+FB l r JO 3 A
+FB l 0 A
+FB l r BO 100000000000000000000 A
+V l A
+Z l l BJ l A
+V l A
+FB l 0.5 A
+V l A
+FJ l A
+Z l l BO r A
+V l A
+# sumar sobre ceros
+FII z (2, 2) Z DEC 0 A
+Z z z BJ a A
+Z z z BJ a A
+V z, z BO z A
+FII w (2, 2) Z DEC 0 A
+Z w w JB a A
+V w JB w, w BO 0 BJ a A
+# números que no entran en el procesador
+Z h a BO 4611686018427387904 A
+V h BO h A
+Z h u BO RZ 2305843009213693951 A
+V h BO h, h BO a A
+V u BO RZ 18446744073709551629 A
+FII k (1000000, 1000000) Z DEC 0 A
+FZ k (5, 5) r A
+FZ k (999999, 5) r JO 2 A
+Z k k BJ k A
+V LF k (5, 5), LF k (999999, 5), LF k (1, 1) A
+Z k k BO r A
+V LF k (5, 5), LF k (999999, 5), LF k (1, 1) A
+FII q (2, 2) Z r A
+V q, q BO q, q BJ a A
+TGA

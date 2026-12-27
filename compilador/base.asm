@@ -63,6 +63,7 @@ table:
         dd rt_union, rt_join_new, rt_join, rt_piece, rt_union_eq, rt_union_text, rt_union_is
         dd rt_read_dec, rt_dec_div, rt_times, rt_whole, rt_text_dec
         dd rt_root, rt_digits, rt_get_dec, rt_set_dec, rt_append_dec, rt_split_add, rt_split_end
+        dd rt_root_of
 
 align 8
 imports:
@@ -116,8 +117,9 @@ message m_none,     'esa pregunta no tiene respuesta'
 message m_many,     'esa pregunta tiene más de una respuesta'
 message m_other,    'la respuesta es de otro tipo'
 message m_piece,    'ese pedazo es de otro tipo'
-message m_negative, 'no hay raíz de un número negativo'
-message m_nested,   'la raíz de algo que ya tiene raíces todavía no está'
+message m_negative, 'no hay raíz par de un número negativo'
+message m_nested,   'la raíz de una suma de raíces todavía no está'
+message m_index,    'el índice de una raíz tiene que ser un entero o una fracción, mayor que cero'
 message m_digits,   'la cantidad de cifras no puede ser negativa'
 message m_minus,    '-'
 message m_point,    '.'
@@ -126,6 +128,8 @@ message m_close,    ')'
 message m_over,     '/'
 message m_plus,     '+'
 message m_root,     '√'
+message m_times,    '*'
+message m_raised,   '^('
 message m_colon,    ': '
 message m_prompt,   '? '
 message m_yes,      'si'

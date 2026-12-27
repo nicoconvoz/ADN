@@ -265,14 +265,41 @@ to_decimal:
         mov [value_now], 0
         jmp .exact
 
-; RZ value: its square root, exact, whose digits do not come out here (raices.inc)
+; RZ value: its square root, exact, whose digits do not come out here (raices.inc). RZ (value, n): the one of index n
 to_root:
         call next_token
+        cmp [tok], K_OPEN
+        je .group
         call sign
+.square:
         require_number
         mov ecx, [prev_line]
         call emit_line
         runtime B_ROOT
+        mov [value_now], 0
+        jmp to_decimal.exact
+.group: call next_token
+        call expression
+        cmp [tok], K_COMMA
+        je .index
+        cmp [tok], K_CLOSE
+        require e, t_need_close
+        call next_token
+        jmp .square
+.index: require_number
+        call emit_push
+        call next_token
+        call expression
+        require_number
+        emit 48h, 89h, 0C1h, 58h        ; mov rcx,rax / pop rax
+        mov [load_end], 0
+        mov [cmp_end], 0
+        cmp [tok], K_CLOSE
+        require e, t_need_close
+        call next_token
+        mov ecx, [prev_line]
+        call emit_line
+        runtime B_ROOT_OF
         mov [value_now], 0
         jmp to_decimal.exact
 

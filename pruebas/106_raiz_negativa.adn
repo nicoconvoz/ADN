@@ -1,4 +1,4 @@
-# falla: Error en la línea 4: no hay raíz de un número negativo
+# falla: Error en la línea 4: no hay raíz par de un número negativo
 M principal
 Z x RZ 2 A
 V RZ (JB 0.5) A

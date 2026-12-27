@@ -1,0 +1,5 @@
+# falla: Error en la línea 4: no hay raíz par de un número negativo
+M p
+Z x JB 2 A
+V RZ (x, 4) A
+TGA

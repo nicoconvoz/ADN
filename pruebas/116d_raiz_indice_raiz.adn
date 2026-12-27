@@ -1,0 +1,4 @@
+# falla: Error en la línea 3: el índice de una raíz tiene que ser un entero o una fracción, mayor que cero
+M p
+V RZ (2, RZ 2) A
+TGA

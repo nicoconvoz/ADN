@@ -1,0 +1,50 @@
+# Todas las raíces: la base con su exponente, que es una fracción
+# espera: 2
+# espera: 2^(1/3) 2^(2/3) 2
+# espera: 2^(5/6)
+# espera: 3*2^(1/3)
+# espera: 5*2^(1/3)
+# espera: 2^(1/4) √2 3^(1/8)
+# espera: √2 √2
+# espera: -2 -2^(1/3)
+# espera: 0.5 2^(2/3)/2 12^(1/5)
+# espera: 0.(3)-2^(1/3)/3+2^(2/3)/3
+# espera: 1
+# espera: 1.2599210498948731647672106072
+# espera: 1 si no si
+# espera: 4 1.5 8 0.25
+# espera: 1+√2+2^(1/3)
+# espera: 1
+# espera: 0 si
+# espera: 2^(1/1000)
+# espera: 10 10 1.0717
+# espera: -0.25+2^(1/3)
+# espera: 3^(2/5) 6^(1/3) 7
+# espera: 5 -3
+M principal
+V RZ (8, 3) A
+Z c RZ (2, 3) A
+V c, c BO c, c BO c BO c A
+V c BO RZ 2 A
+V RZ (54, 3) A
+V RZ (54, 3) BJ RZ (16, 3) A
+V RZ RZ 2, RZ RZ 2 BO RZ RZ 2, RZ (RZ 3, 4) A
+V RZ (4, 4), RZ (8, 6) A
+V RZ (JB 8, 3), RZ (JB 2, 3) A
+V RZ (0.125, 3), RZ (0.5, 3), RZ (12, 5) A
+V 1 JO (1 BJ c) A
+V (1 BJ c) BO (1 JO (1 BJ c)) A
+V DEC (c, 28) A
+V INT c, c H< RZ 2, c H> RZ 2, c BO c BO c H== 2 A
+# el índice también puede ser una fracción: RZ (8, 3/2) es 8 a la 2/3
+V RZ (8, DEC 3 JO 2), RZ (3.375, 3), RZ (2, DEC 1 JO 3), RZ (0.0625, 2) A
+Z s 1 BJ RZ 2 BJ c A
+V s A
+V s BO (1 JO s) A
+V s JB s, s JB c H== 1 BJ RZ 2 A
+V RZ (2, 1000) A
+V RZ (10, 7) BO RZ (10, 7) BO RZ (100000, 7), RZ (100, 2), DEC (RZ (2, 10), 4) A
+V c JB 0.25 A
+V RZ (9, 5), RZ (2, 3) BO RZ (3, 3), RZ (7, 1) A
+V RZ (125, 3), RZ (JB 27, 3) A
+TGA
