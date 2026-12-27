@@ -59,7 +59,7 @@ table{border-collapse:collapse;width:100%}td,th{text-align:left;padding:9px 12px
 <b>TGA</b></pre></div></section>
 <section class="band panel"><div class="in">
 <h2>El compilador arma el programa entero</h2>
-<div class="nums"><div><span class="big">56 KB</span>pesa el compilador, escrito a mano en assembler</div><div><span class="big">20 KB</span>pesa un programa chico, que corre sin instalar nada</div><div><span class="big">1 s</span>tardan mil millones de vueltas de un bucle con tres cuentas</div></div>
+<div class="nums"><div><span class="big">58 KB</span>pesa el compilador, escrito a mano en assembler</div><div><span class="big">21 KB</span>pesa un programa chico, que corre sin instalar nada</div><div><span class="big">1 s</span>tardan mil millones de vueltas de un bucle con tres cuentas</div></div>
 <p>No usa enlazador ni bibliotecas de terceros: lee el <code>.adn</code> y escribe el <code>.exe</code> de Windows de 64 bits.</p>
 <p><small>El tiempo es la mediana de cinco corridas, en una sola PC, del ejemplo <a href="https://github.com/nicoconvoz/ADN/blob/main/ejemplos/vueltas.adn">vueltas.adn</a>. En esa misma PC, cada vuelta salió unas 100 veces más rápida que en Python.</small></p>
 </div></section>
@@ -72,6 +72,7 @@ table{border-collapse:collapse;width:100%}td,th{text-align:left;padding:9px 12px
 <li>Las listas y matrices sólo ocupan la memoria que usan, y salirse de sus límites frena el programa.</li>
 <li>Las matrices enteras se suman, restan y multiplican como un número más, y su forma no tiene tope.</li>
 <li>Los objetos se unen con relaciones: <code>(ana madre luis)</code> se escribe una vez y se lee de los dos lados. No mira con qué se relaciona algo hasta que se lo preguntan.</li>
+<li>Los objetos guardan datos, y también se leen al revés: <code>(ana edad)</code> da su edad y <code>(edad 52)</code>, quiénes tienen 52.</li>
 <li>Una cuenta ya hecha no se repite, ni al derecho ni dada vuelta: es el espejo de Janax.</li>
 <li>Los bucles anidados entran en una línea, y una llave puede abrir uno o varios a la vez.</li>
 <li>Si una tabla es su propio espejo, recorre la mitad; si sólo vale la última vuelta de un bucle, va directo a ella.</li>
@@ -80,10 +81,10 @@ table{border-collapse:collapse;width:100%}td,th{text-align:left;padding:9px 12px
 <li>Un bucle averigua una sola vez, antes de empezar, si sus números pueden crecer; si no, corre sin controles.</li>
 <li>Si varios productos comparten un factor, se multiplica una sola vez, al final.</li>
 <li>Si algo divide por cero, el programa frena y dice la línea.</li></ul>
-<h2>Lo que falta</h2><p>Datos sueltos en los objetos, como la edad de ana, decimales exactos, unir textos y archivos. Y el ADN madre: una semilla mínima de la que crezca el programa completo.</p></div></div></section>
+<h2>Lo que falta</h2><p>Decimales exactos, unir textos y archivos. Y el ADN madre: una semilla mínima de la que crezca el programa completo.</p></div></div></section>
 <section class="band panel"><div class="in two"><div>
-<h2>Probalo</h2><p><a href="https://github.com/nicoconvoz/ADN/releases/latest">Bajá la versión 1.2.0</a> para Windows de 64 bits, abrí el zip y compilá un ejemplo. No está firmada, así que Windows puede avisar que no conoce al autor. También se puede <a href="https://github.com/nicoconvoz/ADN#construir-y-probar">construir desde el código</a>.</p>
-<p><small>Para citar la 1.2.0: <a href="https://doi.org/10.5281/zenodo.25692814">10.5281/zenodo.25692814</a>. El DOI de todas las versiones es <a href="https://doi.org/10.5281/zenodo.25690170">10.5281/zenodo.25690170</a>.</small></p></div>
+<h2>Probalo</h2><p><a href="https://github.com/nicoconvoz/ADN/releases/latest">Bajá la versión 1.3.0</a> para Windows de 64 bits, abrí el zip y compilá un ejemplo. No está firmada, así que Windows puede avisar que no conoce al autor. También se puede <a href="https://github.com/nicoconvoz/ADN#construir-y-probar">construir desde el código</a>.</p>
+<p><small>Para citar la 1.3.0: <a href="https://doi.org/10.5281/zenodo.25693669">10.5281/zenodo.25693669</a>. El DOI de todas las versiones es <a href="https://doi.org/10.5281/zenodo.25690170">10.5281/zenodo.25690170</a>.</small></p></div>
 <pre>.\adn.exe .\ejemplos\hola.adn
 .\ejemplos\hola.exe</pre></div></section>
 <section class="band" id="donaciones"><div class="in"><h2>Donaciones</h2>
