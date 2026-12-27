@@ -22,6 +22,7 @@ $cases = [ordered]@{
   textos   = "Z k 5 OB `"b`" A`nZ u n OB `"hola`" A`nV u H== `"hola`", (u OB 1) H== `"hola`", `"hola`" P (u OB `"x`"), MI eco (1 OB `"a`"), MI eco (k) A`nZ k 5 OB `"b`" A"
   decimales = "Z d n JO 7.0 BJ DEC 1 JO 3 BJ 100000000000000000000.5 A`nZ d (d JB 0.25) JO d BO (d OJ 1.5) A`nF l d 0.5 A`nFB l d BO d A`nFZ l 2 d JB 1 A`nZ u d OB `"x`" OB 0.5 A`nFZ m (ana saldo) d A`nV d, l, u, LF u (1 DEC) H== d, LF m (ana saldo DEC) H< d, INT (d BO 1000) A`nFJ m (ana saldo) A"
   raices = "Z r RZ (n OJ 97 BJ 2) BJ RZ 3 BJ 0.5 A`nZ r r BO r JO (r JB 1) A`nF l DEC A`nFB l r A`nFZ l 1 r BJ RZ 5 A`nZ u r OB `"x`" OB RZ 100000000000000000000000000 A`nFZ m (ana saldo) r A`nV r, l, u, LF u (1 DEC) H== r, LF m (ana saldo DEC) H< r, DEC (r, 25), INT r, r OJ 1 A`nFJ m (ana saldo) A"
+  matrices_dec = "FII d (0.5 1.25) (2 DEC 1 JO 3) A`nZ d d BO d BJ a BO 0.1 JB (d JO 7) A`nZ d (JB d) BO b OJ 1.5 A`nFII e (RZ 2 0.5) (1 RZ 3) A`nZ e e BO d BJ e BO a A`nV d BO d, e JO 3 A`nFII h (100, 100) Z DEC 0 A`nFZ h (3, 4) 0.5 A`nZ h h BO h BJ h A"
   enlazada = 'Z y z BO y A'
 }
 $bad = 0

@@ -8,10 +8,32 @@
   a mitad de un texto.
 - Los textos que salen de un número o de una unión quedan en memoria, uno por cada texto distinto: falta que los textos sepan
   devolver la suya.
-- Cuentas de matrices enteras con `DEC`. En los bucles, los atajos sólo cuentan vueltas de contadores `INT`.
+- En los bucles, los atajos sólo cuentan vueltas de contadores `INT`.
 - La raíz de algo que ya tiene raíces, y leer raíces desde el teclado.
 - Fracciones de más de 12.000 letras, donde Go gana, y sumas de decimales comunes más cerca de las hechas en centavos.
 - `LOGAR`, archivos y el ADN madre.
+
+## Sin publicar: matrices enteras con decimales (2026-12-27)
+
+- **La regla:** un entero ya es un decimal, también adentro de una matriz. Con eso se mezclan matrices de `INT` y de `DEC`.
+- **El producto** aplica el factor común a la matriz entera: los denominadores se sacan una vez, se multiplican enteros con las
+  mismas rutas de siempre y se divide al final. Si juntos pasan de 61 bits, o hay raíces, se hace lugar por lugar.
+- **Escribir encima:** si el número nuevo ocupa lo mismo que el que había en ese lugar, va sobre él, sin pedir ni devolver
+  memoria. La carrera de sumas bajó de 1.009 a 741 millones de ciclos.
+- **Contra Go**, en millones de ciclos, mediana de 3, una sola PC:
+
+| Programa | ADN | Go (`big.Rat`) | Go a mano, en centésimos |
+|---|---|---|---|
+| `decimales_matriz_producto`, 100 × 100 | 38 | 2.675 | 24 |
+| `decimales_matriz_suma`, 20 de 200 × 200 | 746 | 1.524 | 26 |
+| `decimales_matriz_inversos`, 40 × 40 | 79 | 244 | - |
+
+- **Pruebas:** 134 programas bien, y 320 al azar con matrices de decimales, con 23.925 lugares con raíces. De 29 roturas a
+  propósito caen 20; las otras 9, leyendo el código, sólo cambian el tiempo o protegen un caso que no puede darse.
+- **Idea de Nicolás, para la próxima:** que los lugares sean enlaces a una variable compartida, como en el mapa, y así la matriz
+  queda calibrada: números enteros en los lugares y un solo denominador. Medido lo que hay para ganar: las 20 sumas gastan 671
+  millones de ciclos con una fracción por lugar, y 3,6 con enteros en centésimos.
+- **Para probar:** el atajo del total espera 48 vueltas, medidas con números sueltos; con matrices convendría mucho antes.
 
 ## 1.5.0: raíces exactas (2026-12-27)
 

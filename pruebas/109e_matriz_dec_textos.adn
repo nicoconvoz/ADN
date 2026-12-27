@@ -1,0 +1,6 @@
+# error: línea 5: se esperaba un número
+M principal
+FII a (0.5 1) (2 3) A
+FII b ("x" "y") ("z" "w") A
+Z c a BO b A
+TGA

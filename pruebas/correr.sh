@@ -2,12 +2,14 @@
 # Compiles every program in this folder and checks it against its own header:
 #   # espera: <stdout line>   # entrada: <stdin line>
 #   # falla: <runtime error>  # error: <compile error>
+#   bash correr.sh [part of]     e.g. 1 2 and 2 2, at the same time
 cd "$(dirname "$0")" || exit 2
 adn=../compilador/adn.exe
 sal=$(mktemp -d); trap 'rm -rf "$sal"' EXIT
-bien=0; mal=0
+bien=0; mal=0; n_de=0; parte=${1:-1}; de=${2:-1}
 campo(){ sed -n "s/^# $1:\( \|\$\)//p" "$2"; }
 for f in *.adn; do
+  n_de=$((n_de+1)); [ $((n_de % de)) -eq $((parte % de)) ] || continue
   n=${f%.adn}; motivo=
   error=$(campo error "$f"); falla=$(campo falla "$f")
   dicho=$("$adn" "$f" "$(cygpath -w "$sal/$n.exe")" 2>&1); cod=$?

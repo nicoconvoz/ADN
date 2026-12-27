@@ -1,0 +1,6 @@
+# error: línea 5: el tipo no coincide
+M principal
+FII a (0.5 1) (2 3) A
+FII b (1 2) (3 4) A
+Z b a A
+TGA

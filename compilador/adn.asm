@@ -1309,9 +1309,8 @@ product:
         call sign
         call whole_right
         jmp .more
-.scale: call need_whole_ones            ; a number by a structure
-        cmp dword [rsp+44], T_INT       ; the type of the number, next to its operator
-        require e, t_pending
+.scale: call need_numbers               ; a number by a structure
+        or eax, [rsp+44]                ; the type of the number, next to its operator
         add rsp, 32
         pop rcx
         pop rdx
@@ -1429,7 +1428,7 @@ sign:   cmp [tok], K_JB
         pop rcx
         cmp eax, 0FFh
         jbe .number
-        call need_whole_ones
+        call need_numbers
         emit 48h, 0C7h, 0C1h            ; mov rcx, -1 as a small number
         emit_d -4
         movzx r9d, [owned]
@@ -2477,19 +2476,11 @@ s_return:                               ; TAG [value] A
         mov ecx, T_TX
         call fit_type
         mov rdx, [func]
-.typed: cmp dword [rdx+F_RET], T_DEC
-        jne .decimal
-        call base_type                  ; an integer already is one
-        cmp eax, T_INT
-        jne .type
-        mov eax, T_DEC
-        jmp .type
-.decimal:
-        cmp eax, T_DEC
-        jne .kept
-        cmp dword [rdx+F_RET], T_INT    ; the first TAG gave an integer: it was one of them
-        jne .kept
-        mov [rdx+F_RET], eax
+.typed: mov ecx, [rdx+F_RET]
+        test ecx, ecx
+        jz .kept
+        call join_numbers               ; if another TAG gave integers, they were decimals
+        mov [rdx+F_RET], ecx
 .kept:  cmp eax, 0FFh
         jbe .type
         cmp [owned], 0

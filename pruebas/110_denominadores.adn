@@ -1,0 +1,33 @@
+# El denominador común de una matriz, en los bordes del procesador
+# espera: si si si si
+# espera: si si si si
+# espera: si si si si
+# espera: si si si si
+# espera: si si si si
+M principal
+# juntos pasan de 61 bits y no de 64
+FII ax ((DEC 1 JO 2147483648) (DEC 3 JO 1)) ((DEC 0 JO 1) (DEC (JB 5) JO 8)) A
+FII bx ((DEC 7 JO 2147483648) (DEC 1 JO 4)) ((DEC 1 JO 2) (DEC 9 JO 2147483648)) A
+Z cx ax BO bx A
+V LF cx (1, 1) H== (DEC 6917529027641081863 JO 4611686018427387904), LF cx (1, 2) H== (DEC 109 JO 8589934592), LF cx (2, 1) H== (DEC (JB 5) JO 16), LF cx (2, 2) H== (DEC (JB 45) JO 17179869184) A
+# juntos pasan de 64 bits
+FII ay ((DEC 1 JO 8589934592) (DEC 3 JO 1)) ((DEC 0 JO 1) (DEC (JB 5) JO 8)) A
+FII by ((DEC 7 JO 8589934592) (DEC 1 JO 4)) ((DEC 1 JO 2) (DEC 9 JO 8589934592)) A
+Z cy ay BO by A
+V LF cy (1, 1) H== (DEC 110680464442257309703 JO 73786976294838206464), LF cy (1, 2) H== (DEC 109 JO 34359738368), LF cy (2, 1) H== (DEC (JB 5) JO 16), LF cy (2, 2) H== (DEC (JB 45) JO 68719476736) A
+# uno solo pasa de 64 bits
+FII az ((DEC 1 JO 2954312706550833698643) (DEC 3 JO 1)) ((DEC 2 JO 1) (DEC (JB 5) JO 8)) A
+FII bz ((DEC 7 JO 2) (DEC 1 JO 4)) ((DEC 1 JO 2) (DEC 9 JO 2)) A
+Z cz az BO bz A
+V LF cz (1, 1) H== (DEC 4431469059826250547968 JO 2954312706550833698643), LF cz (1, 2) H== (DEC 159532886153745019726723 JO 11817250826203334794572), LF cz (2, 1) H== (DEC 107 JO 16), LF cz (2, 2) H== (DEC (JB 37) JO 16) A
+# el numerador entra, pero no multiplicado
+FII aw ((DEC 1152921504606846977 JO 4) (DEC 1 JO 16)) ((DEC (JB 1152921504606846977) JO 4) (DEC 3 JO 16)) A
+FII bw ((DEC 1 JO 2) (DEC 3 JO 1)) ((DEC 5 JO 1) (DEC 7 JO 2)) A
+Z cw aw BO bw A
+V LF cw (1, 1) H== (DEC 2305843009213693959 JO 16), LF cw (1, 2) H== (DEC 27670116110564327455 JO 32), LF cw (2, 1) H== (DEC (JB 2305843009213693939) JO 16), LF cw (2, 2) H== (DEC (JB 27670116110564327427) JO 32) A
+# ni con el procesador entero
+FII av ((DEC 1152921504606846977 JO 4) (DEC 1 JO 1048576)) ((DEC (JB 1152921504606846977) JO 4) (DEC 3 JO 16)) A
+FII bv ((DEC 1 JO 2) (DEC 3 JO 1)) ((DEC 1152921504606846976 JO 1) (DEC 7 JO 2)) A
+Z cv av BO bv A
+V LF cv (1, 1) H== (DEC 1152930300699869185 JO 8), LF cv (1, 2) H== (DEC 1813388729421943763632135 JO 2097152), LF cv (2, 1) H== (DEC 576460752303423487 JO 8), LF cv (2, 2) H== (DEC (JB 27670116110564327427) JO 32) A
+TGA

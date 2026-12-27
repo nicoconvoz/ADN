@@ -10,7 +10,8 @@ OP_SUB    = 1
 OP_TIMES  = 2                   ; these three with a number
 OP_DIVIDE = 3
 OP_REST   = 4
-OP_MATRIX = 5
+OP_EXACT  = 5                   ; the division of the decimals
+OP_MATRIX = 6
 FREE_LEFT  = 16
 FREE_RIGHT = 32
 
@@ -29,6 +30,7 @@ M_HEADS = 128                   ; when they are linked by rows
 M_NEXT  = 144
 M_SHAPE = 176                   ; two sizes
 M_SUM   = 152
+M_OVER  = 184                   ; by how much the result has to be divided, as an integer of the language, or 0
 CPU     = 136                   ; from rbx: 0 = not asked yet, 1 = without SSE4.1, 2 = with it
 
 macro math_leave { lea rsp, [rbp-40]
@@ -46,6 +48,7 @@ rt_math:
         mov r8d, r8d
         mov [rbp-M_LINE], r8
         mov [rbp-M_FLAGS], r9
+        mov qword [rbp-M_OVER], 0
         mov rdx, [rbx+ATOP]
         mov [rbp-M_TOP], rdx
         and r9d, 15
@@ -159,6 +162,8 @@ rt_math:
 .end:   mov [rbp-M_C], r13
 
 math_end:                               ; gives back what nobody keeps
+        cmp qword [rbp-M_OVER], 0
+        jne divide_result
         mov rdx, [rbp-M_TOP]
         mov [rbx+ATOP], rdx
         test dword [rbp-M_FLAGS], FREE_LEFT
@@ -234,7 +239,7 @@ side_by_side:                           ; the same, and dense -> rax
         ret
 
 ; Two places: rax, rcx -> rax. They keep rsi, rdi, r13 to r15.
-place_ops dd place_add - place_ops, place_sub - place_ops, place_times - place_ops, place_divide - place_ops, place_rest - place_ops
+place_ops dd place_add - place_ops, place_sub - place_ops, place_times - place_ops, place_divide - place_ops, place_rest - place_ops, place_exact - place_ops
 place_add:
         mov r8, [rbp-M_LINE]
 ; rax, rcx = integers, r8d = line -> rax
@@ -288,6 +293,17 @@ place_divide:
         ret
 .big:   mov r8, [rbp-M_LINE]
         jmp rt_div
+place_exact:
+        mov r9, rax
+        call small_division
+        jc .big
+        test rdx, rdx
+        jnz .rest
+        shl rax, 2
+        ret
+.rest:  mov rax, r9
+.big:   mov r8, [rbp-M_LINE]
+        jmp rt_dec_div
 place_rest:
         call small_division
         jc .big
@@ -496,11 +512,16 @@ matrix_product:
         mov [r13+D_PTR], rax
         mov [r13+D_CAP], r14
         mov qword [r13+D_MODE], DENSE
+.integers:                              ; with M_OVER set the two of them are integers already
         mov rax, [rbp-M_A]
         mov rcx, [rbp-M_B]
         mov rdx, [rax+D_BIGS]
         or rdx, [rcx+D_BIGS]
-        jnz any_product
+        jz .fits
+        cmp qword [rbp-M_OVER], 0
+        je shared_product
+        jmp any_product
+.fits:
         mov rdx, rax                    ; how large can a total get?
         call largest
         mov rdi, rax
@@ -535,6 +556,196 @@ matrix_product:
         jmp any_product
 .wide:  mov r8, [rbp-M_LINE]
         fail m_memory
+
+; Decimals. What the relation of relacion.inc does with a factor in common, with the denominators of a whole matrix: they
+; are taken out once, the product is one of integers, which goes as fast as any other, and what was taken out divides at
+; the end. If it does not fit in the processor, or there are roots, each place is worked out as it is.
+shared_product:
+        mov rdx, rax
+        call shared_denominator
+        jc any_product
+        mov [rbp-M_HEADS], rax
+        mov rdx, [rbp-M_B]
+        call shared_denominator
+        jc any_product
+        mov [rbp-M_NEXT], rax
+        mul qword [rbp-M_HEADS]
+        jo any_product
+        mov rdx, SMALL_TOP
+        cmp rax, rdx
+        jae any_product
+        cmp rax, 1                      ; no fraction, only big integers
+        je any_product
+        shl rax, 2
+        mov [rbp-M_OVER], rax
+        mov rcx, [rbp-M_HEADS]
+        mov eax, FREE_LEFT
+        lea rdx, [rbp-M_A]
+        call without_denominators
+        mov rcx, [rbp-M_NEXT]
+        mov eax, FREE_RIGHT
+        lea rdx, [rbp-M_B]
+        call without_denominators
+        jmp matrix_product.integers
+
+; rdx = dense one -> rax = smallest number that all its denominators divide. Carry set if it does not fit, or there are
+; roots.
+shared_denominator:
+        push rsi
+        push rdi
+        push r14
+        mov rsi, [rdx+D_PTR]
+        mov rdi, [rdx+D_VOL]
+        mov r9d, 1
+        cmp qword [rdx+D_BIGS], 0
+        je .end
+        xor r14d, r14d                  ; the last one looked at
+.next:  mov rax, [rsi]
+        add rsi, 8
+        test al, 1
+        jz .skip
+        mov rcx, [rax-1]
+        bt rcx, FRACTION
+        jnc .skip
+        bt rcx, ROOTS
+        jc .no
+        mov rcx, [rax+7]
+        only_count rcx
+        lea rcx, [rax+rcx*8+15]
+        cmp qword [rcx], 1
+        jne .no
+        mov r10, [rcx+8]
+        cmp r10, r14
+        je .skip
+        mov r14, r10
+        mov rax, r9
+        mov rcx, r10
+        call common_digit
+        mov rcx, rax
+        mov rax, r10
+        xor edx, edx
+        div rcx
+        mul r9
+        jo .no
+        mov r9, rax
+        shr rax, 61
+        jnz .no
+.skip:  dec rdi
+        jnz .next
+.end:   mov rax, r9
+        clc
+        jmp .out
+.no:    stc
+.out:   pop r14
+        pop rdi
+        pop rsi
+        ret
+
+; eax = its flag, rdx = where the dense one is written, rcx = by how much: another one takes its place, with each number
+; that many times
+without_denominators:
+        cmp rcx, 1
+        je .same
+        push rsi rdi r13 r14 r15 rax rdx
+        mov r15, rcx
+        mov rsi, [rdx]
+        mov ecx, D_DIMS + 16
+        mov r8, [rbp-M_LINE]
+        call take
+        mov r13, rax
+        mov qword [r13+D_NDIM], 2
+        mov rax, [rsi+D_DIMS]
+        mov [r13+D_DIMS], rax
+        mov rax, [rsi+D_DIMS+8]
+        mov [r13+D_DIMS+8], rax
+        mov rcx, [rsi+D_VOL]
+        mov [r13+D_VOL], rcx
+        mov [r13+D_CAP], rcx
+        mov qword [r13+D_MODE], DENSE
+        shl rcx, 3
+        mov r8, [rbp-M_LINE]
+        call take
+        mov [r13+D_PTR], rax
+        mov rdi, rax
+        mov rsi, [rsi+D_PTR]
+        xor r14d, r14d
+.next:  mov rax, [rsi+r14*8]
+        test al, 1
+        jz .small
+        mov rdx, 4 or (1 shl FRACTION)  ; one digit above and one below
+        cmp [rax-1], rdx
+        jne .any
+        mov rcx, [rax+31]
+        mov r9, [rax+7]
+        mov r10, [rax+15]
+        mov rax, r15
+        xor edx, edx
+        div rcx                         ; exact
+        mul r10
+        jo .again
+        mov rdx, SMALL_TOP
+        cmp rax, rdx
+        jae .again
+        sar r9, 63
+        xor rax, r9
+        sub rax, r9
+        shl rax, 2
+        jmp .store
+.again: mov rax, [rsi+r14*8]
+        jmp .any
+.small: mov rcx, rax
+        imul rcx, r15
+        jo .any
+        mov rax, rcx
+.store: mov [rdi+r14*8], rax
+        jmp .stored
+.any:   lea rcx, [r15*4]
+        call place_times
+        mov rcx, r14
+        mov rdx, r13
+        mov r8, [rbp-M_LINE]
+        call rt_set_int
+        mov rdx, [rbp-M_TOP]
+        mov [rbx+ATOP], rdx
+.stored:
+        inc r14
+        cmp r14, [r13+D_VOL]
+        jb .next
+        pop rdx
+        pop rax
+        mov rcx, [rdx]
+        mov [rdx], r13
+        test [rbp-M_FLAGS], eax
+        jnz .free
+        or [rbp-M_FLAGS], eax
+        jmp .end
+.free:  mov rax, rcx
+        call rt_free
+.end:   pop r15 r14 r13 rdi rsi
+.same:  ret
+
+; What was taken out divides each place of the result, once
+divide_result:
+        mov r13, [rbp-M_C]
+        mov r14, [r13+D_VOL]
+        mov rsi, [r13+D_PTR]
+        xor r15d, r15d
+.next:  mov rax, [rsi+r15*8]
+        test rax, rax
+        jz .zero
+        mov rcx, [rbp-M_OVER]
+        call place_exact
+        mov rcx, r15
+        mov rdx, r13
+        mov r8, [rbp-M_LINE]
+        call rt_set_int
+        mov rdx, [rbp-M_TOP]
+        mov [rbx+ATOP], rdx
+.zero:  inc r15
+        cmp r15, r14
+        jb .next
+        mov qword [rbp-M_OVER], 0
+        jmp math_end
 
 new_matrix:                             ; r14 = places -> r13, without them yet
         mov ecx, D_DIMS + 16

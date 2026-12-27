@@ -751,7 +751,24 @@ rt_set_int:
         xchg rax, [rsp]                 ; the old value waits on the stack
         test al, 1
         jz .set
-        call big_clone
+        mov r9, [rsp]                   ; if it takes as much as the old one, it goes over it: no memory comes or goes
+        test r9b, 1
+        jz .new
+        cmp r9, [rdx+D_DEF]             ; shared
+        je .new
+        mov r10, [rax-1]
+        mov r11, [r9-1]
+        xor r11, r10
+        only_count r11
+        jnz .new
+        only_count r10
+.over:  mov r11, [rax-1+r10*8]
+        mov [r9-1+r10*8], r11
+        dec r10
+        jns .over
+        pop rax
+        ret
+.new:   call big_clone
         inc qword [rdx+D_BIGS]
 .set:   push rdx
         call rt_set

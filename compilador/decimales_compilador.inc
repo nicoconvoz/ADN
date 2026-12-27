@@ -23,14 +23,29 @@ need_whole:                             ; eax = type: an integer
         jmp compile_error
 .end:   ret
 
-need_whole_ones:                        ; al = type of the values of a structure
+need_numbers:                           ; al = type of the values of a structure
         cmp al, T_INT
         je .end
         cmp al, T_DEC
-        require ne, t_pending
-        lea rdx, [t_need_int]
-        jmp compile_error
+        require e, t_need_int
 .end:   ret
+
+; eax, ecx = types: if one is of integers and the other of decimals, with the same dimensions, both become the one of
+; decimals. An integer already is one, alone or inside a structure.
+join_numbers:
+        push rdx
+        mov edx, eax
+        xor edx, ecx
+        cmp edx, T_INT xor T_DEC
+        jne .end
+        cmp al, T_INT
+        je .both
+        cmp al, T_DEC
+        jne .end
+.both:  or eax, ecx
+        mov ecx, eax
+.end:   pop rdx
+        ret
 
 base_type:                              ; eax = type of a value -> eax = the one the runtime has to know
         cmp eax, T_DEC

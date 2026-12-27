@@ -116,9 +116,14 @@ cambiarlo se copia con `Z`. Salirse de los límites frena el programa y dice la 
 | `a JO 3` / `a OJ 3` | cada lugar dividido por ese número, o su resto |
 | `V a A` | cada fila en su renglón; con más dimensiones, un renglón vacío entre matrices |
 
-Salvo el producto de dos matrices, vale para listas y para cualquier cantidad de dimensiones, siempre de `INT`. Si las formas
+Salvo el producto de dos matrices, vale para listas y para cualquier cantidad de dimensiones, de `INT` o de `DEC`. Si las formas
 no coinciden, el programa frena y dice la línea. Se mezclan en una sola cuenta: `Z c a BO b BJ a BO 2 A`. Para pasarle el
 resultado a una función, primero se guarda con `Z`.
+
+Todavía no está en la 1.5.0: las cuentas de matrices enteras con `DEC`. Un entero ya es un decimal, también adentro de una
+matriz, así que se mezclan: `INT` con `DEC` da `DEC`. `a JO 2` corta hacia cero si todo es entero, y es exacto si hay un decimal.
+Una matriz de decimales se crea con `FII a (n, n) Z DEC 0 A`. En el producto, los denominadores salen una sola vez de cada
+matriz, se multiplican enteros y se divide al final; si no entran en el procesador, o hay raíces, se hace lugar por lugar.
 
 - El orden de un producto de matrices cuenta, y los atajos del compilador lo respetan.
 - Antes de multiplicar se averigua una sola vez qué tan grande puede ser un total. Si entra en el procesador, no se controla

@@ -11,12 +11,14 @@ single_value:                           ; eax = type: anything but a structure. 
 fit_type:                               ; eax = type of the value in rax, ecx = the one that is asked for -> eax = that one
         cmp eax, ecx
         je .end
-        cmp ecx, T_DEC
+        cmp cl, T_DEC
         jne .text
-        cmp eax, T_INT                  ; an integer already is a decimal
+        push rcx
+        call join_numbers
+        pop rcx
+        cmp eax, ecx
         require e, t_type
         mov [never], 1
-        mov eax, ecx
         ret
 .text:
         cmp eax, T_UNION
@@ -553,7 +555,7 @@ is_sized:
 ; At an operator (ecx), with a structure of type eax in rax: sets it aside for whole_right
 whole_left:
         pop r8
-        call need_whole_ones
+        call need_numbers
         push rcx
         push rax
         movzx edx, [owned]
@@ -572,9 +574,13 @@ whole_right:
         pop rdx                         ; its type
         pop r10                         ; operator
         push r8
+        push rcx
         shl r9d, 4                      ; FREE_LEFT
         cmp r10d, K_BO
         jae .product
+        mov ecx, edx
+        call join_numbers
+        mov edx, ecx
         cmp eax, edx
         require e, t_dims
         cmp r10d, K_JB
@@ -585,22 +591,34 @@ whole_right:
         or r9d, r8d
         jmp .emit
 .product:
-        cmp eax, T_DEC
-        require ne, t_pending
-        cmp eax, T_INT
-        je .number
+        cmp eax, 0FFh
+        jbe .number
         cmp r10d, K_BO
         require e, t_need_int
-        cmp eax, 200h + T_INT
+        call need_numbers
+        mov ecx, edx
+        call join_numbers
+        mov edx, ecx
+        cmp eax, edx
         require e, t_two_dims
-        cmp edx, eax
+        mov ecx, eax
+        shr ecx, 8
+        cmp ecx, 2
         require e, t_two_dims
-        or r9d, 5                       ; OP_MATRIX
+        or r9d, 6                       ; OP_MATRIX
         jmp .both
 .number:
+        require_number
+        or edx, eax                     ; with a decimal on either side, the result is of decimals
         sub r10d, K_BO - 2              ; OP_TIMES, OP_DIVIDE, OP_REST
         or r9d, r10d
-.emit:  mov eax, edx
+        cmp r10d, K_JO - K_BO + 2
+        jne .emit
+        cmp dl, T_DEC
+        jne .emit
+        add r9d, 2                      ; OP_EXACT
+.emit:  pop rcx
+        mov eax, edx
         emit 48h, 89h, 0C1h, 58h        ; mov rcx,rax / pop rax
 
 ; The structure in rax and the other operand in rcx: ecx = line, r9d = operation, eax = type. Keeps eax.

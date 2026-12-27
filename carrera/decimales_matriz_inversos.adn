@@ -1,0 +1,27 @@
+# Una matriz de 40 por 40 con 1 / (i + j - 1), por ella misma: 80 denominadores distintos
+M principal
+Z n 40 A
+FII a (n, n) Z DEC 0 A
+Z i 1 A
+Z j 1 A
+G i H<= n
+Z j 1 A
+G j H<= n
+FZ a (i, j) DEC 1 JO (i BJ j JB 1) A
+Z j j BJ 1 A
+TAA
+Z i i BJ 1 A
+TAA
+Z c a BO a A
+Z t DEC 0 A
+Z i 1 A
+G i H<= n
+Z j 1 A
+G j H<= n
+Z t t BJ LF c (i, j) BO i A
+Z j j BJ 1 A
+TAA
+Z i i BJ 1 A
+TAA
+V INT (t BO 1000000000000) A
+TGA
