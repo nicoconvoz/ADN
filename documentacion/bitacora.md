@@ -2,11 +2,10 @@
 
 ## Pendiente
 
-- Publicar la versión con el mapa, y entonces poner la página al día.
 - Datos sueltos en los objetos (la edad de ana), y recorrer un mapa sin saber de antes cuántos pasos hay.
 - `DEC`, `LOGAR`, unir textos, archivos y el ADN madre.
 
-## Objetos en un mapa conceptual (2026-12-27)
+## 1.2.0: objetos en un mapa conceptual (2026-12-27)
 
 - **La idea es de Nicolás:** nada de fichas planas; objetos unidos por relaciones, y cada tipo de relación es una dimensión.
   Toda relación se lee de los dos lados.

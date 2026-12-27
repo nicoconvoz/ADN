@@ -79,8 +79,6 @@ escritos ocupa 33 MB (51 MB mientras crece); una `FII` llena de 1000 × 1000, 8 
 
 ## Objetos y relaciones
 
-Todavía no están en la versión publicada (1.1.0): por ahora hay que construir el compilador.
-
 Un mapa une objetos con relaciones que tienen nombre. Cada relación se escribe una sola vez y se lee de los dos lados. En la
 pregunta, **lo que se deja afuera es la respuesta**. Hay un ejemplo en [mapa.adn](../ejemplos/mapa.adn).
 
