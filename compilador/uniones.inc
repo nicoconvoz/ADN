@@ -52,11 +52,42 @@ rt_union:
         mov [rsi], rax
         pop rsi
         ret
+; Asking the system for memory takes longer than joining a few pieces: a small union that is given back rests, already
+; empty, until another one is needed. There are never more resting than those that were in use at the same time.
+REST_CAP = 128                  ; qwords; a larger one goes back to the system. Criterion, not a measurement.
+U_NEXT  = D_USED                ; the next one that rests
 empty_union:
-        mov ecx, U_SIZE
+        mov rax, [rbx+RESTING]
+        test rax, rax
+        jz .take
+        xor ecx, ecx
+        xchg rcx, [rax+U_NEXT]
+        mov [rbx+RESTING], rcx
+        ret
+.take:  mov ecx, U_SIZE
         call take
         mov qword [rax+D_MODE], STRIP
         mov qword [rax+D_NDIM], 1
+        ret
+
+union_rest:                             ; rax = union that nobody uses any more
+        cmp qword [rax+D_CAP], REST_CAP
+        ja free_both
+        push rdi
+        mov rdx, rax
+        mov rcx, [rdx+U_BITS]
+        add rcx, 63
+        shr rcx, 6
+        mov rdi, [rdx+D_PTR]
+        xor eax, eax
+        rep stosq
+        mov [rdx+U_BITS], rax
+        mov [rdx+U_PIECE], rax
+        mov [rdx+U_AT], rax
+        mov rax, [rbx+RESTING]
+        mov [rdx+U_NEXT], rax
+        mov [rbx+RESTING], rdx
+        pop rdi
         ret
 
 ; rax = value, ecx = its kind, r8d = line -> rax = a union that starts with it
@@ -483,3 +514,64 @@ rt_union_eq:
         pop rdi
         pop rsi
         ret
+
+; rax = union, r8d = line -> rax = the text that it shows, in the arena
+union_text:
+        union_enter
+        mov rsi, rax
+        mov r13, [rsi+D_USED]
+        xor edi, edi                    ; bytes, at most
+        xor eax, eax
+.next:  dec r13
+        js .sized
+        call piece_at
+        lea rax, [r14+r15]
+        cmp ecx, KIND_TX
+        je .text
+        shr r15, 1                      ; a number of n bits has fewer than n/2 + 1 digits, and its sign
+        lea rdi, [rdi+r15+2]
+        jmp .next
+.text:  shr r15, 3
+        add rdi, r15
+        jmp .next
+.sized: mov rcx, rdi
+        mov r8, [rbp-J_LINE]
+        call aside_start
+        mov rdi, rcx
+        mov rax, rsi
+        mov r8, [rbp-J_LINE]
+        call union_show
+        mov rcx, rdi
+        call aside_end
+        union_leave
+
+; rax = union, ecx = 1 if it has no owner, r8d = line -> rax = its text, which stays
+rt_union_text:
+        union_enter
+        mov rsi, rax
+        mov r13d, ecx
+        mov r14, [rbx+ATOP]
+        call union_text
+        mov r8, [rbp-J_LINE]
+        call kept_text
+used_union:                             ; rsi = union, r13d = 1 if it is given back, r14 = the arena as it was
+        mov rdi, rax
+        mov [rbx+ATOP], r14
+        test r13d, r13d
+        jz .end
+        mov rax, rsi
+        call rt_free
+.end:   mov rax, rdi
+        union_leave
+
+; rax = union, rcx = text, edx = 1 if the union has no owner, r8d = line -> rax = 1 if that is what it shows
+rt_union_is:
+        union_enter
+        mov rsi, rax
+        mov rdi, rcx
+        mov r13d, edx
+        mov r14, [rbx+ATOP]
+        call union_text
+        mov rcx, rdi
+        call rt_text_eq
+        jmp used_union

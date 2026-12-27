@@ -1,0 +1,68 @@
+# Una unión sirve donde se pide un texto
+# espera: si no no si
+# espera: si no si no
+# espera: [Nico52si]
+# espera: [a-300000000000000000000000000000001b]
+# espera: Hola, Ana! 11
+# espera: es ella
+# espera: tardes
+# espera: uno dos1 tres-3 cuatro4
+# espera: cambiado dos1
+# espera: x0 x0 x0
+# espera: casa1 casa2
+# espera: es 9
+# espera: largo5 corto
+# espera: no si no
+# espera: ñandú0€ si
+M marco
+L t TX A
+TAG "[" OB t OB "]" A
+
+M clase
+L n INT A
+S n H> 3 T TAG "corto" A TAA
+Z u "largo" OB n A
+Z t "" A
+Z t u A
+TAG t A
+
+M tamano
+L n INT A
+S n H> 5 T
+    TAG "corto" A
+TAA
+Z u "largo" OB n A
+TAG u A
+
+M principal
+Z u "Nico" OB 52 OB si A
+V u H== "Nico52si", u H== "Nico52s", "Nico52si" P u, "Nico52" OB si H== "Nico52si" A
+V "Nico52si" H== "Nic" OB "o52" OB si, "Nico52si" P u OB "", "" H== "" OB "", "" P "" OB "" A
+V MI marco (u) A
+V MI marco ("a" OB 0 JB 300000000000000000000000000000001 OB "b") A
+Z saludo "" A
+Z saludo "Hola, " OB "Ana" OB "!" A
+W once 1 OB 1 A
+V saludo, once A
+S saludo H== "Hola, Ana!" T V "es ella" A TAA
+U "tar" OB "des" X "dias", "no" OB "ches" V "otra" A X "tard" OB "es" V "tardes" A DE V "nada" A TAA
+F l "uno" ("dos" OB 1) A
+FB l "tres" OB JB 3 A
+Z cuatro "cuatro" OB 4 A
+FB l cuatro A
+V LF l 1, LF l 2, LF l 3, LF l 4 A
+FZ l 1 "cam" OB "biado" A
+V LF l 1, LF l 2 A
+F g (3) Z "x" OB 0 A
+V LF g 1, LF g 2, LF g 3 A
+FW m A
+FB m (("casa" OB 1) junto ("casa" OB 2)) A
+V "casa" OB 1, LF m ("casa1" junto TX) A
+FZ m ("edad" de) "es " OB 9 A
+V LF m ("edad" de TX) A
+V MI tamano (5), MI tamano (9) A
+# dos uniones se comparan pedazo por pedazo, aunque muestren lo mismo
+V MI marco (u) H== "[" OB u OB "]", MI tamano (5) H== "largo" OB 5, MI tamano (6) H== "largo6" A
+Z raro "ñandú" OB 0 OB "€" A
+V raro, raro H== "ñandú0€" A
+TGA

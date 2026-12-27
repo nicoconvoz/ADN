@@ -310,23 +310,25 @@ free_digits:                            ; rax = word, about to go: its digits fi
 ; rax = number, r8d = line -> rax = its text. Texts are never given back, so there is one for each number that was asked
 ; for as a text, in a hidden map that only has words.
 number_text:
-        call hidden_map
-        map_enter
-        mov [rbx+LINE], r8d
-        mov qword [rbx+NUMTO], 1
+        push qword [rbx+ATOP]
+        push r8
+        mov ecx, 21                     ; digits of the largest small one, and its sign
+        test al, 1
+        jz .room
+        mov rcx, [rax-1]
+        btr rcx, SIGN_BIT
+        lea rcx, [rcx+rcx*4+1]          ; 20 for each one of 64 bits
+        shl rcx, 2
+.room:  call aside_start
+        push rcx
+        mov r8, [rsp+8]
         call rt_int
-        xor eax, eax
-        xchg rax, [rbx+NUMTO]
-        or rax, 2
-        call find_word
-        jnz .old
-        call word_of
-        jmp .end
-.old:   sub rax, 2
-        call free_text
-.end:   mov rax, [rdi+W_VALUE]
-        sub rax, 2
-        map_leave
+        pop rcx
+        call aside_end
+        pop r8
+        call kept_text
+        pop qword [rbx+ATOP]
+        ret
 
 ; rax = text that is about to disappear, r8d = line -> rax = an equal one that stays, only one for each different text
 kept_text:

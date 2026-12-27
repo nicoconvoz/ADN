@@ -1,0 +1,6 @@
+# error: el tipo no coincide
+M principal
+Z u 5 OB "hola" A
+F l INT A
+FB l u A
+TGA

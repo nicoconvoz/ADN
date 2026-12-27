@@ -53,5 +53,7 @@ B_JOIN_NEW   = 208
 B_JOIN       = 212
 B_PIECE      = 216
 B_UNION_EQ   = 220
+B_UNION_TEXT = 224
+B_UNION_IS   = 228
 
 ATOP = 96                       ; first free byte of the arena of big numbers, from rbx

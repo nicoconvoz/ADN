@@ -34,8 +34,9 @@ ALIMIT  = 120
 ; 136 = what the processor has (matrices.inc)
 BIG_DEF = 128                   ; 1 = the grid being made starts with a big number
 NUMEND  = 160                   ; digits are written backwards from here (a 64-bit value needs 20)
-NUMTO   = 168                   ; not 0 = digits do not go out: their text is left here (mapa.inc)
+TEXTTO  = 168                   ; not 0 = what is shown does not go out: it is written there, and this moves on
 NUMTEXTS = 176                  ; hidden map with the texts that stay (mapa.inc)
+RESTING = 184                   ; unions that were given back and wait for the next one (uniones.inc)
 OUTBUF  = 256
 OUTCAP  = 65536                 ; criterion, not a measurement
 INBUF   = OUTBUF + OUTCAP
@@ -59,7 +60,7 @@ table:
         dd rt_key, rt_key1, rt_get, rt_get1, rt_set, rt_copy, rt_size, rt_dim, rt_show
         dd rt_hold, rt_lower, rt_big_add, rt_big_sub, rt_big_mul, rt_append_int, rt_set_int, rt_grid_int, rt_math
         dd rt_map, rt_map_add, rt_map_drop, rt_map_ask, rt_map_put
-        dd rt_union, rt_join_new, rt_join, rt_piece, rt_union_eq
+        dd rt_union, rt_join_new, rt_join, rt_piece, rt_union_eq, rt_union_text, rt_union_is
 
 align 8
 imports:
@@ -193,6 +194,9 @@ rt_write:
         push rsi
         push rdi
         mov rsi, rdx
+        mov rdi, [rbx+TEXTTO]
+        test rdi, rdi
+        jnz .aside
 .more:  test rcx, rcx
         jz .end
         mov eax, OUTCAP
@@ -212,10 +216,22 @@ rt_write:
         rep movsb
         mov rcx, rax
         jmp .more
+.aside: add [rbx+TEXTTO], rcx           ; in whole qwords: there is room for them, and they can be read
+        add rcx, 7
+        shr rcx, 3
+        cmp rcx, 8                      ; criterion: starting a rep costs as much as several of these
+        ja .long
+.short: dec rcx
+        js .end
+        mov rax, [rsi+rcx*8]
+        mov [rdi+rcx*8], rax
+        jmp .short
+.long:  rep movsq
 .end:   pop rdi
         pop rsi
         ret
 
+TENTH = 0CCCCCCCCCCCCCCCDh       ; 2^67 / 10, rounded up
 rt_int:
         test al, 1
         jnz show_big
@@ -228,12 +244,17 @@ show_small:                             ; rax = plain number
         jns .digits
         neg rax                         ; the minimum stays the same and is right as unsigned
 .digits:
-        mov ecx, 10
-.next:  xor edx, edx
-        div rcx
-        add dl, '0'
+        mov r9, TENTH
+.next:  mov rcx, rax                    ; a tenth of any 64 bits: multiplying is much faster than dividing
+        mul r9
+        shr rdx, 3
+        mov rax, rdx
+        lea rdx, [rdx+rdx*4]
+        add rdx, rdx
+        sub ecx, edx                    ; the last digit
+        add cl, '0'
         dec rdi
-        mov [rdi], dl
+        mov [rdi], cl
         test rax, rax
         jnz .next
         test r8, r8
@@ -244,25 +265,7 @@ show_small:                             ; rax = plain number
         lea rcx, [rbx+NUMEND]
         sub rcx, rdi
         pop rdi
-; rdx = digits, rcx = how many
-write_digits:
-        cmp qword [rbx+NUMTO], 0
-        je rt_write
-        push rsi
-        push rdi
-        mov rsi, rdx
-        push rcx
-        add rcx, 8
-        mov r8d, [rbx+LINE]
-        call take
-        pop rcx
-        mov [rax], rcx
-        lea rdi, [rax+8]
-        rep movsb
-        mov [rbx+NUMTO], rax
-        pop rdi
-        pop rsi
-        ret
+        jmp rt_write
 
 rt_text:
         mov rcx, [rax]
@@ -296,6 +299,7 @@ rt_fail:
         push rcx
         push rdx
         push r8
+        mov qword [rbx+TEXTTO], 0
         call rt_flush
         mov rax, [rbx+HERR]
         mov [rbx+HOUT], rax
@@ -320,23 +324,31 @@ macro fail text { lea rdx, [text]
   mov ecx, text#_len
   jmp rt_fail }
 
-; rax, rcx = texts -> rax = 1 if equal
+; rax, rcx = texts -> rax = 1 if equal. By whole qwords, which can always be read; of the last one, only what is text.
 rt_text_eq:
-        push rsi
-        push rdi
-        mov rsi, rax
-        mov rdi, rcx
-        xor eax, eax
-        mov rcx, [rsi]
-        cmp rcx, [rdi]
-        jne .end
-        add rsi, 8
-        add rdi, 8
-        cmp rcx, rcx                    ; two empty texts are equal
-        repe cmpsb
-        sete al
-.end:   pop rdi
-        pop rsi
+        mov r8, [rax]
+        cmp r8, [rcx]
+        jne .no
+.next:  add rax, 8
+        add rcx, 8
+        sub r8, 8
+        jb .last
+        mov rdx, [rax]
+        cmp rdx, [rcx]
+        je .next
+.no:    xor eax, eax
+        ret
+.last:  add r8, 8
+        jz .yes
+        mov rdx, [rax]
+        xor rdx, [rcx]
+        mov ecx, r8d
+        neg ecx
+        shl ecx, 3
+        shl rdx, cl                     ; by 64 less its bits
+        test rdx, rdx
+        jnz .no
+.yes:   mov eax, 1
         ret
 
 ; Refills the input buffer. rax = bytes available, 0 at the end of the input.

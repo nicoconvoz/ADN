@@ -83,6 +83,25 @@ arena_take:
 .full:  mov r8d, [rbx+LINE]
         fail m_memory
 
+; What is shown between these two is written in a text of the arena. rcx = room for its bytes, r8d = line; keeps rax.
+aside_start:
+        push rax
+        add rcx, 15                     ; it is written in whole qwords
+        shr rcx, 3
+        call arena_take
+        add rax, 8
+        mov [rbx+TEXTTO], rax
+        mov rcx, rax
+        pop rax
+        ret                             ; rcx = its first byte
+aside_end:                              ; rcx = its first byte -> rax = the text
+        xor eax, eax
+        xchg rax, [rbx+TEXTTO]
+        sub rax, rcx
+        mov [rcx-8], rax
+        lea rax, [rcx-8]
+        ret
+
 ; rax = number, rdx = room for one digit -> rdx = digits, rcx = how many, rax = 1 if negative
 big_view:
         test al, 1
@@ -796,6 +815,7 @@ show_big:
         lea rcx, [r13+r13*4+7]          ; 20 decimal digits for each one, in qwords and rounded up
         shr rcx, 1
         push rcx
+        inc rcx                         ; what is past the end can be read
         call arena_take
         pop rcx
         lea rdi, [rax+rcx*8+8]          ; written backwards
@@ -814,12 +834,17 @@ show_big:
         dec r13
 .same:  mov rax, rdx
         mov ecx, 19
-        mov r10d, 10
-.digit: xor edx, edx
-        div r10
-        add dl, '0'
+        mov r10, TENTH                  ; as in show_small
+.digit: mov r8, rax
+        mul r10
+        shr rdx, 3
+        mov rax, rdx
+        lea rdx, [rdx+rdx*4]
+        add rdx, rdx
+        sub r8d, edx
+        add r8b, '0'
         dec rdi
-        mov [rdi], dl
+        mov [rdi], r8b
         dec ecx
         jz .chunked
         test r13, r13                   ; the first group has no zeros in front
@@ -836,7 +861,7 @@ show_big:
 .write: pop rcx
         sub rcx, rdi
         mov rdx, rdi
-        call write_digits
+        call rt_write
         pop qword [rbx+ATOP]
         pop r15
         pop r14

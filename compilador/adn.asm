@@ -1084,7 +1084,10 @@ comparison:
         pop r8
         cmp eax, T_UNION
         je .union
-        call single_value
+        cmp edx, T_UNION
+        je .left_text
+        cmp eax, 0FFh
+        require be, t_single
         cmp eax, edx
         require e, t_type
         cmp eax, T_INT
@@ -1118,7 +1121,42 @@ comparison:
         emit 83h, 0F0h, 01h
 .end:   ret
 
-.union: cmp eax, edx
+.left_text:                             ; a union and a text: what the union shows
+        cmp eax, T_TX
+        require e, t_type
+        mov eax, r8d
+        shr eax, 16
+        xor edx, edx
+        jmp .shown
+.right_text:
+        movzx eax, [owned]
+        mov dl, 1
+.shown: movzx ecx, r8w
+        mov r9d, ecx
+        and r9d, -2
+        cmp r9d, CC_E
+        require e, t_order
+        add rsp, 8
+        push rcx
+        push rax
+        push rdx
+        call right_to_rcx
+        pop rdx
+        test dl, dl
+        jz .placed
+        emit 48h, 91h                   ; xchg rax, rcx: the union in rax
+.placed:
+        pop rax
+        emit 0BAh                       ; mov edx, 1 if it has no owner
+        emit_d eax
+        mov ecx, [prev_line]
+        call emit_line
+        mov ecx, B_UNION_IS
+        jmp .ask
+
+.union: cmp edx, T_TX
+        je .right_text
+        cmp eax, edx
         require e, t_type
         movzx ecx, r8w
         mov edx, ecx
@@ -1135,8 +1173,9 @@ comparison:
         pop rax
         emit 41h, 0B8h                  ; mov r8d, those
         emit_d eax
-        mov [value_now], 0
-        runtime B_UNION_EQ
+        mov ecx, B_UNION_EQ
+.ask:   mov [value_now], 0
+        call emit_runtime
         pop r8
         mov eax, T_LOG
         cmp r8d, CC_NE
@@ -1479,8 +1518,8 @@ call_function:
         mov ecx, [rbx+F_ARGS]
         add ecx, r13d
         mov rdx, [args]
-        cmp eax, [rdx+rcx*8]
-        require e, t_type
+        mov ecx, [rdx+rcx*8]
+        call fit_type
         cmp eax, 0FFh
         jbe .pass
         cmp [owned], 0
@@ -1867,7 +1906,11 @@ s_let:                                  ; Z name value A
         jmp .stored
 .normal:
         call expression
-        cmp eax, 0FFh
+        test rbx, rbx
+        jz .typed
+        mov ecx, [rbx+V_TYPE]
+        call fit_type
+.typed: cmp eax, 0FFh
         jbe .ready
         cmp [owned], 0
         jne .ready
@@ -1876,8 +1919,6 @@ s_let:                                  ; Z name value A
         runtime B_COPY
 .ready: test rbx, rbx
         jz .create
-        cmp eax, [rbx+V_TYPE]
-        require e, t_type
         push rax
         mov rax, rbx
         call note_write
@@ -2264,8 +2305,8 @@ s_select:                               ; U value [X value, ... sentences]* [DE 
 .case:  xor r15d, r15d                  ; chain to the sentences of this case
 .value: call next_token
         call expression
-        cmp eax, r13d
-        require e, t_type
+        mov ecx, r13d
+        call fit_type
         cmp eax, T_TX
         je .text
         push rax
@@ -2333,7 +2374,12 @@ s_return:                               ; TAG [value] A
         cmp [tok], K_A
         je .type
         call expression
-        cmp eax, 0FFh
+        mov rdx, [func]
+        cmp dword [rdx+F_RET], T_TX
+        jne .typed
+        mov ecx, T_TX
+        call fit_type
+.typed: cmp eax, 0FFh
         jbe .type
         cmp [owned], 0
         jne .type

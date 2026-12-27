@@ -1,9 +1,34 @@
 ; Lists and grids: declaration, access and changes. A type with structure is the type of its values plus the
 ; number of dimensions in the bits from 8 up.
 
-single_value:                           ; eax = type: anything but a structure
+single_value:                           ; eax = type: anything but a structure. A union is its text.
+        cmp eax, T_UNION
+        je union_as_text
         cmp eax, 0FFh
         require be, t_single
+        ret
+
+fit_type:                               ; eax = type of the value in rax, ecx = the one that is asked for -> eax = that one
+        cmp eax, ecx
+        je .end
+        cmp eax, T_UNION
+        require e, t_type
+        cmp ecx, T_TX
+        require e, t_type
+        jmp union_as_text
+.end:   ret
+
+union_as_text:                          ; where a text is asked for, a union is the text that it shows. Keeps rcx.
+        push rcx
+        movzx eax, [owned]
+        emit 0B9h                       ; mov ecx, 1 if it has no owner
+        emit_d eax
+        mov ecx, [prev_line]
+        call emit_line
+        runtime B_UNION_TEXT
+        mov [value_now], 0
+        mov eax, T_TX
+        pop rcx
         ret
 
 note_read:                              ; rax = variable, for the check of G. Keeps rax.
@@ -190,8 +215,7 @@ s_put:                                  ; FZ name coordinates value A
         call emit_push
         call expression
         movzx ecx, byte [rbx+V_TYPE]
-        cmp eax, ecx
-        require e, t_type
+        call fit_type
         emit 59h                        ; pop rcx
         mov ecx, [rbx+V_SLOT]
         call emit_structure
@@ -226,8 +250,7 @@ s_append:                               ; FB name value A
         call one_dimension
         call expression
         movzx ecx, byte [rbx+V_TYPE]
-        cmp eax, ecx
-        require e, t_type
+        call fit_type
         mov ecx, [rbx+V_SLOT]
         call emit_list
         mov ecx, r13d
@@ -666,7 +689,10 @@ words_of_map:
 emit_word:                              ; eax = type of the value in rax: pushed, marked with what it is (mapa.inc)
         cmp eax, T_INT
         je emit_push
-        cmp eax, T_TX
+        cmp eax, T_UNION
+        jne .known
+        call union_as_text
+.known: cmp eax, T_TX
         je .text
         cmp eax, T_LOG
         require e, t_map_word

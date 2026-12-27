@@ -4,10 +4,45 @@
 
 - Recorrer un mapa sin saber de antes cuántos pasos hay, y pedir varias respuestas como números.
 - Publicar la versión con `OB`, y entonces poner la página al día.
-- Usar una unión donde se pide un texto: comparar, pasar a una función, guardar en un mapa.
+- Armar textos cortos y compararlos: Go gasta 3,6 veces menos. Lo que queda es escribir y volver a leer los bits de cada pedazo.
+- Tres roturas que ninguna prueba nota: el lugar de reserva de una unión, el del texto de un número chico y una falta de memoria
+  a mitad de un texto.
 - Los textos que salen de un número o de una unión quedan en memoria, uno por cada texto distinto: falta que los textos sepan
   devolver la suya.
 - `DEC`, `LOGAR`, archivos y el ADN madre.
+
+## Cuánto cómputo se ahorra frente a Go (2026-12-27)
+
+Ciclos que gasta el procesador en todos los hilos de cada programa (`carrera/ciclos.ps1`, mediana de 3), en millones. Los dos
+hacen lo mismo y dan el mismo resultado. "A mano" es Go con la relación escrita por el programador.
+
+| Programa | ADN | Go | Go a mano | Ahorro frente a Go |
+|---|---|---|---|---|
+| cuatro_productos | 9 | 254 | 20 | 96 % |
+| cuatro_productos_sumados | 164 | 310 | 183 | 47 % |
+| doble | 223 | 646 | 231 | 65 % |
+| doble_con_resto | 145 | 444 | 193 | 67 % |
+| factorial | 212 | 494 | | 57 % |
+| matriz_producto | 81 | 1.099 | 202 | 93 % |
+| matriz_suma | 225 | 571 | 457 | 61 % |
+| producto | 9 | 129 | 21 | 93 % |
+| producto_gigante | 9 | 364 | 21 | 97 % |
+| suma | 9 | 345 | 20 | 97 % |
+| suma_bajando | 9 | 348 | 21 | 97 % |
+| suma_multiplos | 1.023 | 1.271 | 1.142 | 20 % |
+| union_pedazos | 874 | 2.973 | | 71 % |
+| union_saludos | 659 | 183 | | gasta 3,6 veces más |
+| **total** | **3.652** | **9.431** | | **61 %** |
+
+- Contra Go a mano, en los once que lo tienen: 1.906 contra 2.511, un 24 % menos. El resto del ahorro es que ADN encuentra solo la
+  relación.
+- El total depende de qué programas se elijan: éstos los elegimos nosotros.
+- **Memoria** de `union_pedazos` (dos millones de números y dos millones de textos): 20 MB contra 196 a 244 de Go. Un número con su
+  largo y el inverso del largo ocupa 32 bits de promedio. En Go, la lista de valores de cualquier tipo pide 128 bits por lugar,
+  aparte del número.
+- Una unión donde se pide un texto es el texto que muestra. Al principio, armar un saludo y compararlo tardaba 418 ns: casi 300 eran
+  pedirle memoria a Windows y devolverla. Ahora una unión chica que se suelta queda a mano para la próxima, las cifras se escriben
+  multiplicando por el inverso de 10 en vez de dividir, y los textos se comparan de a 8 letras: 167 ns.
 
 ## Unir bits (2026-12-27)
 

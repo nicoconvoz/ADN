@@ -52,7 +52,7 @@ node pruebas/azar_puerta.js   # bucles al borde de los números chicos
 node pruebas/azar_nidos.js    # bucles en una línea, con llaves
 node pruebas/azar_restos.js   # restos que caminan con el bucle
 node pruebas/azar_atajos.js   # tablas espejadas y bucles donde sólo vale la última vuelta
-node carrera/correr.js        # los mismos programas en ADN y en Go (necesita Go)
+node carrera/correr.js        # los mismos programas en ADN y en Go: tiempo y ciclos (necesita Go)
 ```
 
 La referencia del lenguaje, con lo que ya funciona y lo que falta, está en

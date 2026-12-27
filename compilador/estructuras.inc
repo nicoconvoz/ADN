@@ -60,7 +60,7 @@ took:   leave
 ; rax = structure or 0. Gives everything back.
 rt_free:
         test rax, rax
-        jz .end
+        jz rt_freed
         cmp qword [rax+D_BIGS], 0
         je .plain
         call free_bigs
@@ -70,17 +70,20 @@ rt_free:
         call free_shape
 .narrow:
         cmp qword [rax+D_MODE], MAP
-        jne .counted
+        jne .other
         call map_clear
-.counted:
+.other: cmp qword [rax+D_MODE], STRIP
+        je union_rest
+free_both:                              ; rax = structure: its values and itself
         push rax
         mov rax, [rax+D_PTR]
         test rax, rax
         jz .own
         call free_text
 .own:   pop rax
-        call free_text
-.end:   ret
+        jmp free_text
+rt_freed:
+        ret
 
 ; rcx = address of a variable, rax = structure that now belongs to it
 rt_keep:

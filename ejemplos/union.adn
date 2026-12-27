@@ -7,6 +7,9 @@ Z ficha nombre OB 52 OB si A
 V "Todo junto:", ficha A
 V "Pedazos:", FH ficha A
 V "Edad más uno:", LF ficha (2 INT) BJ 1 A
+S ficha H== "Nico52si" T
+    V "También sirve de texto" A
+TAA
 OB cuenta A
 Z i 1 A
 G i H<= 5
