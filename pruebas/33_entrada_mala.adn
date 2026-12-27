@@ -1,0 +1,6 @@
+# entrada: siete
+# falla: línea 4: se esperaba un entero
+M principal
+L n INT A
+V n A
+TGA

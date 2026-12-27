@@ -1,0 +1,24 @@
+# espera: 14
+# espera: 20
+# espera: 3
+# espera: 1
+# espera: -3
+# espera: -1
+# espera: 5
+# espera: -5
+# espera: 9223372036854775807
+# espera: -9223372036854775808
+# espera: 1
+M principal
+V 2 BJ 3 BO 4 A
+V (2 BJ 3) BO 4 A
+V 7 JO 2 A
+V 7 OJ 2 A
+V -7 JO 2 A
+V -7 OJ 2 A
+V 10 JB 3 JB 2 A
+V JB (2 BJ 3) A
+V 9223372036854775807 A
+V -9223372036854775808 A
+V 100 JB (3 BO (30 BJ 3)) A
+TGA

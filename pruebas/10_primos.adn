@@ -1,0 +1,16 @@
+# espera: 1229
+M principal
+Z cuantos 0 A
+Z n 2 A
+G n H< 10000
+    Z primo si A
+    Z d 2 A
+    G d BO d H<= n C primo
+        S n OJ d H== 0 T Z primo no A TAA
+        Z d d BJ 1 A
+    TAA
+    S primo T Z cuantos cuantos BJ 1 A TAA
+    Z n n BJ 1 A
+TAA
+V cuantos A
+TGA

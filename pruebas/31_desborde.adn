@@ -1,0 +1,5 @@
+# falla: línea 4: el número no entra en 64 bits
+M principal
+Z n 9223372036854775807 A
+Z n n BJ 1 A
+TGA

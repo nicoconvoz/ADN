@@ -1,0 +1,21 @@
+# espera: bajo
+# espera: medio
+# espera: alto
+# espera: positivo
+M clase
+L n INT A
+S n H< 10 T
+    V "bajo" A
+KR n H< 20 T
+    V "medio" A
+DE
+    V "alto" A
+TAA
+TAG A
+M principal
+MI clase (5) A
+MI clase (15) A
+MI clase (50) A
+S 4 H> 0 T V "positivo" A TAA
+S 4 H< 0 T V "negativo" A TAA
+TGA

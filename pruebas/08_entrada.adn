@@ -1,0 +1,14 @@
+# entrada: 7
+# entrada:  -12 
+# entrada: Ana María
+# entrada: si
+# espera: -5
+# espera: Ana María
+# espera: si
+M principal
+L a INT, b INT A
+L nombre TX, socio LOG A
+V a BJ b A
+V nombre A
+V socio A
+TGA

@@ -1,0 +1,1992 @@
+; ADN compiler for Windows x86-64, written by hand in FASM.
+; Usage: adn <program.adn> [program.exe]
+;
+; One pass over the source, straight to machine code: no assembler or linker is involved. The program it
+; writes is base.bin (runtime, copied as it is) + generated code + texts + zeroed variables.
+;
+; What keeps it simple and safe:
+;  - A function can only call functions that are already finished, so there is no recursion. Hence each
+;    function is active at most once, and every variable has one fixed slot: no stack frames.
+;  - Each push in the generated code is pending at most once, so counting them bounds the stack exactly.
+;  - Tables are sized from the length of the source (every entry needs some source bytes), not by hand.
+;
+; While compiling: rsi = next source byte, rdi = next byte of generated code.
+; Expression parsers return the type of the value in eax; the generated code leaves the value in rax.
+
+format PE64 console
+entry start
+stack 4000000h, 10000h
+
+T_INT  = 1
+T_TX   = 2
+T_LOG  = 3
+T_VOID = 4                      ; function that returns nothing; 0 = no TAG seen yet
+
+; Tokens
+K_EOF = 0
+K_NUM = 1
+K_STR = 2
+K_NAME = 3
+K_OPEN = 4
+K_CLOSE = 5
+K_COMMA = 6
+K_YESNO = 7
+K_CMP = 8                       ; value = x86 condition code
+K_WORD = 16                     ; first word of the language
+
+CC_E  = 4
+CC_NE = 5
+
+; Variable entry
+V_NAME = 0
+V_LEN  = 8
+V_TYPE = 12
+V_SLOT = 16                     ; offset from rbx
+V_CONST = 20
+V_SIZE = 32
+; Function entry
+F_NAME = 0
+F_LEN  = 8
+F_RET  = 12
+F_CODE = 16                     ; offset in the generated code
+F_ARGS = 20                     ; first entry in the argument table (type dword, slot dword)
+F_NARGS = 24
+F_SIZE = 32
+
+include 'base.inc'
+
+section '.text' code readable executable
+
+; Fails with a message unless cond holds
+macro require cond, text { local .ok
+  j#cond .ok
+  lea rdx, [text]
+  jmp compile_error
+  .ok: }
+macro emit [b] { forward
+  mov byte [rdi], b
+  inc rdi }
+macro emit_d value { mov dword [rdi], value
+  add rdi, 4 }
+macro runtime name { mov ecx, name
+  call emit_runtime }
+
+start:
+        sub rsp, 88
+        lea rax, [rsp-4000000h+20000h]
+        mov [stack_limit], rax
+        call [GetConsoleOutputCP]
+        mov [old_cp], eax
+        mov ecx, 65001
+        call [SetConsoleOutputCP]
+        mov ecx, -11
+        call [GetStdHandle]
+        mov [out_handle], rax
+        call [GetCommandLineW]
+        mov rcx, rax
+        lea rdx, [argc]
+        call [CommandLineToArgvW]
+        mov rbx, rax
+        cmp [argc], 2
+        jae .args
+        lea rdx, [t_usage]
+        jmp plain_error
+.args:  mov rcx, [rbx+8]
+        mov [in_name], rcx
+        cmp [argc], 3
+        jb .derive
+        mov rax, [rbx+16]
+        mov [out_name], rax
+        jmp .names
+.derive:                                ; program.adn -> program.exe
+        mov rsi, rcx
+        xor ecx, ecx
+.len:   cmp word [rsi+rcx*2], 0
+        je .has_len
+        inc rcx
+        jmp .len
+.has_len:
+        mov rbx, rcx
+        lea rcx, [rcx*2+16]
+        call reserve
+        mov [out_name], rax
+        mov rdi, rax
+        mov rcx, rbx
+        rep movsw
+        cmp rbx, 4
+        jb .append
+        mov rax, 6E00640061002Eh        ; ".adn" in UTF-16
+        cmp [rdi-8], rax
+        jne .append
+        sub rdi, 8
+.append:
+        mov rax, 6500780065002Eh        ; ".exe"
+        mov [rdi], rax
+.names: mov rcx, [in_name]
+        mov edx, 80000000h
+        mov r8d, 1
+        xor r9d, r9d
+        mov qword [rsp+32], 3
+        mov qword [rsp+40], 0
+        mov qword [rsp+48], 0
+        call [CreateFileW]
+        lea rdx, [t_no_file]
+        cmp rax, -1
+        je plain_error
+        mov rbx, rax
+        mov rcx, rax
+        lea rdx, [src_len]
+        call [GetFileSizeEx]
+        mov rcx, [src_len]
+        lea rdx, [t_too_big]
+        cmp rcx, 1000000h               ; 16 MB: generated code stays inside 32-bit displacements
+        ja plain_error
+        add rcx, 16                     ; trailing zeros mark the end
+        call reserve
+        mov [src], rax
+        mov rcx, rbx
+        mov rdx, rax
+        mov r8, [src_len]
+        lea r9, [moved]
+        mov qword [rsp+32], 0
+        call [ReadFile]
+        mov eax, [moved]
+        lea rdx, [t_no_file]
+        cmp rax, [src_len]
+        jne plain_error
+        mov rcx, rbx
+        call [CloseHandle]
+
+        ; Tables: a variable, function or call needs at least 4 source bytes
+        mov rcx, [src_len]
+        lea rcx, [rcx*8+V_SIZE*2]
+        call reserve
+        mov [vars], rax
+        mov rcx, [src_len]
+        lea rcx, [rcx*8+F_SIZE*2]
+        call reserve
+        mov [funcs], rax
+        mov rcx, [src_len]
+        lea rcx, [rcx*8+64]
+        call reserve
+        mov [args], rax
+        mov rcx, [src_len]
+        lea rcx, [rcx*4+64]
+        call reserve
+        mov [refs], rax
+        mov rcx, [src_len]
+        lea rcx, [rcx*4+64]
+        call reserve
+        mov [writes], rax
+        mov rcx, [src_len]
+        shl rcx, 4
+        add rcx, 64
+        call reserve
+        mov [texts], rax
+        mov [texts_len], 8              ; the empty text is always at offset 0
+        mov rcx, [src_len]
+        shl rcx, 6
+        add rcx, 1000h
+        mov [code_cap], rcx
+        call reserve
+        mov [code], rax
+        mov eax, dword [base+B_STATE]
+        mov [next_slot], eax
+
+        ; First look: checks the words and counts the functions; the last one is the main program
+        call rewind
+.look:  cmp [tok], K_EOF
+        je .looked
+        cmp [tok], K_M
+        jne .skip
+        inc [total_funcs]
+.skip:  call next_token
+        jmp .look
+.looked:
+        lea rdx, [t_empty]
+        cmp [total_funcs], 0
+        je plain_error
+        call rewind
+        mov rdi, [code]
+.func:  cmp [tok], K_M
+        require e, t_need_m
+        call function
+        mov eax, [nfuncs]
+        cmp eax, [total_funcs]
+        jb .func
+        cmp [tok], K_EOF
+        require e, t_extra
+        call write_program
+        xor ecx, ecx
+        jmp quit
+
+rewind: mov rsi, [src]
+        mov [line], 1
+        mov eax, [rsi]
+        and eax, 0FFFFFFh
+        cmp eax, 0BFBBEFh               ; UTF-8 mark
+        jne next_token
+        add rsi, 3
+        jmp next_token
+
+; rcx = bytes -> rax = zeroed memory. Pages are only taken from the machine when touched.
+reserve:
+        push rbp
+        mov rbp, rsp
+        and rsp, -16
+        sub rsp, 32
+        mov rdx, rcx
+        xor ecx, ecx
+        mov r8d, 3000h
+        mov r9d, 4
+        call [VirtualAlloc]
+        leave
+        test rax, rax
+        lea rdx, [t_memory]
+        jz plain_error
+        ret
+
+quit:   and rsp, -16                    ; ecx = exit code
+        sub rsp, 32
+        mov ebx, ecx
+        mov ecx, [old_cp]
+        test ecx, ecx
+        jz .out
+        call [SetConsoleOutputCP]
+.out:   mov ecx, ebx
+        call [ExitProcess]
+
+; ---------------------------------------------------------------- messages
+
+print:                                  ; rdx = bytes, r8 = count
+        push rbp
+        mov rbp, rsp
+        and rsp, -16
+        sub rsp, 48
+        mov rcx, [out_handle]
+        lea r9, [moved]
+        mov qword [rsp+32], 0
+        call [WriteFile]
+        leave
+        ret
+
+print_z:                                ; rdx = zero-terminated text
+        xor r8d, r8d
+.len:   cmp byte [rdx+r8], 0
+        je print
+        inc r8
+        jmp .len
+
+print_num:                              ; eax
+        lea r8, [digits_end]
+        mov r9, r8
+        mov ecx, 10
+.next:  xor edx, edx
+        div ecx
+        add dl, '0'
+        dec r9
+        mov [r9], dl
+        test eax, eax
+        jnz .next
+        mov rdx, r9
+        sub r8, r9
+        jmp print
+
+plain_error:                            ; rdx = text
+        and rsp, -16
+        call print_z
+        lea rdx, [t_newline]
+        call print_z
+        mov ecx, 1
+        jmp quit
+
+compile_error:                          ; rdx = text; points at the current token
+        mov eax, [tok_line]
+error_at:                               ; eax = line
+        and rsp, -16
+        mov rbx, rdx
+        mov r12d, eax
+        lea rdx, [t_line]
+        call print_z
+        mov eax, r12d
+        call print_num
+        lea rdx, [t_colon]
+        call print_z
+        mov rdx, rbx
+        call print_z
+        cmp [tok_len], 0
+        je .end
+        lea rdx, [t_near]
+        call print_z
+        mov rdx, [tok_ptr]
+        mov r8d, [tok_len]
+        call print
+        lea rdx, [t_near_end]
+        call print_z
+.end:   lea rdx, [t_newline]
+        call print_z
+        mov ecx, 1
+        jmp quit
+
+; ---------------------------------------------------------------- words
+
+; Reads the next token. Preserves eax.
+next_token:
+        push rax
+        mov eax, [tok_line]
+        mov [prev_line], eax
+.space: movzx eax, byte [rsi]
+        cmp al, ' '
+        je .blank
+        cmp al, 9
+        je .blank
+        cmp al, 13
+        je .blank
+        cmp al, 10
+        je .newline
+        cmp al, '#'
+        jne .word
+.comment:
+        inc rsi
+        mov al, [rsi]
+        cmp al, 10
+        je .space
+        test al, al
+        jnz .comment
+        jmp .space
+.newline:
+        inc [line]
+.blank: inc rsi
+        jmp .space
+
+.word:  mov [tok_ptr], rsi
+        mov ecx, [line]
+        mov [tok_line], ecx
+        mov [tok_len], 1
+        test al, al
+        jz .zero
+        cmp al, '('
+        je .open
+        cmp al, ')'
+        je .close
+        cmp al, ','
+        je .comma
+        cmp al, '"'
+        je .string
+        cmp al, '-'
+        je .minus
+        cmp al, '0'
+        jb .strange
+        cmp al, '9'
+        jbe .number
+        cmp al, 'A'
+        jb .strange
+        cmp al, 'Z'
+        jbe .upper
+        cmp al, '_'
+        je .name
+        cmp al, 'a'
+        jb .strange
+        cmp al, 'z'
+        jbe .name
+        cmp al, 128
+        jae .name
+.strange:
+        lea rdx, [t_strange]
+        jmp compile_error
+.zero:  mov [tok_len], 0
+        mov rax, rsi
+        sub rax, [src]
+        cmp rax, [src_len]
+        jb .strange
+        mov [tok], K_EOF
+        pop rax
+        ret
+.open:  mov [tok], K_OPEN
+        jmp .one
+.close: mov [tok], K_CLOSE
+        jmp .one
+.comma: mov [tok], K_COMMA
+.one:   inc rsi
+        pop rax
+        ret
+
+.minus: movzx eax, byte [rsi+1]
+        sub eax, '0'
+        cmp eax, 9
+        ja .strange
+        inc rsi
+        mov r9d, 1
+        jmp .digits
+.number:
+        xor r9d, r9d
+.digits:
+        xor eax, eax                    ; as negative, so the minimum fits
+.digit: movzx ecx, byte [rsi]
+        sub ecx, '0'
+        cmp ecx, 9
+        ja .number_end
+        inc rsi
+        lea rdx, [t_overflow]
+        imul rax, rax, 10
+        jo .number_error
+        sub rax, rcx
+        jo .number_error
+        jmp .digit
+.number_end:
+        mov cl, [rsi]
+        lea rdx, [t_pending]
+        cmp cl, '.'
+        je .number_error
+        test r9d, r9d
+        jnz .number_ready
+        lea rdx, [t_overflow]
+        neg rax
+        jo .number_error
+.number_ready:
+        mov [tok_val], rax
+        mov [tok], K_NUM
+        jmp .measure
+.number_error:
+        mov rax, rsi
+        sub rax, [tok_ptr]
+        mov [tok_len], eax
+        jmp compile_error
+
+.string:
+        inc rsi
+.char:  mov al, [rsi]
+        lea rdx, [t_open_text]
+        cmp al, 10
+        je compile_error
+        test al, al
+        jz compile_error
+        inc rsi
+        cmp al, '"'
+        jne .char
+        mov [tok], K_STR
+        jmp .measure
+
+.name:  inc rsi
+        mov al, [rsi]
+        cmp al, 128
+        jae .name
+        cmp al, '_'
+        je .name
+        cmp al, '0'
+        jb .name_end
+        cmp al, '9'
+        jbe .name
+        cmp al, 'a'
+        jb .name_end
+        cmp al, 'z'
+        jbe .name
+.name_end:
+        mov [tok], K_NAME
+        mov rax, rsi
+        sub rax, [tok_ptr]
+        cmp eax, 2
+        jne .measure
+        mov rax, [tok_ptr]
+        movzx eax, word [rax]
+        mov [tok_val], 0
+        cmp eax, 'no'
+        je .yesno
+        inc [tok_val]
+        cmp eax, 'si'
+        jne .measure
+.yesno: mov [tok], K_YESNO
+.measure:
+        mov rax, rsi
+        sub rax, [tok_ptr]
+        mov [tok_len], eax
+        pop rax
+        ret
+
+.upper: xor r8d, r8d                    ; the word, packed in 8 bytes
+        xor ecx, ecx
+.letter:
+        movzx eax, byte [rsi]
+        cmp al, 'A'
+        jb .upper_end
+        cmp al, 'Z'
+        ja .upper_end
+        cmp ecx, 64
+        jae .long
+        shl rax, cl
+        or r8, rax
+.long:  add ecx, 8
+        inc rsi
+        jmp .letter
+.upper_end:
+        cmp ecx, 64
+        ja .unknown
+        cmp r8, 'H'
+        je .compare
+        lea r9, [words]
+.find:  mov rax, [r9]
+        test rax, rax
+        jz .unknown
+        cmp rax, r8
+        je .found
+        add r9, 16
+        jmp .find
+.found: mov eax, [r9+8]
+        mov [tok], eax
+        lea rdx, [t_pending]
+        cmp eax, K_PENDING
+        je .word_error
+        lea rdx, [t_fin]
+        cmp eax, K_FIN
+        je .word_error
+        jmp .measure
+.unknown:
+        lea rdx, [t_unknown]
+        cmp r8b, 'F'                    ; F and its Roman numerals: lists, matrices...
+        jne .word_error
+        lea rdx, [t_pending]
+.word_error:
+        mov rax, rsi
+        sub rax, [tok_ptr]
+        mov [tok_len], eax
+        jmp compile_error
+.compare:
+        movzx eax, word [rsi]
+        lea r9, [comparisons]
+.cmp_find:
+        cmp word [r9], 0
+        je .cmp_one
+        cmp [r9], ax
+        je .cmp_two
+        add r9, 4
+        jmp .cmp_find
+.cmp_two:
+        movzx eax, word [r9+2]
+        add rsi, 2
+        jmp .cmp_done
+.cmp_one:
+        lea rdx, [t_unknown]
+        cmp al, '<'
+        mov ecx, 0Ch
+        je .cmp_single
+        cmp al, '>'
+        mov ecx, 0Fh
+        jne .word_error
+.cmp_single:
+        mov eax, ecx
+        inc rsi
+.cmp_done:
+        mov [tok_val], rax
+        mov [tok], K_CMP
+        jmp .measure
+
+; Requires the sentence end A. The mistake belongs to the line of the word before it.
+sentence_end:
+        cmp [tok], K_A
+        je next_token
+        mov eax, [prev_line]
+        lea rdx, [t_need_a]
+        jmp error_at
+
+; ---------------------------------------------------------------- emission
+
+; Fixes rel32 fields. ecx = head of a chain of fields; each holds the offset after the previous one.
+patch:  push rax
+        mov r8, [code]
+.next:  test ecx, ecx
+        jz .end
+        lea rdx, [r8+rcx]
+        mov ecx, [rdx-4]
+        mov rax, rdi
+        sub rax, rdx
+        mov [rdx-4], eax
+        jmp .next
+.end:   mov [cmp_end], 0                ; someone can arrive here: the last comparison is not the only way in
+        pop rax
+        ret
+
+; Emits a rel32 field linked to chain ecx; ecx = new head
+emit_link:
+        mov [rdi], ecx
+        add rdi, 4
+        mov rcx, rdi
+        sub rcx, [code]
+        ret
+
+emit_jump:                              ; ecx = chain
+        emit 0E9h
+        jmp emit_link
+
+; Jump taken when the condition just computed is "no". ecx = chain. Uses the comparison directly if it can.
+emit_jump_no:
+        cmp [cmp_end], rdi
+        jne .value
+        sub rdi, 6
+        mov al, [rdi+1]
+        and al, 0Fh
+        xor al, 1
+        or al, 80h
+        mov byte [rdi], 0Fh
+        mov [rdi+1], al
+        add rdi, 2
+        mov [cmp_end], 0
+        mov [load_end], 0
+        jmp emit_link
+.value: emit 85h, 0C0h, 0Fh, 84h        ; test eax,eax / jz
+        jmp emit_link
+
+emit_runtime:                           ; ecx = position in the table of base.bin
+        push rax
+        lea rax, [base]
+        mov eax, [rax+rcx]              ; address of the routine
+        sub eax, 1000h + BASE_SIZE
+        mov rcx, rdi                    ; minus the address after the call
+        sub rcx, [code]
+        add ecx, 5
+        sub eax, ecx
+        emit 0E8h
+        emit_d eax
+        pop rax
+        ret
+
+emit_line:                              ; mov r8d, line (ecx)
+        emit 41h, 0B8h
+        emit_d ecx
+        ret
+
+emit_overflow_check:                    ; ecx = line
+        emit 71h, 0Bh                   ; jno over the next 11 bytes
+        call emit_line
+        runtime B_OVERFLOW
+        ret
+
+emit_push:
+        emit 50h
+        inc [pushes]
+        ret
+
+; Loads remember themselves so a simple right operand can go straight to rcx.
+; load_kind: 0 = variable, 1 = number, 2 = text; load_val = offset or number
+emit_load:                              ; ecx = kind, rdx = value
+        mov [load_start], rdi
+        mov [load_kind], ecx
+        mov [load_val], rdx
+        xor r8d, r8d
+        call load_bytes
+        mov [load_end], rdi
+        ret
+
+load_bytes:                             ; r8b = 0 for rax, 1 for rcx
+        cmp ecx, 1
+        je .number
+        ja .text
+        emit 48h, 8Bh                   ; mov reg,[rbx+d32]
+        shl r8b, 3
+        or r8b, 83h
+        emit r8b
+        emit_d edx
+        ret
+.text:  emit 49h, 8Dh                   ; lea reg,[r12+d32]
+        shl r8b, 3
+        or r8b, 84h
+        emit r8b
+        emit 24h
+        emit_d edx
+        ret
+.number:
+        movsxd rax, edx
+        cmp rax, rdx
+        jne .wide
+        emit 48h, 0C7h                  ; mov reg, signed imm32
+        or r8b, 0C0h
+        emit r8b
+        emit_d edx
+        ret
+.wide:  emit 48h                        ; mov reg, imm64
+        or r8b, 0B8h
+        emit r8b
+        mov [rdi], rdx
+        add rdi, 8
+        ret
+
+; After the right operand: left in rax, right in rcx. rcx = position after the push of the left one.
+; Preserves eax.
+join_operands:
+        push rax
+        cmp [load_start], rcx
+        jne .stack
+        cmp [load_end], rdi
+        jne .stack
+        lea rdi, [rcx-1]                ; the left operand never left rax
+        dec [pushes]
+        mov ecx, [load_kind]
+        mov rdx, [load_val]
+        mov r8d, 1
+        call load_bytes
+        jmp .end
+.stack: emit 48h, 89h, 0C1h, 58h        ; mov rcx,rax / pop rax
+.end:   mov [load_end], 0
+        mov [cmp_end], 0
+        pop rax
+        ret
+
+emit_store:                             ; ecx = slot
+        emit 48h, 89h, 83h
+        emit_d ecx
+        ret
+
+; Copies the text in rdx, r8d bytes, to the program -> edx = its offset
+add_text:
+        push rsi
+        push rdi
+        mov rsi, rdx
+        mov ecx, r8d
+        mov rdi, [texts]
+        mov edx, [texts_len]
+        add rdi, rdx
+        mov [rdi], rcx
+        add rdi, 8
+        lea eax, [rdx+rcx+15]
+        and eax, -8
+        mov [texts_len], eax
+        rep movsb
+        pop rdi
+        pop rsi
+        ret
+
+; ---------------------------------------------------------------- expressions
+
+; or < and < not < comparison < sum < product < sign < value
+
+expression:
+        cmp rsp, [stack_limit]
+        require a, t_deep
+        call and_level
+.more:  cmp [tok], K_NQ
+        jne .end
+        cmp eax, T_LOG
+        require e, t_need_log
+        call next_token
+        emit 85h, 0C0h, 0Fh, 85h        ; already "si": skip the rest
+        xor ecx, ecx
+        call emit_link
+        push rcx
+        call and_level
+        cmp eax, T_LOG
+        require e, t_need_log
+        pop rcx
+        call patch
+        jmp .more
+.end:   ret
+
+and_level:
+        call not_level
+.more:  cmp [tok], K_C
+        jne .end
+        cmp eax, T_LOG
+        require e, t_need_log
+        call next_token
+        emit 85h, 0C0h, 0Fh, 84h        ; already "no": skip the rest
+        xor ecx, ecx
+        call emit_link
+        push rcx
+        call not_level
+        cmp eax, T_LOG
+        require e, t_need_log
+        pop rcx
+        call patch
+        jmp .more
+.end:   ret
+
+not_level:
+        cmp [tok], K_P
+        jne comparison
+        cmp rsp, [stack_limit]
+        require a, t_deep
+        call next_token
+        call not_level
+        cmp eax, T_LOG
+        require e, t_need_log
+        cmp [cmp_end], rdi
+        jne .value
+        xor byte [rdi-5], 1             ; the opposite comparison
+        ret
+.value: emit 83h, 0F0h, 01h             ; xor eax,1
+        ret
+
+comparison:
+        call sum
+        mov rcx, [tok_val]
+        cmp [tok], K_CMP
+        je .have
+        mov ecx, CC_NE
+        cmp [tok], K_P
+        je .have
+        ret
+.have:  push rcx
+        push rax
+        call next_token
+        call emit_push
+        push rdi
+        call sum
+        pop rcx
+        call join_operands
+        pop rdx
+        pop r8
+        cmp eax, edx
+        require e, t_type
+        cmp eax, T_INT
+        je .direct
+        mov ecx, r8d                    ; texts and si/no only know equal and different
+        and ecx, -2
+        cmp ecx, CC_E
+        require e, t_order
+        cmp eax, T_TX
+        je .text
+.direct:
+        emit 48h, 39h, 0C8h, 0Fh        ; cmp rax,rcx / setcc al / movzx eax,al
+        or r8b, 90h
+        emit r8b
+        emit 0C0h, 0Fh, 0B6h, 0C0h
+        mov [cmp_end], rdi
+        mov eax, T_LOG
+        ret
+.text:  push r8
+        runtime B_TEXT_EQ
+        pop r8
+        mov eax, T_LOG
+        cmp r8d, CC_NE
+        jne .end
+        emit 83h, 0F0h, 01h
+.end:   ret
+
+sum:    call product
+.more:  mov ecx, [tok]
+        cmp ecx, K_BJ
+        je .have
+        cmp ecx, K_JB
+        je .have
+        ret
+.have:  push rcx
+        mov ecx, [tok_line]
+        push rcx
+        cmp eax, T_INT
+        require e, t_need_int
+        call next_token
+        call emit_push
+        push rdi
+        call product
+        cmp eax, T_INT
+        require e, t_need_int
+        pop rcx
+        call join_operands
+        pop r9
+        pop rdx
+        mov cl, 01h                     ; add rax,rcx
+        cmp edx, K_BJ
+        je .op
+        mov cl, 29h                     ; sub rax,rcx
+.op:    emit 48h, cl, 0C8h
+        mov ecx, r9d
+        call emit_overflow_check
+        mov eax, T_INT
+        jmp .more
+
+product:
+        call sign
+.more:  mov ecx, [tok]
+        cmp ecx, K_BO
+        je .have
+        cmp ecx, K_JO
+        je .have
+        cmp ecx, K_OJ
+        je .have
+        ret
+.have:  push rcx
+        mov ecx, [tok_line]
+        push rcx
+        cmp eax, T_INT
+        require e, t_need_int
+        call next_token
+        call emit_push
+        push rdi
+        call sign
+        cmp eax, T_INT
+        require e, t_need_int
+        pop rcx
+        call join_operands
+        pop rcx
+        pop rdx
+        cmp edx, K_BO
+        jne .divide
+        emit 48h, 0Fh, 0AFh, 0C1h       ; imul rax,rcx
+        call emit_overflow_check
+        jmp .done
+.divide:
+        push rdx
+        call emit_line
+        pop rdx
+        mov ecx, B_DIV
+        cmp edx, K_JO
+        je .call
+        mov ecx, B_REM
+.call:  call emit_runtime
+.done:  mov eax, T_INT
+        jmp .more
+
+sign:   cmp [tok], K_JB
+        jne value
+        cmp rsp, [stack_limit]
+        require a, t_deep
+        mov ecx, [tok_line]
+        push rcx
+        call next_token
+        call sign
+        cmp eax, T_INT
+        require e, t_need_int
+        pop rcx
+        emit 48h, 0F7h, 0D8h            ; neg rax
+        jmp emit_overflow_check
+
+value:  mov eax, [tok]
+        cmp eax, K_NAME
+        je .name
+        cmp eax, K_NUM
+        je .number
+        cmp eax, K_STR
+        je .text
+        cmp eax, K_YESNO
+        je .yesno
+        cmp eax, K_OPEN
+        je .group
+        cmp eax, K_MI
+        je .call
+        lea rdx, [t_need_value]
+        jmp compile_error
+.name:  call find_var
+        test rax, rax
+        require nz, t_no_var
+        mov edx, [rax+V_SLOT]
+        push qword [rax+V_TYPE]
+        sub rax, [vars]                 ; remember it was read, for the check of G
+        mov ecx, [nrefs]
+        mov r8, [refs]
+        mov [r8+rcx*4], eax
+        inc [nrefs]
+        xor ecx, ecx
+        call emit_load
+        pop rax
+        mov eax, eax
+        jmp next_token
+.number:
+        mov ecx, 1
+        mov rdx, [tok_val]
+        call emit_load
+        mov eax, T_INT
+        jmp next_token
+.yesno: mov ecx, 1
+        mov rdx, [tok_val]
+        call emit_load
+        mov eax, T_LOG
+        jmp next_token
+.text:  mov rdx, [tok_ptr]
+        inc rdx
+        mov r8d, [tok_len]
+        sub r8d, 2
+        call add_text
+        mov ecx, 2
+        call emit_load
+        mov eax, T_TX
+        jmp next_token
+.group: call next_token
+        call expression
+        cmp [tok], K_CLOSE
+        require e, t_need_close
+        jmp next_token
+.call:  call call_function
+        cmp eax, T_VOID
+        require ne, t_no_value
+        ret
+
+; MI name (values). Returns the type of the result.
+call_function:
+        push rbx
+        push r13
+        call next_token
+        cmp [tok], K_NAME
+        require e, t_need_name
+        call find_func
+        test rax, rax
+        require nz, t_no_func
+        mov rbx, rax
+        call next_token
+        cmp [tok], K_OPEN
+        require e, t_need_open
+        call next_token
+        xor r13d, r13d
+.arg:   cmp r13d, [rbx+F_NARGS]
+        jae .args_done
+        cmp [tok], K_CLOSE
+        require ne, t_few_args
+        test r13d, r13d
+        jz .first
+        cmp [tok], K_COMMA
+        require e, t_need_comma
+        call next_token
+.first: call expression
+        mov ecx, [rbx+F_ARGS]
+        add ecx, r13d
+        mov rdx, [args]
+        cmp eax, [rdx+rcx*8]
+        require e, t_type
+        call emit_push                  ; kept aside: another value may call the same function
+        inc r13d
+        jmp .arg
+.args_done:
+        cmp [tok], K_COMMA
+        require ne, t_many_args
+        cmp [tok], K_CLOSE
+        require e, t_need_close
+.store: dec r13d
+        js .stored
+        mov ecx, [rbx+F_ARGS]
+        add ecx, r13d
+        mov rdx, [args]
+        mov eax, [rdx+rcx*8+4]
+        emit 8Fh, 83h                   ; pop qword [rbx+slot]
+        emit_d eax
+        jmp .store
+.stored:
+        emit 0E8h
+        mov rcx, rdi
+        sub rcx, [code]
+        mov eax, [rbx+F_CODE]
+        sub eax, ecx
+        sub eax, 4
+        emit_d eax
+        mov eax, [rbx+F_RET]
+        pop r13
+        pop rbx
+        jmp next_token
+
+; ---------------------------------------------------------------- names
+
+; rax = entry whose name is the current token, or 0
+find_var:
+        mov r8, [vars]
+        mov ecx, [nvars]
+        mov r9d, V_SIZE
+        jmp find_name
+find_func:
+        mov r8, [funcs]
+        mov ecx, [nfuncs]
+        mov r9d, F_SIZE
+find_name:
+        push rsi
+        push rdi
+        mov edx, ecx
+.next:  test edx, edx
+        jz .none
+        mov ecx, [tok_len]
+        cmp ecx, [r8+8]
+        jne .other
+        mov rsi, [tok_ptr]
+        mov rdi, [r8]
+        repe cmpsb
+        je .found
+.other: add r8, r9
+        dec edx
+        jmp .next
+.none:  xor r8d, r8d
+.found: mov rax, r8
+        pop rdi
+        pop rsi
+        ret
+
+; New variable named by the current token, still without type -> rax = entry
+new_var:
+        cmp [tok], K_NAME
+        require e, t_need_name
+        call find_var
+        test rax, rax
+        require z, t_repeated
+        jmp add_var
+; Same, for a name kept in r8 (start) and r9d (length)
+add_var:
+        mov r8, [tok_ptr]
+        mov r9d, [tok_len]
+add_named_var:
+        mov eax, [nvars]
+        inc [nvars]
+        shl rax, 5                      ; V_SIZE
+        add rax, [vars]
+        mov [rax+V_NAME], r8
+        mov [rax+V_LEN], r9d
+        mov ecx, [next_slot]
+        add [next_slot], 8
+        mov [rax+V_SLOT], ecx
+        mov dword [rax+V_CONST], 0
+        ret
+
+type_name:                              ; reads INT, TX or LOG -> eax
+        mov eax, [tok]
+        sub eax, K_INT - T_INT
+        cmp eax, T_INT
+        require ae, t_need_type
+        cmp eax, T_LOG
+        require be, t_need_type
+        jmp next_token
+
+; ---------------------------------------------------------------- functions
+
+function:
+        push rbx
+        push r13
+        call next_token
+        cmp [tok], K_NAME
+        require e, t_need_name
+        call find_func
+        test rax, rax
+        require z, t_repeated
+        mov ebx, [nfuncs]
+        shl rbx, 5                      ; F_SIZE
+        add rbx, [funcs]
+        mov [func], rbx
+        mov rax, [tok_ptr]
+        mov [rbx+F_NAME], rax
+        mov eax, [tok_len]
+        mov [rbx+F_LEN], eax
+        mov rax, rdi
+        sub rax, [code]
+        mov [rbx+F_CODE], eax
+        mov eax, [nargs]
+        mov [rbx+F_ARGS], eax
+        mov [nvars], 0
+        mov [depth], 0
+        mov [closed], 0
+        mov eax, [nfuncs]
+        inc eax
+        cmp eax, [total_funcs]
+        sete [is_main]
+        call next_token
+
+.inputs:                                ; L name TYPE, ... A
+        cmp [tok], K_L
+        jne .body
+.input: call next_token
+        mov r13d, [tok_line]
+        call new_var
+        push rax
+        call next_token
+        call type_name
+        pop rdx
+        mov [rdx+V_TYPE], eax
+        cmp [is_main], 0
+        jne .read
+        mov ecx, [nargs]
+        inc [nargs]
+        inc dword [rbx+F_NARGS]
+        mov r8, [args]
+        mov [r8+rcx*8], eax
+        mov eax, [rdx+V_SLOT]
+        mov [r8+rcx*8+4], eax
+        jmp .input_end
+.read:  push rdx                        ; the main program asks the outside world
+        push rax
+        mov r8d, [rdx+V_LEN]
+        mov rdx, [rdx+V_NAME]
+        call add_text
+        mov ecx, 2
+        call emit_load
+        mov ecx, r13d
+        call emit_line
+        pop rax
+        lea ecx, [B_READ_INT+(rax-T_INT)*4]
+        call emit_runtime
+        pop rdx
+        mov ecx, [rdx+V_SLOT]
+        call emit_store
+.input_end:
+        cmp [tok], K_COMMA
+        je .input
+        call sentence_end
+        jmp .inputs
+
+.body:  call sentences
+        cmp [closed], 0
+        jne .closed
+        cmp [tok], K_TAA
+        require ne, t_extra_taa
+        cmp [tok], K_L
+        require ne, t_late_input
+        cmp [tok], K_EOF
+        je .open
+        cmp [tok], K_M
+        require e, t_need_sentence
+.open:  lea rdx, [t_need_tag]
+        cmp [is_main], 0
+        je compile_error
+        lea rdx, [t_need_tga]
+        jmp compile_error
+.closed:
+        inc [nfuncs]
+        pop r13
+        pop rbx
+        ret
+
+; ---------------------------------------------------------------- sentences
+
+; Compiles sentences until a word that does not start one, or until the function is closed.
+sentences:
+        cmp rsp, [stack_limit]
+        require a, t_deep
+.next:  mov rax, [code]                 ; the reservation covers it; this only guards against a wrong bound
+        add rax, [code_cap]
+        sub rax, 400h
+        cmp rdi, rax
+        require b, t_memory
+        mov eax, [tok]
+        sub eax, K_FIRST
+        cmp eax, K_LAST - K_FIRST
+        ja .end
+        lea rcx, [handlers]
+        movsxd rax, dword [rcx+rax*4]
+        add rax, rcx
+        call rax
+        cmp [closed], 0
+        je .next
+.end:   ret
+
+s_let:                                  ; Z name value A
+        push rbx
+        push r13
+        push r14
+        call next_token
+        cmp [tok], K_NAME
+        require e, t_need_name
+        call find_var
+        mov rbx, rax
+        test rax, rax
+        jz .value
+        cmp dword [rax+V_CONST], 0
+        require e, t_const
+.value: mov r13, [tok_ptr]
+        mov r14d, [tok_len]
+        call next_token
+        call expression
+        test rbx, rbx
+        jz .create
+        cmp eax, [rbx+V_TYPE]
+        require e, t_type
+        mov rdx, rbx                    ; remember it was written, for the check of G
+        sub rdx, [vars]
+        mov ecx, [nwrites]
+        mov r8, [writes]
+        mov [r8+rcx*4], edx
+        inc [nwrites]
+        jmp .store
+.create:
+        push rax
+        mov r8, r13
+        mov r9d, r14d
+        call add_named_var
+        mov rbx, rax
+        pop rax
+        mov [rbx+V_TYPE], eax
+.store: mov ecx, [rbx+V_SLOT]
+        call emit_store
+        pop r14
+        pop r13
+        pop rbx
+        jmp sentence_end
+
+s_const:                                ; W name value A
+        push r13
+        push r14
+        call next_token
+        cmp [tok], K_NAME
+        require e, t_need_name
+        call find_var
+        test rax, rax
+        require z, t_repeated
+        mov r13, [tok_ptr]
+        mov r14d, [tok_len]
+        call next_token
+        call expression
+        push rax
+        mov r8, r13
+        mov r9d, r14d
+        call add_named_var
+        pop rcx
+        mov [rax+V_TYPE], ecx
+        mov dword [rax+V_CONST], 1
+        mov ecx, [rax+V_SLOT]
+        call emit_store
+        pop r14
+        pop r13
+        jmp sentence_end
+
+s_inner:                                ; I name TYPE, ... A : starts at 0, "" or no
+        call next_token
+        call new_var
+        push rax
+        call next_token
+        call type_name
+        pop rdx
+        mov [rdx+V_TYPE], eax
+        push rdx
+        mov ecx, 1
+        cmp eax, T_TX
+        jne .zero
+        inc ecx
+.zero:  xor edx, edx
+        call emit_load
+        pop rdx
+        mov ecx, [rdx+V_SLOT]
+        call emit_store
+        cmp [tok], K_COMMA
+        je s_inner
+        jmp sentence_end
+
+s_show:                                 ; V value, ... A
+        call next_token
+        cmp [tok], K_A
+        je .end
+.value: call expression
+        lea ecx, [B_INT+(rax-T_INT)*4]
+        call emit_runtime
+        cmp [tok], K_COMMA
+        jne .end
+        runtime B_SPACE
+        call next_token
+        jmp .value
+.end:   runtime B_LINE
+        jmp sentence_end
+
+s_call: call call_function              ; MI name (values) A
+        jmp sentence_end
+
+condition:                              ; after S, KR or G -> ecx = chain of the jump taken on "no"
+        call next_token
+        call expression
+        cmp eax, T_LOG
+        require e, t_need_log
+        xor ecx, ecx
+        jmp emit_jump_no
+
+inner_block:                            ; variables born inside do not live outside
+        push qword [nvars]
+        inc [depth]
+        call sentences
+        dec [depth]
+        pop rax
+        mov [nvars], eax
+        ret
+
+s_if:                                   ; S cond T ... [KR cond T ...]* [Y ... | DE ...] TAA
+        push rbx                        ; chain of jumps to the end
+        push r13                        ; 1 = a KR was seen
+        xor ebx, ebx
+        xor r13d, r13d
+.branch:
+        call condition
+        push rcx
+        cmp [tok], K_T
+        require e, t_need_t
+        call next_token
+        call inner_block
+        pop rdx
+        mov eax, [tok]
+        cmp eax, K_KR
+        je .again
+        cmp eax, K_Y
+        je .else
+        cmp eax, K_DE
+        je .last
+        cmp eax, K_TAA
+        require e, t_need_taa
+        test r13d, r13d
+        require z, t_need_de
+        mov ecx, edx
+        call patch
+.close: mov ecx, ebx
+        call patch
+        pop r13
+        pop rbx
+        jmp next_token
+.again: mov r13d, 1
+        call .leave
+        jmp .branch
+.else:  test r13d, r13d
+        require z, t_need_de
+        jmp .final
+.last:  test r13d, r13d
+        require nz, t_need_y
+.final: call .leave
+        call next_token
+        call inner_block
+        cmp [tok], K_TAA
+        require e, t_need_taa
+        jmp .close
+.leave: push rdx                        ; end of a branch; the next one starts here
+        mov ecx, ebx
+        call emit_jump
+        mov ebx, ecx
+        pop rcx
+        jmp patch
+
+s_while:                                ; G cond ... TAA
+        push rbx
+        push r13
+        push r14
+        push r15
+        mov ebx, [tok_line]
+        mov r13d, [nrefs]
+        mov r14, rdi
+        call condition
+        push rcx
+        mov eax, [nrefs]
+        push rax
+        push qword [nwrites]
+        mov r15d, [exits]
+        call inner_block
+        cmp [tok], K_TAA
+        require e, t_need_taa
+        pop r8                          ; writes made inside start here
+        pop r9                          ; reads of the condition: r13d to r9d
+        cmp r15d, [exits]
+        jne .can_end
+        mov r10, [refs]
+        mov r11, [writes]
+        mov r8d, r8d
+.read:  cmp r13d, r9d
+        jae .fixed
+        mov eax, [r10+r13*4]
+        inc r13d
+        mov ecx, r8d
+.write: cmp ecx, [nwrites]
+        jae .read
+        cmp eax, [r11+rcx*4]
+        je .can_end
+        inc ecx
+        jmp .write
+.fixed: mov [tok_len], 0
+        mov eax, ebx
+        lea rdx, [t_fixed]
+        jmp error_at
+.can_end:
+        emit 0E9h                       ; back to the condition
+        mov rax, r14
+        sub rax, rdi
+        sub rax, 4
+        emit_d eax
+        pop rcx
+        call patch
+        pop r15
+        pop r14
+        pop r13
+        pop rbx
+        jmp next_token
+
+s_select:                               ; U value [X value, ... sentences]* [DE sentences] TAA
+        push rbx
+        push r13
+        push r14
+        push r15
+        call next_token
+        call expression
+        mov r13d, eax                   ; type
+        mov r14d, [next_slot]           ; hidden variable with the value
+        add [next_slot], 8
+        mov ecx, r14d
+        call emit_store
+        xor ebx, ebx                    ; chain to the end
+        cmp [tok], K_X
+        require e, t_need_x
+.case:  xor r15d, r15d                  ; chain to the sentences of this case
+.value: call next_token
+        call expression
+        cmp eax, r13d
+        require e, t_type
+        cmp eax, T_TX
+        je .text
+        emit 48h, 3Bh, 83h              ; cmp rax,[rbx+slot]
+        emit_d r14d
+        emit 0Fh, 84h                   ; je
+        jmp .link
+.text:  emit 48h, 8Bh, 8Bh              ; mov rcx,[rbx+slot]
+        emit_d r14d
+        runtime B_TEXT_EQ
+        emit 85h, 0C0h, 0Fh, 85h        ; test eax,eax / jnz
+.link:  mov ecx, r15d
+        call emit_link
+        mov r15d, ecx
+        cmp [tok], K_COMMA
+        je .value
+        xor ecx, ecx
+        call emit_jump
+        push rcx
+        mov ecx, r15d
+        call patch
+        call inner_block
+        mov ecx, ebx
+        call emit_jump
+        mov ebx, ecx
+        pop rcx
+        call patch
+        cmp [tok], K_X
+        je .case
+        cmp [tok], K_DE
+        jne .end
+        call next_token
+        call inner_block
+.end:   cmp [tok], K_TAA
+        require e, t_need_taa
+        mov ecx, ebx
+        call patch
+        pop r15
+        pop r14
+        pop r13
+        pop rbx
+        jmp next_token
+
+s_return:                               ; TAG [value] A
+        cmp [is_main], 0
+        require e, t_need_tga
+        call next_token
+        mov eax, T_VOID
+        cmp [tok], K_A
+        je .type
+        call expression
+.type:  mov rdx, [func]
+        mov ecx, [rdx+F_RET]
+        test ecx, ecx
+        jz .first
+        cmp eax, ecx
+        require e, t_type
+.first: mov [rdx+F_RET], eax
+        emit 0C3h
+        call sentence_end
+        jmp leaves
+
+s_finish:                               ; TGA
+        cmp [depth], 0
+        jne .emit
+        cmp [is_main], 0
+        require ne, t_need_tag
+.emit:  emit 31h, 0C9h                  ; xor ecx,ecx
+        runtime B_EXIT
+        call next_token
+leaves: inc [exits]
+        cmp [depth], 0
+        jne .end
+        mov [closed], 1
+.end:   ret
+
+; ---------------------------------------------------------------- the .exe
+
+SECTION_ALIGN = 1000h
+FILE_ALIGN = 200h
+HEADERS = 400h
+
+macro round reg, to { add reg, to - 1
+  and reg, -(to) }
+
+write_program:
+        ; Where each part goes
+        mov eax, dword [base+B_CODE]
+        mov [data_end], eax
+        mov r13, rdi
+        sub r13, [code]                 ; entry point, inside the generated code
+        lea rax, [rdi+34]               ; size of the start-up code below
+        sub rax, [code]
+        add eax, BASE_SIZE
+        add eax, 1000h
+        sub eax, [data_end]
+        mov [text_size], eax
+        add eax, [data_end]
+        round eax, SECTION_ALIGN
+        mov [texts_rva], eax
+        add eax, [texts_len]
+        round eax, SECTION_ALIGN
+        mov [vars_rva], eax
+
+        ; Start-up: bases, runtime, main program
+        lea ebx, [r13+1000h+BASE_SIZE]  ; address of the start-up code
+        mov eax, [texts_rva]
+        sub eax, ebx
+        sub eax, 7
+        emit 4Ch, 8Dh, 25h              ; lea r12,[texts]
+        emit_d eax
+        mov eax, [vars_rva]
+        sub eax, ebx
+        sub eax, 14
+        emit 48h, 8Dh, 1Dh              ; lea rbx,[variables]
+        emit_d eax
+        runtime B_INIT
+        mov rcx, [func]                 ; the last function is the main program
+        mov eax, [rcx+F_CODE]
+        mov rcx, rdi
+        sub rcx, [code]
+        sub eax, ecx
+        sub eax, 5
+        emit 0E8h
+        emit_d eax
+.pad:   mov rax, rdi
+        sub rax, [code]
+        sub rax, r13
+        cmp rax, 34
+        jae .padded
+        emit 0CCh
+        jmp .pad
+.padded:
+        ; Headers
+        lea rbx, [exe_headers]
+        lea eax, [r13+1000h+BASE_SIZE]
+        mov [rbx+h_entry-exe_headers], eax
+        mov eax, dword [base+B_IMPORTS]
+        mov [rbx+h_imports-exe_headers], eax
+        mov eax, dword [base+B_IMPORTS+4]
+        mov [rbx+h_imports-exe_headers+4], eax
+        mov eax, dword [base+B_IAT]
+        mov [rbx+h_iat-exe_headers], eax
+        mov eax, dword [base+B_IAT+4]
+        mov [rbx+h_iat-exe_headers+4], eax
+        ; .data
+        mov eax, [data_end]
+        sub eax, 1000h
+        mov [s_data+8], eax
+        mov [s_data+16], eax
+        ; .text
+        mov eax, [data_end]
+        mov [s_text+12], eax
+        mov eax, [text_size]
+        mov [s_text+8], eax
+        round eax, FILE_ALIGN
+        mov [s_text+16], eax
+        mov [h_code_size], eax
+        mov ecx, [s_data+16]
+        add ecx, HEADERS
+        mov [s_text+20], ecx
+        mov edx, [data_end]
+        mov [h_code_base], edx
+        ; .rdata
+        add ecx, eax
+        mov [s_texts+20], ecx
+        mov eax, [texts_rva]
+        mov [s_texts+12], eax
+        mov eax, [texts_len]
+        mov [s_texts+8], eax
+        round eax, FILE_ALIGN
+        mov [s_texts+16], eax
+        add ecx, eax
+        mov [file_size], ecx
+        ; .bss
+        mov eax, [vars_rva]
+        mov [s_vars+12], eax
+        mov ecx, [next_slot]
+        mov [s_vars+8], ecx
+        add eax, ecx
+        round eax, SECTION_ALIGN
+        mov [h_image_size], eax
+        ; Stack: every pending push at once, plus room for Windows (64 KB, criterion)
+        mov eax, [pushes]
+        shl rax, 3
+        add rax, 10000h
+        round rax, 1000h
+        mov [h_stack_commit], rax
+        mov ecx, 100000h
+        cmp rax, rcx
+        cmovb rax, rcx
+        mov [h_stack_reserve], rax
+
+        ; Put the file together
+        mov ecx, [file_size]
+        call reserve
+        mov r14, rax
+        lea rsi, [exe_headers]
+        mov rdi, r14
+        mov ecx, exe_headers_end - exe_headers
+        rep movsb
+        lea rsi, [base]
+        lea rdi, [r14+HEADERS]
+        mov ecx, BASE_SIZE
+        rep movsb
+        mov rsi, [code]
+        lea rcx, [r13+34]
+        rep movsb
+        mov rsi, [texts]
+        mov edi, [s_texts+20]
+        add rdi, r14
+        mov ecx, [texts_len]
+        rep movsb
+
+        push rbp
+        mov rbp, rsp
+        and rsp, -16
+        sub rsp, 64
+        mov rcx, [out_name]
+        mov edx, 40000000h
+        xor r8d, r8d
+        xor r9d, r9d
+        mov qword [rsp+32], 2
+        mov qword [rsp+40], 80h
+        mov qword [rsp+48], 0
+        call [CreateFileW]
+        lea rdx, [t_no_write]
+        cmp rax, -1
+        je plain_error
+        mov rbx, rax
+        mov rcx, rax
+        mov rdx, r14
+        mov r8d, [file_size]
+        lea r9, [moved]
+        mov qword [rsp+32], 0
+        call [WriteFile]
+        lea rdx, [t_no_write]
+        mov eax, [moved]
+        cmp eax, [file_size]
+        jne plain_error
+        mov rcx, rbx
+        call [CloseHandle]
+        leave
+        lea rdx, [t_done]
+        call print_z
+        mov eax, [file_size]
+        call print_num
+        lea rdx, [t_bytes]
+        jmp print_z
+
+; ---------------------------------------------------------------- data
+
+section '.data' data readable writeable
+
+macro word_list [text, id] {
+  forward
+    local .s
+    .s: db text
+    rb 8 - ($ - .s)
+    dq id }
+
+; Words that start a sentence go first and together; their order is the order of "handlers"
+K_FIRST = K_WORD
+K_Z = K_WORD
+K_W = K_WORD+1
+K_I = K_WORD+2
+K_V = K_WORD+3
+K_MI = K_WORD+4
+K_S = K_WORD+5
+K_G = K_WORD+6
+K_U = K_WORD+7
+K_TAG = K_WORD+8
+K_TGA = K_WORD+9
+K_LAST = K_TGA
+K_M = K_WORD+10
+K_L = K_WORD+11
+K_T = K_WORD+12
+K_Y = K_WORD+13
+K_X = K_WORD+14
+K_A = K_WORD+15
+K_C = K_WORD+16
+K_P = K_WORD+17
+K_KR = K_WORD+18
+K_DE = K_WORD+19
+K_NQ = K_WORD+20
+K_BJ = K_WORD+21
+K_JB = K_WORD+22
+K_BO = K_WORD+23
+K_JO = K_WORD+24
+K_OJ = K_WORD+25
+K_TAA = K_WORD+26
+K_INT = K_WORD+27               ; INT, TX, LOG in the order of the types
+K_TX = K_WORD+28
+K_LOG = K_WORD+29
+K_PENDING = K_WORD+30
+K_FIN = K_WORD+31
+
+align 8
+words:
+        word_list 'Z',K_Z, 'W',K_W, 'I',K_I, 'V',K_V, 'MI',K_MI, 'S',K_S, 'G',K_G, 'U',K_U
+        word_list 'TAG',K_TAG, 'TGA',K_TGA, 'M',K_M, 'L',K_L, 'T',K_T, 'Y',K_Y, 'X',K_X, 'A',K_A
+        word_list 'C',K_C, 'P',K_P, 'KR',K_KR, 'DE',K_DE, 'NQ',K_NQ, 'BJ',K_BJ, 'JB',K_JB
+        word_list 'BO',K_BO, 'JO',K_JO, 'OJ',K_OJ, 'TAA',K_TAA, 'INT',K_INT, 'TX',K_TX, 'LOG',K_LOG
+        word_list 'DEC',K_PENDING, 'LF',K_PENDING, 'LOGAR',K_PENDING, 'FIN',K_FIN
+        dq 0
+handlers:
+        dd s_let - handlers, s_const - handlers, s_inner - handlers, s_show - handlers
+        dd s_call - handlers, s_if - handlers, s_while - handlers, s_select - handlers
+        dd s_return - handlers, s_finish - handlers
+comparisons:
+        dw '==', CC_E, '<=', 0Eh, '=<', 0Eh, '>=', 0Dh, '=>', 0Dh, 0
+
+t_usage         db 'Uso: adn programa.adn [programa.exe]', 0
+t_no_file       db 'No se puede leer el programa', 0
+t_no_write      db 'No se puede escribir el .exe (¿está abierto?)', 0
+t_too_big       db 'El programa pasa de 16 MB', 0
+t_memory        db 'no alcanza la memoria', 0
+t_empty         db 'no hay ningún programa: falta un M', 0
+t_done          db 'Listo: ', 0
+t_bytes         db ' bytes', 10, 0
+t_newline       db 10, 0
+t_line          db 'Error en la línea ', 0
+t_colon         db ': ', 0
+t_near          db ' (en: ', 0
+t_near_end      db ')', 0
+t_strange       db 'no conozco ese signo', 0
+t_unknown       db 'no conozco esa palabra', 0
+t_pending       db 'eso todavía no está en esta versión', 0
+t_fin           db 'el FIN se escribe TAA (cierra), TAG (devuelve) o TGA (termina)', 0
+t_open_text     db 'el texto no se cierra', 0
+t_overflow      db 'el número no entra en 64 bits', 0
+t_need_a        db 'falta la A que termina la sentencia', 0
+t_need_m        db 'se esperaba M', 0
+t_need_t        db 'falta la T después de la condición', 0
+t_need_x        db 'después de U va una X', 0
+t_need_taa      db 'falta TAA para cerrar el bloque', 0
+t_need_de       db 'KR obliga a cerrar con DE', 0
+t_need_y        db 'sin KR, el "si no" se escribe Y', 0
+t_need_tag      db 'la función tiene que terminar con TAG', 0
+t_need_tga      db 'el programa principal tiene que terminar con TGA', 0
+t_extra_taa     db 'este TAA no cierra nada', 0
+t_late_input    db 'L va al principio, antes de las sentencias', 0
+t_need_sentence db 'se esperaba una sentencia', 0
+t_extra         db 'sobra texto después del final', 0
+t_need_name     db 'se esperaba un nombre en minúscula', 0
+t_need_type     db 'falta el tipo: INT, TX o LOG', 0
+t_need_value    db 'se esperaba un valor', 0
+t_need_open     db 'falta el paréntesis (', 0
+t_need_close    db 'falta el paréntesis )', 0
+t_need_comma    db 'falta una coma', 0
+t_few_args      db 'falta un argumento', 0
+t_many_args     db 'sobra un argumento', 0
+t_need_int      db 'se esperaba un número', 0
+t_need_log      db 'se esperaba si o no', 0
+t_type          db 'el tipo no coincide', 0
+t_order         db 'eso sólo se compara con H== o P', 0
+t_const         db 'una constante no se puede cambiar', 0
+t_repeated      db 'ese nombre ya está usado', 0
+t_no_var        db 'esa variable no existe', 0
+t_no_func       db 'esa función no está definida antes', 0
+t_no_value      db 'esa función no devuelve un valor', 0
+t_fixed         db 'nada adentro del G cambia su condición: no terminaría nunca', 0
+t_deep          db 'demasiados bloques o paréntesis uno adentro de otro', 0
+
+align 8
+exe_headers:
+        dw 'MZ'
+        rb 58
+        dd h_pe - exe_headers
+        align 8
+h_pe:   dd 'PE'
+        dw 8664h, 4                     ; x86-64, four sections
+        dd 0, 0, 0
+        dw 240, 23h                     ; no relocations, executable, large addresses
+        dw 20Bh, 0
+h_code_size dd 0
+        dd 0, 0
+h_entry dd 0
+h_code_base dd 0
+        dq 140000000h
+        dd SECTION_ALIGN, FILE_ALIGN
+        dw 6, 0, 0, 0, 6, 0
+        dd 0
+h_image_size dd 0
+        dd HEADERS, 0
+        dw 3, 8100h                     ; console; no execution in data
+h_stack_reserve dq 0
+h_stack_commit dq 0
+        dq 100000h, 1000h
+        dd 0, 16
+        dq 0
+h_imports dd 0, 0
+        dq 10 dup 0
+h_iat   dd 0, 0
+        dq 3 dup 0
+s_data: db '.data', 0, 0, 0
+        dd 0, 1000h, 0, HEADERS, 0, 0, 0, 0C0000040h
+s_text: db '.text', 0, 0, 0
+        dd 0, 0, 0, 0, 0, 0, 0, 60000020h
+s_texts: db '.rdata', 0, 0
+        dd 0, 0, 0, 0, 0, 0, 0, 40000040h
+s_vars: db '.bss', 0, 0, 0, 0
+        dd 0, 0, 0, 0, 0, 0, 0, 0C0000080h
+exe_headers_end:
+
+align 8
+base:   file 'base.bin'
+BASE_SIZE = $ - base
+
+align 8
+stack_limit dq ?
+out_handle  dq ?
+in_name     dq ?
+out_name    dq ?
+src         dq ?
+src_len     dq ?
+code        dq ?
+code_cap    dq ?
+texts       dq ?
+vars        dq ?
+funcs       dq ?
+args        dq ?
+refs        dq ?                ; variables read, in order
+writes      dq ?                ; variables written, in order
+func        dq ?                ; function being compiled
+tok_ptr     dq ?
+tok_val     dq ?
+load_start  dq ?
+load_end    dq ?
+load_val    dq ?
+cmp_end     dq ?                ; end of the last comparison emitted
+moved       dd ?, ?
+nvars       dd ?, ?
+nwrites     dd ?, ?
+argc        dd ?
+old_cp      dd ?
+line        dd ?
+tok         dd ?
+tok_len     dd ?
+tok_line    dd ?
+prev_line   dd ?
+load_kind   dd ?
+texts_len   dd ?
+next_slot   dd ?
+nfuncs      dd ?
+total_funcs dd ?
+nargs       dd ?
+nrefs       dd ?
+exits       dd ?                ; TAG and TGA seen
+depth       dd ?
+pushes      dd ?
+data_end    dd ?
+text_size   dd ?
+texts_rva   dd ?
+vars_rva    dd ?
+file_size   dd ?
+is_main     db ?
+closed      db ?
+digits      rb 16
+digits_end:
+
+section '.idata' import data readable writeable
+        dd 0, 0, 0, rva kernel_name, rva kernel_table
+        dd 0, 0, 0, rva shell_name, rva shell_table
+        dd 0, 0, 0, 0, 0
+macro imports_of table, [name] {
+  common
+    table:
+  forward
+    name dq rva n_#name
+  common
+    dq 0
+  forward
+    align 2
+    n_#name dw 0
+    db `name, 0 }
+align 8
+imports_of kernel_table, GetStdHandle, WriteFile, ReadFile, CreateFileW, CloseHandle, GetFileSizeEx, \
+           VirtualAlloc, GetConsoleOutputCP, SetConsoleOutputCP, GetCommandLineW, ExitProcess
+align 8
+imports_of shell_table, CommandLineToArgvW
+kernel_name db 'KERNEL32.DLL', 0
+shell_name  db 'SHELL32.DLL', 0

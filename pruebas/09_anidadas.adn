@@ -1,0 +1,25 @@
+# espera: 10
+# espera: 21
+# espera: 1 2 3
+# espera: 120
+M mas
+L a INT, b INT A
+TAG a BJ b A
+M trio
+L a INT, b INT, c INT A
+V a, b, c A
+TAG A
+M factorial
+L n INT A
+Z r 1 A
+G n H> 1
+    Z r r BO n A
+    Z n n JB 1 A
+TAA
+TAG r A
+M principal
+V MI mas (MI mas (1, 2), MI mas (3, 4)) A
+V MI mas (1, 2) BJ 2 BO MI mas (4, 5) A
+MI trio (1, 2, 3) A
+V MI factorial (5) A
+TGA

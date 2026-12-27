@@ -1,0 +1,7 @@
+# error: línea 4: nada adentro del G cambia su condición
+M p
+Z i 1 A
+G i H< 5
+V i A
+TAA
+TGA

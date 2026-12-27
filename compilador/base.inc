@@ -1,0 +1,20 @@
+; Positions in the table at the start of base.bin (see base.asm)
+B_CODE      = 0
+B_END       = 4
+B_STATE     = 8
+B_IMPORTS   = 12
+B_IAT       = 20
+B_INIT      = 28
+B_EXIT      = 32
+B_INT       = 36                ; INT, TX, LOG in the order of the types
+B_TEXT      = 40
+B_LOG       = 44
+B_SPACE     = 48
+B_LINE      = 52
+B_READ_INT  = 56                ; same order
+B_READ_TEXT = 60
+B_READ_LOG  = 64
+B_DIV       = 68
+B_REM       = 72
+B_OVERFLOW  = 76
+B_TEXT_EQ   = 80

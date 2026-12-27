@@ -1,0 +1,15 @@
+# Suma de 1 a n
+M suma
+L n INT A
+Z total 0 A
+Z i 1 A
+G i H<= n
+    Z total total BJ i A
+    Z i i BJ 1 A
+TAA
+TAG total A
+
+M principal
+L n INT A
+V "la suma de 1 a", n, "es", MI suma (n) A
+TGA

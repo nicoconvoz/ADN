@@ -1,0 +1,6 @@
+# error: esa función no devuelve un valor
+M f
+TAG A
+M p
+V MI f () A
+TGA

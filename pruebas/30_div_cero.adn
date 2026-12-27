@@ -1,0 +1,7 @@
+# espera: antes
+# falla: línea 6: división por cero
+M principal
+Z c 0 A
+V "antes" A
+V 10 JO c A
+TGA

@@ -1,0 +1,28 @@
+# espera: uno
+# espera: dos o tres
+# espera: dos o tres
+# espera: otro
+# espera: perro ladra
+# espera: fin
+M decir
+L n INT A
+U n
+X 1 V "uno" A
+X 2, 3 V "dos o tres" A
+DE V "otro" A
+TAA
+TAG A
+M principal
+Z i 1 A
+G i H<= 4
+    MI decir (i) A
+    Z i i BJ 1 A
+TAA
+Z bicho "perro" A
+U bicho
+X "gato" V "gato maulla" A
+X "perro" V "perro ladra" A
+TAA
+U 7 X 8 V "no" A TAA
+V "fin" A
+TGA

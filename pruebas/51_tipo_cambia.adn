@@ -1,0 +1,5 @@
+# error: línea 4: el tipo no coincide
+M p
+Z e 30 A
+Z e "hola" A
+TGA

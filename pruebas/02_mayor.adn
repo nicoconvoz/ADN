@@ -1,0 +1,16 @@
+# espera: 9
+# espera: 9
+# espera: -2
+M mayor
+L a INT, b INT A
+S a H> b T
+    TAG a A
+Y
+    TAG b A
+TAA
+TAG 0 A
+M principal
+V MI mayor (9, 4) A
+V MI mayor (4, 9) A
+V MI mayor (-2, -7) A
+TGA

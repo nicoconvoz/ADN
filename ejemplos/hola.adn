@@ -1,0 +1,12 @@
+# Pregunta el nombre y la edad
+M principal
+L nombre TX, edad INT A
+V "Hola,", nombre A
+S edad H< 18 T
+    V "Todavía sos menor" A
+KR edad H< 65 T
+    V "Sos adulto" A
+DE
+    V "Sos mayor" A
+TAA
+TGA

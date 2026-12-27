@@ -1,0 +1,8 @@
+# espera: 0 no
+# espera: 5
+M principal
+I n INT, l LOG A
+V n, l A
+Z n 5 A
+V n A
+TGA

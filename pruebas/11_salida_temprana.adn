@@ -1,0 +1,14 @@
+# espera: 3
+# espera: chau
+M buscar
+Z i 0 A
+G si
+    Z i i BJ 1 A
+    S i H== 3 T TAG i A TAA
+TAA
+TAG 0 A
+M principal
+V MI buscar () A
+S si T V "chau" A TGA TAA
+V "nunca" A
+TGA

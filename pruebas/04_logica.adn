@@ -1,0 +1,16 @@
+# espera: si no si
+# espera: no si
+# espera: si si no
+# espera: corto
+# espera: si
+# espera: no si si
+M principal
+Z a 3 A
+Z b 5 A
+V a H< b, a H== b, a P b A
+V a H>= b, a H<= b A
+V a H< b C b H< 9, a H> b NQ b H== 5, P (a H< b) A
+S a H== 3 NQ 1 JO 0 H== 1 T V "corto" A TAA
+V P a H== b A
+V si H== no, si P no, P a H> b C si A
+TGA

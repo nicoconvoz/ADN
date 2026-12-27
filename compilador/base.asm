@@ -1,0 +1,528 @@
+; ADN runtime base. Assembled as a raw image and copied by the compiler into every program it writes.
+;
+; Layout: one data part (table, imports, messages; read/write) and one code part (read/execute). Both keep
+; the addresses they have here, so the compiler only reads the table to know where each routine is.
+;
+; Register contract with the generated code:
+;   rbx = start of the zeroed area (runtime state first, then one slot per variable)
+;   r12 = start of the program's texts
+;   rax = value being computed; rcx, rdx, r8-r11 are scratch
+; Texts are a pointer to: qword length, bytes (UTF-8).
+; Generated code pushes freely, so every routine that calls Windows aligns the stack itself.
+
+format binary
+use64
+org 1000h
+
+; Runtime state, relative to rbx
+OUTLEN  = 0
+HOUT    = 8
+HIN     = 16
+HERR    = 24
+OUTCON  = 32
+INCON   = 40
+OLDCP   = 48
+HHEAP    = 56
+INPOS   = 64
+INEND   = 72
+MOVED   = 80
+NUMEND  = 160                   ; digits are written backwards from here (a 64-bit value needs 20)
+OUTBUF  = 256
+OUTCAP  = 65536                 ; criterion, not a measurement
+INBUF   = OUTBUF + OUTCAP
+INCAP   = 4096
+WIDEBUF = INBUF + INCAP
+WIDECAP = 1024                  ; UTF-16 units; at most 3 UTF-8 bytes each, so they fit in INCAP
+STATE   = WIDEBUF + WIDECAP*2
+
+; Table read by the compiler (dwords, same order as base.inc)
+table:
+        dd code_start
+        dd image_end
+        dd STATE
+        dd imports, imports_end - imports
+        dd iat, iat_end - iat
+        dd rt_init, rt_exit
+        dd rt_int, rt_text, rt_log, rt_space, rt_line
+        dd rt_read_int, rt_read_text, rt_read_log
+        dd rt_div, rt_rem, rt_overflow, rt_text_eq
+
+align 8
+imports:
+        dd names_list, 0, 0, kernel_name, iat
+        dd 0, 0, 0, 0, 0
+imports_end:
+
+macro api_list [name] {
+  common
+    names_list:
+  forward
+    dq n_#name
+  common
+    dq 0
+    iat:
+  forward
+    name dq n_#name
+  common
+    dq 0
+    iat_end:
+  forward
+    align 2
+    n_#name dw 0
+    db `name, 0
+}
+align 8
+api_list GetStdHandle, GetFileType, WriteFile, ReadFile, ReadConsoleW, WideCharToMultiByte, \
+         GetConsoleOutputCP, SetConsoleOutputCP, GetProcessHeap, HeapAlloc, HeapReAlloc, HeapFree, ExitProcess
+kernel_name db 'KERNEL32.DLL', 0
+
+macro message name, text {
+  local .e
+  name db text
+  .e:
+  name#_len = .e - name
+}
+message m_line,     'Error en la línea '
+message m_overflow, 'el número no entra en 64 bits'
+message m_zero,     'división por cero'
+message m_not_int,  'se esperaba un entero'
+message m_not_log,  'se esperaba si o no'
+message m_no_input, 'se terminó la entrada'
+message m_memory,   'no alcanza la memoria'
+message m_colon,    ': '
+message m_prompt,   '? '
+message m_yes,      'si'
+message m_no,       'no'
+message m_space,    ' '
+message m_newline,  10
+
+align 1000h
+code_start:
+
+macro enter_api { push rbp
+  mov rbp, rsp
+  and rsp, -16
+  sub rsp, 64 }
+macro leave_api { leave
+  ret }
+
+rt_init:
+        enter_api
+        mov ecx, -11
+        call [GetStdHandle]
+        mov [rbx+HOUT], rax
+        mov rcx, rax
+        call [GetFileType]
+        cmp eax, 2                      ; FILE_TYPE_CHAR
+        sete byte [rbx+OUTCON]
+        mov ecx, -10
+        call [GetStdHandle]
+        mov [rbx+HIN], rax
+        mov rcx, rax
+        call [GetFileType]
+        cmp eax, 2
+        sete byte [rbx+INCON]
+        mov ecx, -12
+        call [GetStdHandle]
+        mov [rbx+HERR], rax
+        call [GetProcessHeap]
+        mov [rbx+HHEAP], rax
+        call [GetConsoleOutputCP]
+        mov [rbx+OLDCP], rax
+        mov ecx, 65001
+        call [SetConsoleOutputCP]
+        leave_api
+
+; ecx = exit code
+rt_exit:
+        enter_api
+        mov [rsp+40], rcx
+        call rt_flush
+        mov ecx, [rbx+OLDCP]            ; leave the console as it was
+        test ecx, ecx
+        jz .out
+        call [SetConsoleOutputCP]
+.out:   mov ecx, [rsp+40]
+        call [ExitProcess]
+
+rt_flush:
+        enter_api
+        mov r8, [rbx+OUTLEN]
+        test r8, r8
+        jz .end
+        mov rcx, [rbx+HOUT]
+        lea rdx, [rbx+OUTBUF]
+        lea r9, [rbx+MOVED]
+        mov qword [rsp+32], 0
+        call [WriteFile]
+        mov qword [rbx+OUTLEN], 0
+.end:   leave_api
+
+; rdx = bytes, rcx = count
+rt_write:
+        push rsi
+        push rdi
+        mov rsi, rdx
+.more:  test rcx, rcx
+        jz .end
+        mov eax, OUTCAP
+        sub rax, [rbx+OUTLEN]
+        jnz .room
+        push rcx
+        call rt_flush
+        pop rcx
+        jmp .more
+.room:  cmp rax, rcx
+        cmova rax, rcx
+        lea rdi, [rbx+OUTBUF]
+        add rdi, [rbx+OUTLEN]
+        add [rbx+OUTLEN], rax
+        sub rcx, rax
+        xchg rcx, rax
+        rep movsb
+        mov rcx, rax
+        jmp .more
+.end:   pop rdi
+        pop rsi
+        ret
+
+rt_int:
+        push rdi
+        lea rdi, [rbx+NUMEND]
+        mov r8, rax
+        test rax, rax
+        jns .digits
+        neg rax                         ; the minimum stays the same and is right as unsigned
+.digits:
+        mov ecx, 10
+.next:  xor edx, edx
+        div rcx
+        add dl, '0'
+        dec rdi
+        mov [rdi], dl
+        test rax, rax
+        jnz .next
+        test r8, r8
+        jns .write
+        dec rdi
+        mov byte [rdi], '-'
+.write: mov rdx, rdi
+        lea rcx, [rbx+NUMEND]
+        sub rcx, rdi
+        pop rdi
+        jmp rt_write
+
+rt_text:
+        mov rcx, [rax]
+        lea rdx, [rax+8]
+        jmp rt_write
+
+rt_log:
+        test eax, eax
+        lea rdx, [m_yes]
+        lea rax, [m_no]
+        cmovz rdx, rax
+        mov ecx, 2
+        jmp rt_write
+
+rt_space:
+        lea rdx, [m_space]
+        mov ecx, 1
+        jmp rt_write
+
+; End of a V sentence. A console sees each line at once; files and pipes are written in blocks.
+rt_line:
+        lea rdx, [m_newline]
+        mov ecx, 1
+        call rt_write
+        cmp byte [rbx+OUTCON], 0
+        jne rt_flush
+        ret
+
+; r8d = source line, rdx = message, ecx = its length. Does not return.
+rt_fail:
+        push rcx
+        push rdx
+        push r8
+        call rt_flush
+        mov rax, [rbx+HERR]
+        mov [rbx+HOUT], rax
+        lea rdx, [m_line]
+        mov ecx, m_line_len
+        call rt_write
+        pop rax
+        call rt_int
+        lea rdx, [m_colon]
+        mov ecx, m_colon_len
+        call rt_write
+        pop rdx
+        pop rcx
+        call rt_write
+        lea rdx, [m_newline]
+        mov ecx, 1
+        call rt_write
+        mov ecx, 1
+        jmp rt_exit
+
+macro fail text { lea rdx, [text]
+  mov ecx, text#_len
+  jmp rt_fail }
+
+rt_overflow:
+        fail m_overflow
+
+; rax / rcx, r8d = line. The quotient is cut towards zero; the rest has the sign of the dividend.
+rt_div:
+        test rcx, rcx
+        jz .zero
+        cmp rcx, -1
+        je .minus
+        cqo
+        idiv rcx
+        ret
+.minus: neg rax
+        jo rt_overflow
+        ret
+.zero:  fail m_zero
+
+rt_rem:
+        test rcx, rcx
+        jz rt_div.zero
+        cmp rcx, -1
+        je .none
+        cqo
+        idiv rcx
+        mov rax, rdx
+        ret
+.none:  xor eax, eax
+        ret
+
+; rax, rcx = texts -> rax = 1 if equal
+rt_text_eq:
+        push rsi
+        push rdi
+        mov rsi, rax
+        mov rdi, rcx
+        xor eax, eax
+        mov rcx, [rsi]
+        cmp rcx, [rdi]
+        jne .end
+        add rsi, 8
+        add rdi, 8
+        cmp rcx, rcx                    ; two empty texts are equal
+        repe cmpsb
+        sete al
+.end:   pop rdi
+        pop rsi
+        ret
+
+; Refills the input buffer. rax = bytes available, 0 at the end of the input.
+rt_fill:
+        enter_api
+        mov qword [rbx+MOVED], 0
+        mov rcx, [rbx+HIN]
+        lea r9, [rbx+MOVED]
+        mov qword [rsp+32], 0
+        cmp byte [rbx+INCON], 0
+        jne .console
+        lea rdx, [rbx+INBUF]
+        mov r8d, INCAP
+        call [ReadFile]
+        mov eax, [rbx+MOVED]
+        jmp .got
+.console:                               ; ReadFile loses accents on a console
+        lea rdx, [rbx+WIDEBUF]
+        mov r8d, WIDECAP
+        call [ReadConsoleW]
+        mov r9d, [rbx+MOVED]
+        xor eax, eax
+        test r9d, r9d
+        jz .got
+        cmp word [rbx+WIDEBUF], 1Ah     ; Ctrl+Z
+        je .got
+        mov ecx, 65001
+        xor edx, edx
+        lea r8, [rbx+WIDEBUF]
+        lea rax, [rbx+INBUF]
+        mov [rsp+32], rax
+        mov qword [rsp+40], INCAP
+        mov qword [rsp+48], 0
+        mov qword [rsp+56], 0
+        call [WideCharToMultiByte]
+.got:   mov eax, eax
+        mov qword [rbx+INPOS], 0
+        mov [rbx+INEND], rax
+        leave_api
+
+; rax = name of what is being read, r8d = line -> rax = new text with the whole line
+rt_read_text:
+        push rsi
+        push rdi
+        push r13
+        push r14
+        mov r14d, r8d
+        cmp byte [rbx+INCON], 0
+        je .start
+        call rt_text
+        lea rdx, [m_prompt]
+        mov ecx, m_prompt_len
+        call rt_write
+.start: call rt_flush
+        mov r13d, 64                    ; first capacity; doubles when full
+        call .alloc
+        xor edi, edi
+.next:  mov rax, [rbx+INPOS]
+        cmp rax, [rbx+INEND]
+        jb .take
+        call rt_fill
+        test rax, rax
+        jz .eof
+        xor eax, eax
+.take:  mov cl, [rbx+rax+INBUF]
+        inc qword [rbx+INPOS]
+        cmp cl, 10
+        je .line
+        cmp rdi, r13
+        jb .store
+        push rcx
+        add r13, r13
+        call .grow
+        pop rcx
+.store: mov [rsi+rdi+8], cl
+        inc rdi
+        jmp .next
+.eof:   test rdi, rdi
+        jz .none
+.line:  test rdi, rdi
+        jz .done
+        cmp byte [rsi+rdi+7], 13
+        jne .done
+        dec rdi
+.done:  mov [rsi], rdi
+        mov rax, rsi
+        pop r14
+        pop r13
+        pop rdi
+        pop rsi
+        ret
+.none:  mov r8d, r14d
+        fail m_no_input
+.alloc: enter_api
+        mov rcx, [rbx+HHEAP]
+        xor edx, edx
+        lea r8, [r13+8]
+        call [HeapAlloc]
+        jmp .check
+.grow:  enter_api
+        mov rcx, [rbx+HHEAP]
+        xor edx, edx
+        mov r8, rsi
+        lea r9, [r13+8]
+        call [HeapReAlloc]
+.check: mov rsi, rax
+        leave
+        test rax, rax
+        jz .full
+        ret
+.full:  mov r8d, r14d
+        fail m_memory
+
+; Reads a line and returns it without surrounding blanks: rsi = first byte, rdi = end, rax = the text
+read_trimmed:
+        call rt_read_text
+        lea rsi, [rax+8]
+        mov rdi, rsi
+        add rdi, [rax]
+.left:  cmp rsi, rdi
+        jae .end
+        cmp byte [rsi], ' '
+        ja .right
+        inc rsi
+        jmp .left
+.right: cmp byte [rdi-1], ' '
+        ja .end
+        dec rdi
+        jmp .right
+.end:   ret
+
+free_text:                              ; rax = text
+        enter_api
+        mov rcx, [rbx+HHEAP]
+        xor edx, edx
+        mov r8, rax
+        call [HeapFree]
+        leave_api
+
+rt_read_int:
+        push rsi
+        push rdi
+        push r13
+        push r14
+        mov r14d, r8d
+        call read_trimmed
+        mov r13, rax
+        mov r8d, r14d
+        xor r9d, r9d                    ; 1 = negative
+        cmp rsi, rdi
+        jae .bad
+        cmp byte [rsi], '-'
+        jne .digits
+        inc r9d
+        inc rsi
+        cmp rsi, rdi
+        jae .bad
+.digits:
+        xor eax, eax                    ; accumulates as negative, so the minimum also fits
+.next:  movzx ecx, byte [rsi]
+        sub ecx, '0'
+        cmp ecx, 9
+        ja .bad
+        imul rax, rax, 10
+        jo rt_overflow
+        sub rax, rcx
+        jo rt_overflow
+        inc rsi
+        cmp rsi, rdi
+        jb .next
+        test r9d, r9d
+        jnz .ready
+        neg rax
+        jo rt_overflow
+.ready: xchg rax, r13
+        call free_text
+        mov rax, r13
+        pop r14
+        pop r13
+        pop rdi
+        pop rsi
+        ret
+.bad:   fail m_not_int
+
+rt_read_log:
+        push rsi
+        push rdi
+        push r13
+        push r14
+        mov r14d, r8d
+        call read_trimmed
+        mov r8d, r14d
+        sub rdi, rsi
+        cmp rdi, 2
+        jne .bad
+        xor r13d, r13d
+        cmp word [rsi], 'no'
+        je .ready
+        inc r13d
+        cmp word [rsi], 'si'
+        jne .bad
+.ready: call free_text
+        mov eax, r13d
+        pop r14
+        pop r13
+        pop rdi
+        pop rsi
+        ret
+.bad:   fail m_not_log
+
+align 16
+image_end:

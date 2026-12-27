@@ -1,0 +1,17 @@
+# espera: hola ñandú
+# espera: total 12
+# espera: si
+# espera: si
+# espera:
+# espera: [  ]
+M principal
+Z saludo "hola ñandú" A
+W doce 12 A
+V saludo A
+V "total", doce A
+V saludo H== "hola ñandú" A
+V saludo P "chau" A
+V A
+I vacio TX A
+V "[", vacio, "]" A
+TGA
