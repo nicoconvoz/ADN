@@ -1,0 +1,8 @@
+# error: línea 5: se esperaba si o no
+M p
+Z i 2 A
+Z j 2 A
+G i, j KR 5
+    V i A
+TAA
+TGA

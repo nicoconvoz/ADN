@@ -75,6 +75,12 @@ macro emit [b] { forward
   inc rdi }
 macro emit_d value { mov dword [rdi], value
   add rdi, 4 }
+macro put [b] { common local .text, .past
+  jmp .past
+.text db b, 0
+.past:
+  lea rdx, [.text]
+  call put_z }
 macro runtime name { mov ecx, name
   call emit_runtime }
 
@@ -163,6 +169,8 @@ start:
         jne plain_error
         mov rcx, rbx
         call [CloseHandle]
+
+        call expand_loops
 
         ; Tables: a variable, function or call needs at least 4 source bytes
         mov rcx, [src_len]
@@ -387,6 +395,8 @@ next_token:
         je .blank
         cmp al, 10
         je .newline
+        cmp al, 2
+        je .given
         cmp al, '#'
         jne .word
 .comment:
@@ -396,6 +406,20 @@ next_token:
         je .space
         test al, al
         jnz .comment
+        jmp .space
+.given: cmp [nested], 0                 ; the line, see nidos.inc
+        je .word
+        xor ecx, ecx
+.given_digit:
+        inc rsi
+        movzx eax, byte [rsi]
+        sub eax, '0'
+        jb .given_end
+        imul ecx, ecx, 10
+        add ecx, eax
+        jmp .given_digit
+.given_end:
+        mov [line], ecx
         jmp .space
 .newline:
         inc [line]
@@ -435,6 +459,11 @@ next_token:
         cmp al, 128
         jae .name
 .strange:
+        cmp al, 1                       ; a name of nidos.inc
+        jne .unknown_sign
+        cmp [nested], 0
+        jne .name
+.unknown_sign:
         lea rdx, [t_strange]
         jmp compile_error
 .zero:  mov [tok_len], 0
@@ -944,6 +973,7 @@ include 'espejo.inc'
 include 'enteros.inc'
 include 'relacion.inc'
 include 'puerta.inc'
+include 'nidos.inc'
 
 ; ---------------------------------------------------------------- expressions
 
@@ -2441,7 +2471,7 @@ comparisons:
 t_usage         db 'Uso: adn programa.adn [programa.exe]', 0
 t_no_file       db 'No se puede leer el programa', 0
 t_no_write      db 'No se puede escribir el .exe (¿está abierto?)', 0
-t_too_big       db 'El programa pasa de 16 MB', 0
+t_too_big       db 'El programa pasa de 8 MB', 0
 t_memory        db 'no alcanza la memoria', 0
 t_empty         db 'no hay ningún programa: falta un M', 0
 t_done          db 'Listo: ', 0
@@ -2497,6 +2527,14 @@ t_rows          db 'las filas no miden lo mismo', 0
 t_sizes         db 'cada dimensión lleva un tamaño', 0
 t_need_z        db 'falta Z y el valor inicial', 0
 t_fixed         db 'nada adentro del G cambia su condición: no terminaría nunca', 0
+t_way           db 'el que se mueve solo sube con H< o H<=, o baja con H> o H>=', 0
+t_moved         db 'ese número lo maneja el G: adentro no se cambia', 0
+t_zero_end      db '0'
+t_and_not       db 'C P ', 0
+t_if_not        db 'S P ', 0
+t_step_up       db 'BJ 1 A ', 0
+t_step_down     db 'JB 1 A ', 0
+ways            db 'H<  H>= H<= H>  '
 t_deep          db 'demasiados bloques o paréntesis uno adentro de otro', 0
 
 align 8
@@ -2652,6 +2690,16 @@ regs_taken  dd ?
 learning    dd ?
 align 8
 stack_limit dq ?
+nest_out    dq ?                ; see nidos.inc
+skipped_end dq ?
+key_link    dq ?
+nested      dd ?
+nests       dd ?
+nest_ids    dd ?
+in_struct   dd ?
+skipped_len dd ?
+nest_digits rb 16
+nest_name   rb 2
 out_handle  dq ?
 in_name     dq ?
 out_name    dq ?

@@ -1,0 +1,8 @@
+# error: línea 6: ese número lo maneja el G
+M p
+Z i 2 A
+Z j 2 A
+G i, j
+    Z j 5 A
+TAA
+TGA

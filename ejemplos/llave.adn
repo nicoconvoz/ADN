@@ -1,0 +1,11 @@
+# Dos bucles en una línea: f sube, c baja, y la llave abre los dos al encontrar el 60
+M principal
+FII m (10 20 30) (40 50 60) (70 80 90) A
+Z f 1 A
+Z c 3 A
+Z hallado no A
+G f H<= 3 KR hallado, c
+    Z hallado LF m (f, c) H== 60 A
+TAA
+V "fila", f, "columna", c A
+TGA

@@ -20,6 +20,8 @@ abren o cierran bloques. `#` empieza un comentario.
 | `S cond T … KR cond T … DE … TAA` | varias condiciones; con `KR`, `DE` es obligatorio |
 | `G cond … TAA` | repite mientras se cumpla |
 | `G i … TAA` | con un entero, repite mientras no sea cero |
+| `G i, j H<= 5 … TAA` | un bucle adentro de otro, en una línea |
+| `G i KR cond, j … TAA` | con `KR`, la llave que abre ese bucle |
 | `U valor X 1 … X 2, 3 … DE … TAA` | elige según el valor |
 | `BJ` `JB` `BO` `JO` `OJ` | suma, resta, producto, división, resto |
 | `H==` `H<` `H>` `H<=` `H>=` `P` | comparaciones; `P` entre dos valores es "distinto" |
@@ -55,6 +57,27 @@ línea.
 devuelve la mitad cuando usa un cuarto. Una matriz hecha con tamaño guarda sólo lo que difiere de su valor inicial, y pasa
 a guardarse entera cuando su tabla ocuparía lo mismo. Medido: una `FX` de diez mil millones de lugares con un millón
 escritos ocupa 33 MB (51 MB mientras crece); una `FII` llena de 1000 × 1000, 8 MB.
+
+## Bucles en una línea
+
+```
+G f H<= 3 KR hallado, c
+    Z hallado LF m (f, c) H== 60 A
+TAA
+```
+
+El primero es el bucle de afuera. Con coma o con llave, cada número se mueve solo, de a uno, y para su lado: con `H<` o
+`H<=` sube; con `H>`, `H>=` o sin comparación (hasta cero), baja. En cada vuelta del de afuera, los de adentro vuelven
+a donde empezaron. El tope es un número, una variable o una cuenta entre paréntesis, que se hace una vez al entrar.
+
+- **La llave**, `KR`, es una condición, o varias unidas con `C` y `NQ`. Se prueba al final de cada vuelta de más adentro.
+  Abre su bucle y todos los que tiene adentro, y los números quedan donde estaban. Si se cumplen varias, vale la de más
+  afuera.
+- Adentro no se pueden cambiar esos números ni sus topes: no compila. Por eso estos bucles siempre terminan, salvo que
+  adentro haya otro `G` común que no termine.
+- Para otro paso, o para moverlos a mano, está el `G` común, con una sola condición.
+
+Hay un ejemplo en [llave.adn](../ejemplos/llave.adn).
 
 ## Números sin tope
 
@@ -128,8 +151,11 @@ Los mismos programas en ADN y en Go, con el mismo resultado (medianas de 9 corri
 | Sumar `k BO i`, 100 millones de vueltas | **32 ms** | 36 ms |
 | Lo mismo con un `k` de 39 cifras, 3 millones de vueltas | **5 ms** | 97 ms |
 | Factorial de 5000 y 300.000 vueltas con números grandes | **59 ms** | 125 ms |
+| Bucle doble en una línea, `G i, j H<= n`, sumando `i BO j`, 400 millones de vueltas | **116 ms** | 173 ms |
 | Bucle doble con resto y condición, 81 millones de vueltas | 162 ms | **119 ms** |
 | Cuatro productos con el mismo factor y un resto, 50 millones de vueltas | 146 ms | **69 ms** |
+
+Una llave cuesta: en el bucle doble con resto, de 158 a 311 ms.
 
 En los números chicos, Go no avisa cuando una cuenta se pasa de 64 bits. En los grandes, Go usa `math/big` y hace todos
 los productos que ADN junta con la relación.

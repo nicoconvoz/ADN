@@ -1,0 +1,46 @@
+# espera: 3 1
+# espera: 3 2
+# espera: 2 1
+# espera: 2 2
+# espera: 1 1
+# espera: 1 2
+# espera: 0 3
+# espera: 2 3 60
+# espera: 4 1
+# espera: 1000 332833500
+# falla: línea 42: división por cero
+# Cada número va para su lado, y las llaves abren un bucle o varios
+M principal
+Z i 3 A
+Z j 1 A
+G i, j H<= 2
+    V i, j A
+TAA
+V i, j A
+FII m (10 20 30) (40 50 60) (70 80 90) A
+Z f 1 A
+Z c 1 A
+Z hallado 0 A
+G f H<= 3 KR hallado P 0, c H<= 3
+    S LF m (f, c) H== 60 T Z hallado LF m (f, c) A TAA
+TAA
+V f, c, hallado A
+Z veces 1 A
+Z a 1 A
+G a H< 100 KR a BO a H> 10 C a P 5
+    Z veces veces BJ 0 A
+TAA
+V a, veces A
+Z n 0 A
+Z t 0 A
+G n H< 1000 KR n H< 0
+    Z t t BJ n BO n A
+TAA
+V n, t A
+Z q 2 A
+G q KR 10
+    JO (q JB 2)
+  H> 100
+    Z t 0 A
+TAA
+TGA

@@ -1,0 +1,8 @@
+# error: ese número lo maneja el G
+M p
+Z i 2 A
+Z j 2 A
+G i H< j, j
+    V i A
+TAA
+TGA

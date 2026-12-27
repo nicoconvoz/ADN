@@ -1,0 +1,9 @@
+# error: línea 7: ese número lo maneja el G
+M p
+Z i 2 A
+Z n 2 A
+G i H< n KR no
+    S si T
+        Z n 5 A TAA
+TAA
+TGA
