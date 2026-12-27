@@ -2,12 +2,11 @@
 
 ## Pendiente
 
-- Publicar la versión con los datos sueltos, y entonces poner la página al día.
 - Recorrer un mapa sin saber de antes cuántos pasos hay, y pedir varias respuestas como números.
 - Un número pedido como texto deja ese texto en memoria: resolverlo junto con unir textos.
 - `DEC`, `LOGAR`, unir textos, archivos y el ADN madre.
 
-## Datos sueltos en los objetos (2026-12-27)
+## 1.3.0: datos sueltos en los objetos (2026-12-27)
 
 - **Un dato es una relación que termina en un valor.** No hizo falta un mecanismo aparte: se busca por el dato, se encadena y se
   corta con las mismas reglas. Cada palabra dice qué es en sus dos bits más bajos, así que no ocupa más.

@@ -114,8 +114,6 @@ bytes con sus palabras, según cuántas se repitan.
 
 ### Datos sueltos en los objetos
 
-Todavía no están en la versión publicada (1.2.0): por ahora hay que construir el compilador.
-
 Un dato es una relación más, que termina en un valor: un número, un texto, `si` o `no`. Por eso también se lee de los dos lados.
 Hay un ejemplo en [datos.adn](../ejemplos/datos.adn).
 
