@@ -18,4 +18,9 @@ V "filas:", FH (tablero, 1), "columnas:", FH (tablero, 2) A
 FX grande (10, 10, 10, 10, 10, 10, 10, 10, 10, 10) Z 0 A
 FZ grande (1, 2, 3, 4, 5, 6, 7, 8, 9, 10) 7 A
 V "de diez dimensiones:", LF grande (1, 2, 3, 4, 5, 6, 7, 8, 9, 10) A
+
+FII a (1 2) (3 4) A
+FII b (5 6) (7 8) A
+V "a BJ b:", a BJ b A
+V "a BO b:", a BO b A
 TGA

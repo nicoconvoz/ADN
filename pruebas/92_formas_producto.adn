@@ -1,0 +1,7 @@
+# falla: línea 6: las formas no coinciden
+# Las columnas de la primera son las filas de la segunda
+M principal
+FII a (1 2) (3 4) A
+FII b (1 2 3) A
+Z c a BO b A
+TGA

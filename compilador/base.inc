@@ -42,5 +42,6 @@ B_BIG_MUL    = 164
 B_APPEND_INT = 168
 B_SET_INT    = 172
 B_GRID_INT   = 176
+B_MATH       = 180
 
 ATOP = 96                       ; first free byte of the arena of big numbers, from rbx

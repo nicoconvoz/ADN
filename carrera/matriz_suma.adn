@@ -1,0 +1,23 @@
+# Cien sumas de matrices de 1000 por 1000
+M principal
+Z n 1000 A
+FII a (n, n) Z 0 A
+FII b (n, n) Z 0 A
+Z i 1 A
+Z j 1 A
+G i H<= n
+Z j 1 A
+G j H<= n
+FZ a (i, j) i BJ j A
+FZ b (i, j) i JB j BO 2 A
+Z j j BJ 1 A
+TAA
+Z i i BJ 1 A
+TAA
+Z i 1 A
+G i H<= 100
+Z a a BJ b A
+Z i i BJ 1 A
+TAA
+V LF a (1, 1), LF a (1000, 1), LF a (1, 1000), LF a (777, 333) A
+TGA

@@ -1,0 +1,73 @@
+# espera: 6 8
+# espera: 10 12
+# espera: -4 -4
+# espera: -4 -4
+# espera: 19 22
+# espera: 43 50
+# espera: 23 34
+# espera: 31 46
+# espera: 3 6
+# espera: 9 12
+# espera: -1 -2
+# espera: -3 -4
+# espera: 0 1 1 2
+# espera: 1 0 1 0
+# espera: a: 1 2 3 b:
+# espera: 1 2
+# espera: 3 4
+# espera: fin
+# espera: 58 64
+# espera: 139 154
+# espera: 1 2
+# espera: 3 4
+# espera:
+# espera: 5 6
+# espera: 7 8
+# espera: 100 7 21
+# espera: 21267647932558653966460912964485513216 1
+# espera: 0 1
+# espera: 7 10
+# espera: 15 22
+# espera: a b
+# espera: c d
+# Matrices enteras: lugar por lugar, producto, por un número, y cómo se muestran
+M cuadrado
+L m FII INT A
+TAG m BO m A
+
+M principal
+FII a (1 2) (3 4) A
+FII b (5 6) (7 8) A
+V a BJ b A
+V a JB b A
+V a BO b A
+V b BO a A
+Z c 3 BO a A
+V c A
+V JB a A
+FI l 1 2 3 4 A
+V l JO 2 A
+V l OJ 2 A
+FI x 1 2 3 A
+V "a:", x, "b:", a, "fin" A
+FII p (1 2 3) (4 5 6) A
+FII q (7 8) (9 10) (11 12) A
+V p BO q A
+FIII k ((1 2) (3 4)) ((5 6) (7 8)) A
+V k A
+FX g (10, 10, 10, 10, 10, 10, 10, 10, 10, 10) Z 2 A
+Z h g A
+FZ g (1, 2, 3, 4, 5, 6, 7, 8, 9, 10) 5 A
+FZ h (1, 2, 3, 4, 5, 6, 7, 8, 9, 10) 95 A
+FZ h (9, 9, 9, 9, 9, 9, 9, 9, 9, 9) 5 A
+Z s g BJ h A
+Z e g BJ h BO 3 JB g A
+V LF s (1, 2, 3, 4, 5, 6, 7, 8, 9, 10), LF s (9, 9, 9, 9, 9, 9, 9, 9, 9, 9), LF e (9, 9, 9, 9, 9, 9, 9, 9, 9, 9) BJ 6 A
+FII u (4611686018427387904 1) (0 1) A
+FII v (4611686018427387904 0) (0 1) A
+Z w u BO v A
+V w A
+V MI cuadrado (a) A
+FII t ("a" "b") ("c" "d") A
+V t A
+TGA

@@ -28,6 +28,18 @@ N_HALF  = 60                    ; 1 = the half of the table was written before (
 N_SIZE  = 64
 
 expand_loops:
+        mov [any_structs], 0
+        call rewind
+.look:  mov eax, [tok]
+        cmp eax, K_EOF
+        je .looked
+        cmp eax, K_F
+        je .struct
+        call next_token
+        jmp .look
+.struct:
+        mov [any_structs], 1
+.looked:
         mov [nest_out], 0
         call nest_pass
         cmp [nests], 0

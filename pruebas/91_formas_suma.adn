@@ -1,0 +1,6 @@
+# falla: línea 5: las formas no coinciden
+M principal
+FII a (1 2) (3 4) A
+FII b (1 2 3) (4 5 6) A
+Z c a BJ b A
+TGA

@@ -166,8 +166,7 @@ measure:                                ; FH name, or FH (name, dimension)
         mov ecx, r13d
         call emit_line
         runtime B_DIM
-.end:   emit 48h, 0C1h, 0E0h, 02h       ; shl rax,2 : the runtime gives a plain number
-        mov [value_now], 0
+.end:   mov [value_now], 0
         mov eax, T_INT
         pop r13
         pop rbx
@@ -477,4 +476,74 @@ is_sized:
         pop rbx
         pop rsi
         mov eax, ecx
+        ret
+
+; ---------------------------------------------------------------- operations with whole ones (matrices.inc)
+
+; At an operator (ecx), with a structure of type eax in rax: sets it aside for whole_right
+whole_left:
+        pop r8
+        cmp al, T_INT
+        require e, t_need_int
+        push rcx
+        push rax
+        movzx edx, [owned]
+        push rdx
+        mov ecx, [tok_line]
+        push rcx
+        push r8
+        call next_token
+        jmp emit_push
+
+; eax = type of the right operand -> eax = type of the result
+whole_right:
+        pop r8
+        pop rcx                         ; line
+        pop r9                          ; 1 = the left one belongs to nobody
+        pop rdx                         ; its type
+        pop r10                         ; operator
+        push r8
+        shl r9d, 4                      ; FREE_LEFT
+        cmp r10d, K_BO
+        jae .product
+        cmp eax, edx
+        require e, t_dims
+        cmp r10d, K_JB
+        jne .both
+        inc r9d                         ; OP_SUB
+.both:  movzx r8d, [owned]
+        shl r8d, 5                      ; FREE_RIGHT
+        or r9d, r8d
+        jmp .emit
+.product:
+        cmp eax, T_INT
+        je .number
+        cmp r10d, K_BO
+        require e, t_need_int
+        cmp eax, 200h + T_INT
+        require e, t_two_dims
+        cmp edx, eax
+        require e, t_two_dims
+        or r9d, 5                       ; OP_MATRIX
+        jmp .both
+.number:
+        sub r10d, K_BO - 2              ; OP_TIMES, OP_DIVIDE, OP_REST
+        or r9d, r10d
+.emit:  mov eax, edx
+        emit 48h, 89h, 0C1h, 58h        ; mov rcx,rax / pop rax
+
+; The structure in rax and the other operand in rcx: ecx = line, r9d = operation, eax = type. Keeps eax.
+whole_operation:
+        push rax
+        push r9
+        call emit_line
+        pop r9
+        emit 41h, 0B9h                  ; mov r9d, operation
+        emit_d r9d
+        runtime B_MATH
+        mov [owned], 1
+        mov [value_now], 0
+        mov [load_end], 0
+        mov [cmp_end], 0
+        pop rax
         ret

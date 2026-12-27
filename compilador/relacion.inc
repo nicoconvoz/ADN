@@ -72,8 +72,14 @@ scan_term:
         je .named
         cmp eax, K_MI
         jne .no
-.named: call peek_next
+.named: push rax
+        call peek_next
+        pop rax
         jz .no
+        cmp eax, K_MI
+        jne .prefix
+        call gives_structure
+        je .no
 .prefix:
         call peek_next
         jz .no
@@ -91,6 +97,30 @@ scan_term:
         jz .grouped
         cmp [tok], K_EOF
         je .no
+        cmp [tok], K_LF                 ; LF name is the value of a place
+        je .past
+        cmp [tok], K_MI
+        je .past
+        cmp [tok], K_NAME
+        jne .step
+        push rax
+        call names_structure
+        pop rax
+        je .no
+        jmp .step
+.past:  push qword [tok]
+        push rax
+        call peek_next
+        pop rax
+        pop rcx
+        jz .no
+        cmp ecx, K_MI
+        jne .step
+        push rax
+        call gives_structure
+        pop rax
+        je .no
+.step:
         dec [peek_left]
         jz .no
         call next_token
@@ -98,7 +128,15 @@ scan_term:
         jmp .inside
 .grouped:
         mov [composed], 1
+        jmp .whole
 .simple:
+        cmp [tok], K_NAME
+        jne .whole
+        cmp [composed], 0
+        jne .whole
+        call names_structure
+        je .no
+.whole:
         mov r8, [tok_ptr]
         mov ecx, [tok_len]
         xor eax, eax
@@ -131,6 +169,27 @@ scan_term:
         setae al
         ret
 .no:    xor eax, eax
+        ret
+
+; The word is a variable with a structure, or a function that returns one: zero flag set. Those are not looked at,
+; because the order of a product of matrices counts.
+names_structure:
+        call find_var
+        test rax, rax
+        jz .no
+        cmp dword [rax+V_TYPE], 0FFh
+        jbe .no
+        cmp eax, eax
+        ret
+.no:    or eax, 1
+        ret
+gives_structure:
+        call find_func
+        test rax, rax
+        jz names_structure.no
+        cmp dword [rax+F_RET], 0FFh
+        jbe names_structure.no
+        cmp eax, eax
         ret
 
 ; r8, ecx = a text of the source (r8 may be 0): zero flag set if it is a factor of the term just looked at.

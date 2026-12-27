@@ -1,0 +1,6 @@
+# error: línea 5: tienen que tener las mismas dimensiones
+M principal
+FII a (1 2) A
+FI b 1 2 A
+Z c a BJ b A
+TGA

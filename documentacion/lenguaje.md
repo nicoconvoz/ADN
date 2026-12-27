@@ -50,8 +50,29 @@ cubo, `FX` diez dimensiones. Los lugares se cuentan desde 1. Hay un ejemplo en [
 | `Z b a A` | copia: después, cambiar una no toca la otra |
 
 Una función recibe y devuelve listas y matrices (`L x FI INT A`). Lo que entra por `L` se presta para leer; para
-cambiarlo se copia con `Z`. `V` muestra listas, todavía no matrices. Salirse de los límites frena el programa y dice la
-línea.
+cambiarlo se copia con `Z`. Salirse de los límites frena el programa y dice la línea.
+
+### Cuentas con matrices enteras
+
+Todavía no están en la versión publicada (1.0.1): por ahora hay que construir el compilador.
+
+| Se escribe | Qué hace |
+|---|---|
+| `a BJ b` / `a JB b` | suma o resta lugar por lugar, con la misma forma |
+| `a BO b` | producto de matrices: las columnas de `a` tienen que ser las filas de `b` |
+| `a BO 3`, `3 BO a`, `JB a` | cada lugar por ese número, o con el signo cambiado |
+| `a JO 3` / `a OJ 3` | cada lugar dividido por ese número, o su resto |
+| `V a A` | cada fila en su renglón; con más dimensiones, un renglón vacío entre matrices |
+
+Salvo el producto de dos matrices, vale para listas y para cualquier cantidad de dimensiones, siempre de `INT`. Si las formas
+no coinciden, el programa frena y dice la línea. Se mezclan en una sola cuenta: `Z c a BO b BJ a BO 2 A`. Para pasarle el
+resultado a una función, primero se guarda con `Z`.
+
+- El orden de un producto de matrices cuenta, y los atajos del compilador lo respetan.
+- Antes de multiplicar se averigua una sola vez qué tan grande puede ser un total. Si entra en el procesador, no se controla
+  nada más; si no, los números crecen como siempre.
+- Si una matriz guarda sólo lo escrito, se recorre sólo lo escrito.
+- Lo que nadie guarda se devuelve en el momento. Medido: 200.000 vueltas ocupan lo mismo que 40.000, unos 680 KB.
 
 **Memoria.** Sólo se ocupa lo usado, con las reglas de Janax. Una lista nace vacía, duplica su lugar cuando se llena y
 devuelve la mitad cuando usa un cuarto. Una matriz hecha con tamaño guarda sólo lo que difiere de su valor inicial, y pasa
@@ -89,7 +110,9 @@ La memoria se devuelve sin recolector: cada función entrega lo que tomó al ter
 Medido: 300.000 vueltas con números de hasta 77 cifras, más el factorial de 5000, ocupan 620 KB en total.
 
 El producto y la división usan el método de lápiz y papel, con cifras de 64 bits: el doble de cifras cuesta cuatro veces más.
-La forma de una matriz sí tiene tope: la cantidad de lugares tiene que entrar en 64 bits.
+La forma de una matriz tampoco tiene tope: `FII m (1000000000000000000000000000000, 3) Z 0 A` ocupa sólo lo que se escriba en
+ella. Mientras los lugares se pueden contar en el procesador, la posición es un número común; si no, es un `INT` como los demás.
+(En la 1.0.1 los lugares tenían que entrar en 64 bits.)
 
 ## Lo que cuida
 
@@ -103,7 +126,6 @@ La forma de una matriz sí tiene tope: la cantidad de lugares tiene que entrar e
 
 El compilador reconoce estas palabras y avisa que faltan.
 
-- Sumar o multiplicar matrices enteras con `BJ`, `JB` y `BO`, y mostrarlas con `V`.
 - Fichas: `FW` define el molde.
 - `DEC`, decimal exacto en base diez, y `LOGAR`, el logaritmo.
 - Unir textos, archivos y el ADN madre, la semilla que hace crecer el programa.
@@ -163,11 +185,11 @@ Medianas de siete corridas en un Pentium G5420, contra la primera versión del c
 ### ADN y Go
 
 Los programas están en [carrera](../carrera), escritos igual en los dos lenguajes. `correr.js` compara primero los resultados:
-si no son iguales, no hay tiempos. Medianas de 15 corridas, con Go 1.27.4, contando el arranque del programa.
+si no son iguales, no hay tiempos. Medianas de 11 corridas, con Go 1.27.4, contando el arranque del programa.
 
 ADN aplica solo sus atajos (la relación, el resto que camina, la mitad, la última vuelta y el total por las puntas), y Go no.
 Por eso hay una tercera columna: Go con ese mismo truco escrito a mano, para que los dos hagan el mismo trabajo. ADN gana en
-los diez. Donde el truco deja una sola cuenta, los dos tardan casi lo mismo que en arrancar, y esa diferencia no dice nada del
+los doce. Donde el truco deja una sola cuenta, los dos tardan casi lo mismo que en arrancar, y esa diferencia no dice nada del
 lenguaje.
 
 El resultado depende de la PC. Yui corrió la carrera en otra, con Linux y una capa que hace de Windows: ahí Go común ganó en los
@@ -175,16 +197,23 @@ múltiplos de 7 (184 contra 240 ms) y quedó casi igual en los cuatro productos 
 
 | Programa | Resultado | ADN | Go | Go a mano |
 |---|---|---|---|---|
-| Sumar de 1 a 300 millones | 45000000150000000 | **5 ms** | 91 ms | 7 ms |
-| Lo mismo bajando, con `G i` | 45000000150000000 | **5 ms** | 91 ms | 7 ms |
-| Sumar `3 BO i`, 100 millones de vueltas | 15000000150000000 | **5 ms** | 36 ms | 7 ms |
-| Lo mismo con un factor de 39 cifras, 3 millones de vueltas | 51 cifras | **5 ms** | 98 ms | 7 ms |
-| Sumar los múltiplos de 7 hasta 300 millones | 6428571321428571 | **254 ms** | 337 ms | 306 ms |
-| Bucle doble sumando `i BO j`, 400 millones de vueltas | 40004000100000000 | **60 ms** | 173 ms | 63 ms |
-| Bucle doble con resto y condición, 81 millones de vueltas | 234373526043429 | **39 ms** | 119 ms | 52 ms |
-| Factorial de 5000 y 300.000 vueltas con números grandes | 16.365 letras | **58 ms** | 123 ms | |
+| Sumar de 1 a 300 millones | 45000000150000000 | **4 ms** | 91 ms | 7 ms |
+| Lo mismo bajando, con `G i` | 45000000150000000 | **4 ms** | 90 ms | 7 ms |
+| Sumar `3 BO i`, 100 millones de vueltas | 15000000150000000 | **4 ms** | 35 ms | 7 ms |
+| Lo mismo con un factor de 39 cifras, 3 millones de vueltas | 51 cifras | **5 ms** | 97 ms | 7 ms |
+| Sumar los múltiplos de 7 hasta 300 millones | 6428571321428571 | **269 ms** | 337 ms | 305 ms |
+| Bucle doble sumando `i BO j`, 400 millones de vueltas | 40004000100000000 | **60 ms** | 172 ms | 63 ms |
+| Bucle doble con resto y condición, 81 millones de vueltas | 234373526043429 | **40 ms** | 119 ms | 52 ms |
+| Factorial de 5000 y 300.000 vueltas con números grandes | 16.365 letras | **58 ms** | 121 ms | |
 | Cuatro productos y un resto, 50 millones de vueltas; sólo vale la última | 998221 | **5 ms** | 70 ms | 7 ms |
-| Lo mismo, sumando el resto de todas las vueltas | 24999977131106 | **46 ms** | 82 ms | 50 ms |
+| Lo mismo, sumando el resto de todas las vueltas | 24999977131106 | **46 ms** | 83 ms | 50 ms |
+| Producto de dos matrices de 400 × 400 | 205572000000 | **24 ms** | 262 ms | 51 ms |
+| Cien sumas de matrices de 1000 × 1000 | cuatro lugares | **62 ms** | 154 ms | 121 ms |
+
+En las matrices, «a mano» es Go recorriendo por filas, que aprovecha mejor la memoria. ADN además usa las instrucciones del
+procesador que hacen dos cuentas a la vez.
+
+Los múltiplos de 7 varían entre 254 y 273 ms según dónde caiga el bucle en la memoria.
 
 Una llave cuesta: en el bucle doble con resto, el tiempo llegó a duplicarse (de 158 a 311 ms, medido antes de que el resto
 caminara).

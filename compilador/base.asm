@@ -31,6 +31,7 @@ ATOP    = 96                    ; arena of big numbers (grandes.inc): first free
 AEND    = 104                   ; end of the usable part
 ABASE   = 112
 ALIMIT  = 120
+; 136 = what the processor has (matrices.inc)
 BIG_DEF = 128                   ; 1 = the grid being made starts with a big number
 NUMEND  = 160                   ; digits are written backwards from here (a 64-bit value needs 20)
 OUTBUF  = 256
@@ -53,8 +54,8 @@ table:
         dd rt_read_int, rt_read_text, rt_read_log
         dd rt_div, rt_rem, rt_compare, rt_text_eq
         dd rt_free, rt_keep, rt_list, rt_append, rt_drop, rt_shape, rt_grid
-        dd rt_key, rt_key1, rt_get, rt_get1, rt_set, rt_copy, rt_len, rt_dim, rt_show
-        dd rt_hold, rt_lower, rt_big_add, rt_big_sub, rt_big_mul, rt_append_int, rt_set_int, rt_grid_int
+        dd rt_key, rt_key1, rt_get, rt_get1, rt_set, rt_copy, rt_size, rt_dim, rt_show
+        dd rt_hold, rt_lower, rt_big_add, rt_big_sub, rt_big_mul, rt_append_int, rt_set_int, rt_grid_int, rt_math
 
 align 8
 imports:
@@ -102,7 +103,7 @@ message m_place,    'no existe ese lugar'
 message m_fixed,    'esa lista tiene tamaño fijo'
 message m_empty,    'la lista está vacía'
 message m_size,     'el tamaño tiene que ser mayor que cero'
-message m_shape,    'la forma tiene demasiados lugares'
+message m_match,    'las formas no coinciden'
 message m_colon,    ': '
 message m_prompt,   '? '
 message m_yes,      'si'
@@ -509,6 +510,7 @@ rt_read_log:
 
 include 'estructuras.inc'
 include 'grandes.inc'
+include 'matrices.inc'
 
 align 16
 image_end:

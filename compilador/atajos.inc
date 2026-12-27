@@ -881,17 +881,39 @@ sym_fold:
         cmp r9, rsi
         jae .sorted
         mov rax, [r9]
+        mov rdx, rax
+        call .place
+        mov r11, rdx
         mov r10, r9
 .back:  cmp r10, r8
         je .here
         mov rdx, [r10-16]
-        cmp rdx, rax
+        call .place
+        cmp rdx, r11
         jbe .here
+        mov rdx, [r10-16]
         mov [r10], rdx
         sub r10, 16
         jmp .back
 .here:  mov [r10], rax
         jmp .one
+.place:                                 ; rdx = value -> where it goes. In a product, matrices keep their order.
+        cmp edi, K_BO
+        jne .number
+        cmp [any_structs], 0
+        je .number
+        cmp rdx, 6
+        jb .number
+        push rdx
+        shr rdx, 1
+        lea rcx, [rdx+rdx*2-9]          ; three words each
+        lea rdx, [sym_nodes]
+        cmp dword [rdx+rcx*8+20], 0
+        pop rdx
+        je .number
+        or rdx, -1
+.number:
+        ret
 .sorted:
         cmp edi, K_BJ
         jne .join
@@ -1003,9 +1025,33 @@ sym_intern:
         mov [r9], rax
         mov [r9+8], r10
         mov [r9+16], r11d
+        push rdx
+        push rcx
+        mov edx, 1                      ; may it be a matrix? a name, or an operation with one
+        cmp r11d, SYM_NAME_CHAR
+        je .noted
+        xor edx, edx
+        cmp r11d, SYM_NUMBER
+        je .noted
+        mov rcx, rax
+        call .may
+        mov rcx, r10
+        call .may
+.noted: mov [r9+20], edx
+        pop rcx
+        pop rdx
         inc [sym_count]
 .found: lea eax, [rcx*2+6]
         ret
+.may:   cmp rcx, 6
+        jb .no
+        push r8
+        shr rcx, 1
+        lea rcx, [rcx+rcx*2-9]
+        lea r8, [sym_nodes]
+        or edx, [r8+rcx*8+20]
+        pop r8
+.no:    ret
 .full:  mov [sym_bad], 1
         xor eax, eax
         ret
@@ -1309,7 +1355,9 @@ put_half:
         call .total
         put 'A Z '
         call .total
-        put '0 A '
+        put 3                           ; its zero: a number or a matrix
+        call .total
+        put 'A '
         ret
 .double:
         put 'Z '
@@ -1436,7 +1484,9 @@ put_total:
         call .total
         put 'A Z '
         call .total
-        put '0 A '
+        put 3                           ; its zero: a number or a matrix
+        call .total
+        put 'A '
         ret
 .sum:   put 'Z '
         call .total

@@ -2,8 +2,22 @@
 
 ## Pendiente
 
-- **Cuentas de matrices** (anotado el 2026-12-27): sumar y restar matrices enteras con `BJ` y `JB`, multiplicarlas con
-  `BO`, y mostrarlas con `V`. Antes, revisar la suma.
+- Publicar la versión con las cuentas de matrices, y entonces poner la página al día.
+
+## Cuentas de matrices, y formas sin tope (2026-12-27)
+
+- **Sumar, restar, multiplicar y mostrar matrices enteras** (`matrices.inc`). Contra Go, el producto de 400 × 400 tarda 24 ms
+  contra 262, y 51 con Go escrito a mano.
+- **La forma no tiene tope** (Nicolás: «dijimos sin límites»). Una prueba con 100^10 lugares frenaba porque no entraban en 64
+  bits. Ahora la posición crece como cualquier `INT`, y las matrices comunes no se volvieron más lentas (164 y 168 ms).
+- **El orden cuenta.** El factor común y la mitad espejada suponían que `a BO b` es `b BO a`. Con matrices no lo es: ahora
+  lo saben.
+- **Una frenada propia, encontrada en la carrera.** El total escondido de la tabla espejada empezaba en `t JB t` para servir
+  también con matrices, y la puerta dejó de saber que ahí hay un cero: 60 ms en vez de 39. Ahora empieza en el cero de su
+  propio tipo. Alinear el bucle, la primera sospecha, no cambiaba nada.
+- **Las primeras pruebas al azar eran flojas.** Pasaban todas, pero de 19 roturas hechas a propósito dejaban vivas 12. Faltaban
+  números al borde, copias de matrices inmensas y productos sin paréntesis. De ahí salieron `azar_inmensas.js`,
+  `memoria.ps1` y los barridos 96 y 97. Quedan vivas sólo las que no cambian el resultado.
 
 ## Auditoría de Yui a la 1.0.0 (2026-12-27)
 

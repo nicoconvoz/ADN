@@ -1,0 +1,34 @@
+﻿# Matrices que nadie guarda: cinco veces más vueltas no pueden pedir más memoria.
+#   powershell -File pruebas/memoria.ps1 [compilador]
+$adn = if ($args[0]) { $args[0] } else { Join-Path $PSScriptRoot '..\compilador\adn.exe' }
+$dir = Join-Path ([IO.Path]::GetTempPath()) ([IO.Path]::GetRandomFileName()); [void](mkdir $dir)
+$start = "M doble`nL m FII INT A`nTAG m BJ m A`nM principal`nFII a (1 2) (3 4) A`nFII b (5 6) (7 8) A`nFII g (4611686018427387904000 1) (0 1) A`nFII z (1000000000000000000000000000000, 1000000000000000000000000000000) Z 0 A`nFZ z (999999999999999999999999999999, 777777777777777777777777777777) 9 A`nZ y z A`nZ c a A`nZ n 0 A`nG n H< VUELTAS`n"
+$cases = [ordered]@{
+  cuentas  = 'Z c a BJ b BO a JB (a BO 3) BJ MI doble (b) A'
+  negada   = 'Z c (JB c) BJ (g JB g) A'
+  grandes  = 'Z c g BO g BJ g A'
+  sueltas  = 'MI doble (g) A'
+  muestra  = 'V a BJ g, MI doble (g) BO b A'
+  copia    = "Z y z A`nFZ y (999999999999999999999999999999 JB n, 777777777777777777777777777777) n BJ 1 A"
+  inmensa  = 'Z y z BO z BJ z JB z BO 2 A'
+  enlazada = 'Z y z BO y A'
+}
+$bad = 0
+foreach ($name in $cases.Keys) {
+  $peaks = foreach ($turns in 40000, 200000) {
+    $src = "$dir\p.adn"; $exe = "$dir\$name$turns.exe"
+    [IO.File]::WriteAllText($src, $start.Replace('VUELTAS', "$turns") + $cases[$name] + "`nZ n n BJ 1 A`nTAA`nTGA`n")
+    & $adn $src $exe | Out-Null; if ($LASTEXITCODE) { "MAL ${name}: no compila"; exit 1 }
+    $i = New-Object Diagnostics.ProcessStartInfo $exe
+    $i.UseShellExecute = $false; $i.RedirectStandardOutput = $true
+    $p = [Diagnostics.Process]::Start($i); $sink = $p.StandardOutput.BaseStream.CopyToAsync([IO.Stream]::Null); $peak = 0
+    while (-not $p.HasExited) { $p.Refresh(); try { $peak = [Math]::Max($peak, $p.PeakPagedMemorySize64) } catch {} }
+    if ($p.ExitCode) { "MAL ${name}: terminó con $($p.ExitCode)"; $bad++ }
+    [Math]::Round($peak / 1KB)
+  }
+  # criterio: 256 KB de aire para lo que reparte el sistema; perder 32 bytes por vuelta ya da 5000 KB
+  $ok = $peaks[0] -gt 0 -and $peaks[1] - $peaks[0] -lt 256; if (-not $ok) { $bad++ }
+  "$(if ($ok) { 'bien' } else { 'MAL ' }) ${name}: $($peaks[0]) KB y $($peaks[1]) KB"
+}
+Remove-Item -Recurse $dir
+exit $bad

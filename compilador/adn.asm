@@ -467,6 +467,15 @@ next_token:
         cmp [nested], 0
         jne .name
 .unknown_sign:
+        cmp al, 3                       ; atajos.inc: the zero of the variable that follows
+        jne .not_ours
+        cmp [nested], 0
+        je .not_ours
+        mov [tok], K_NOUGHT
+        inc rsi
+        pop rax
+        ret
+.not_ours:
         lea rdx, [t_strange]
         jmp compile_error
 .zero:  mov [tok_len], 0
@@ -1120,7 +1129,13 @@ sum:    push rdi                        ; where its code starts, and what the mi
         je .have
         add rsp, 16
         ret
-.have:  call left_operand
+.whole: call whole_left
+        call product
+        call whole_right
+        jmp .more
+.have:  cmp eax, 0FFh
+        ja .whole
+        call left_operand
         cmp dword [rsp+40], K_BJ        ; the operator; after a JB the signs of a common factor would change
         jne .alone
         call term
@@ -1153,8 +1168,29 @@ product:
         je .have
 .end:   add rsp, 16
         ret
-.have:  call left_operand
+.whole: call whole_left
         call sign
+        call whole_right
+        jmp .more
+.scale: cmp al, T_INT                   ; a number by a structure
+        require e, t_need_int
+        add rsp, 32
+        pop rcx
+        pop rdx
+        cmp edx, K_BO
+        require e, t_need_int
+        emit 59h                        ; pop rcx
+        movzx r9d, [owned]
+        shl r9d, 4
+        or r9d, 2                       ; OP_TIMES
+        call whole_operation
+        jmp .more
+.have:  cmp eax, 0FFh
+        ja .whole
+        call left_operand
+        call sign
+        cmp eax, 0FFh
+        ja .scale
         call right_operand
         push rdx
         mov ecx, r9d
@@ -1224,9 +1260,20 @@ sign:   cmp [tok], K_JB
         push rcx
         call next_token
         call sign
+        pop rcx
+        cmp eax, 0FFh
+        jbe .number
+        cmp al, T_INT
+        require e, t_need_int
+        emit 48h, 0C7h, 0C1h            ; mov rcx, -1 as a small number
+        emit_d -4
+        movzx r9d, [owned]
+        shl r9d, 4
+        or r9d, 2                       ; OP_TIMES
+        jmp whole_operation
+.number:
         cmp eax, T_INT
         require e, t_need_int
-        pop rcx
         mov [value_now], 0
         call emit_negate
         mov eax, T_INT
@@ -1249,8 +1296,26 @@ value:  mov eax, [tok]
         je read_place
         cmp eax, K_FH
         je measure
+        cmp eax, K_NOUGHT
+        je .nought
         lea rdx, [t_need_value]
         jmp compile_error
+.nought:                                ; name: 0, or a matrix like that one with 0 everywhere
+        call next_token
+        call find_var
+        test rax, rax
+        require nz, t_no_var
+        cmp dword [rax+V_TYPE], 0FFh
+        ja .whole_nought
+        mov [tok_big], 0
+        mov [tok_val], 0
+        jmp .number
+.whole_nought:
+        call .name
+        emit 31h, 0C9h                  ; xor ecx,ecx
+        mov ecx, [prev_line]
+        mov r9d, 2                      ; OP_TIMES, and the variable keeps its own
+        jmp whole_operation
 .name:  call find_var
         test rax, rax
         require nz, t_no_var
@@ -1809,6 +1874,7 @@ s_inner:                                ; I name TYPE, ... A : starts at 0, "" o
         jmp sentence_end
 
 s_show:                                 ; V value, ... A
+        mov [space_at], 0
         call next_token
         cmp [tok], K_A
         je .end
@@ -1818,20 +1884,38 @@ s_show:                                 ; V value, ... A
         lea ecx, [B_INT+(rax-T_INT)*4]
         call emit_runtime
         jmp .shown
-.list:  cmp [owned], 0
-        require e, t_keep
-        mov ecx, eax
-        shr ecx, 8
-        cmp ecx, 1
-        require e, t_one_dim
-        movzx ecx, al
+.list:  mov [shown_rows], 0
+        cmp eax, 200h
+        jb .row
+        mov [shown_rows], 1             ; its rows go in their own lines
+        cmp [space_at], 0
+        je .row
+        push rdi
+        mov rdi, [space_at]
+        mov ecx, B_LINE
+        call emit_runtime
+        pop rdi
+.row:   cmp [owned], 0
+        je .kept
+        call emit_push
+.kept:  movzx ecx, al
         emit 0B9h                       ; mov ecx, type
         emit_d ecx
         runtime B_SHOW
-.shown:
-        cmp [tok], K_COMMA
+        cmp [owned], 0
+        je .next
+        emit 58h                        ; pop rax: nobody keeps it
+        runtime B_FREE
+        jmp .next
+.shown: mov [shown_rows], 0
+.next:  cmp [tok], K_COMMA
         jne .end
-        runtime B_SPACE
+        mov [space_at], rdi
+        mov ecx, B_SPACE
+        mov edx, B_LINE
+        cmp [shown_rows], 0
+        cmovne ecx, edx
+        call emit_runtime
         call next_token
         jmp .value
 .end:   runtime B_LINE
@@ -2433,6 +2517,7 @@ K_LF = K_WORD+34
 K_FH = K_WORD+35
 K_PENDING = K_WORD+36
 K_FIN = K_WORD+37
+K_NOUGHT = K_WORD+38            ; only written by atajos.inc
 
 align 8
 words:
@@ -2524,6 +2609,8 @@ t_need_comma    db 'falta una coma', 0
 t_few_args      db 'falta un argumento', 0
 t_many_args     db 'sobra un argumento', 0
 t_need_int      db 'se esperaba un número', 0
+t_dims          db 'tienen que tener las mismas dimensiones', 0
+t_two_dims      db 'el producto es entre matrices de dos dimensiones, o por un número', 0
 t_need_log      db 'se esperaba si o no', 0
 t_type          db 'el tipo no coincide', 0
 t_order         db 'eso sólo se compara con H== o P', 0
@@ -2726,6 +2813,8 @@ in_struct   dd ?
 skipped_len dd ?
 nest_digits rb 16
 nest_name   rb 2
+shown_rows  dd ?
+any_structs dd ?                ; 1 = there are lists or matrices in the source
 name_count  dd ?                ; see atajos.inc
 names_done  dd ?
 turn_way    dd ?
@@ -2739,6 +2828,7 @@ sym_count   dd ?
 align 8
 sym_nodes   rb 24*SYM_CAP
 turn_name   dq ?
+space_at    dq ?                ; the last space written by V
 turn_bound  dq ?
 turn_step   dq ?
 half_inner  dq ?

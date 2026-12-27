@@ -13,6 +13,11 @@ D_NDIM = 48
 D_BIGS = 56                     ; big numbers it owns (grandes.inc)
 D_DIMS = 64                     ; size of each dimension
 ;
+; A shape has no limit. While its places can be counted in the processor, sizes and positions are plain numbers.
+; When they cannot, D_VOL is WIDE and the sizes and the keys are integers like the ones of the language, as long as
+; they need to be (grandes.inc): the grid owns their digits. Such a grid never turns dense.
+WIDE = -1
+;
 ; Modes. A sparse grid keeps only what differs from D_DEF, as {key, value} with key = position + 1 (0 = empty).
 ; It turns dense when its table would take as much memory as the whole shape: a table of N places takes 16N bytes
 ; and the shape 8 bytes a place, so no threshold is chosen by hand.
@@ -60,6 +65,10 @@ rt_free:
         je .plain
         call free_bigs
 .plain:
+        cmp qword [rax+D_VOL], WIDE
+        jne .narrow
+        call free_shape
+.narrow:
         push rax
         mov rax, [rax+D_PTR]
         test rax, rax
@@ -222,32 +231,58 @@ rt_grid:
         mov rcx, [rbx+BIG_DEF]
         mov [rdi+D_BIGS], rcx
         mov [rdi+D_NDIM], r13
-        mov eax, 1
         lea rcx, [rsp+32]
-.dim:   dec r13
-        js .end
-        mov r9, [rcx]
-        add rcx, 8
-        test r9b, 1                     ; a big size is too many places or a negative number
-        jnz .big
-        sar r9, 2
-        test r9, r9
-        jle .size
-        mov [rdi+D_DIMS+r13*8], r9
-        imul rax, r9
-        jno .dim
-.wide:  fail m_shape
-.big:   bt qword [r9-1], 63
-        jnc .wide
-.size:  fail m_size
-.end:   mov [rdi+D_VOL], rax
+        call set_shape
         pop r13
         pop rdi
         pop rsi
         ret
 
+; rdi = structure with its D_NDIM, rcx = address of its last size, as integers of the language and with the others
+; after it, r8d = line: writes the sizes and D_VOL
+set_shape:
+        push rsi
+        push r13
+        mov rsi, rcx
+        mov r13, [rdi+D_NDIM]
+        mov eax, 1
+.dim:   dec r13
+        js .end
+        mov r9, [rcx]
+        add rcx, 8
+        test r9b, 1
+        jnz .wide
+        sar r9, 2
+        jle .size
+        mov [rdi+D_DIMS+r13*8], r9
+        imul rax, r9
+        jno .dim
+.wide:  mov r13, [rdi+D_NDIM]           ; from the beginning, now as long as they need to be
+.long:  dec r13
+        js .counted
+        mov rax, [rsi]
+        add rsi, 8
+        test al, 1
+        jnz .big
+        test rax, rax
+        jg .put
+.size:  fail m_size
+.big:   bt qword [rax-1], SIGN_BIT
+        jc .size
+        call big_clone
+.put:   mov [rdi+D_DIMS+r13*8], rax
+        jmp .long
+.counted:
+        mov rax, WIDE
+.end:   mov [rdi+D_VOL], rax
+        pop r13
+        pop rsi
+        ret
+
 ; rdx = structure, coordinates pushed in order (from 1) -> rax = position (from 0)
 rt_key:
+        cmp qword [rdx+D_VOL], WIDE
+        je wide_key
         mov r9, [rdx+D_NDIM]
         lea r10, [rsp+r9*8]             ; the first one; the return address is below the last
         xor ecx, ecx
@@ -269,8 +304,73 @@ rt_key:
 no_place:
         fail m_place
 
+; The same with a shape that the processor cannot count. The position is the key, an integer, less 1 as the others.
+wide_key:
+        push rbp
+        mov rbp, rsp
+        push rsi rdi r13 r14
+        sub rsp, 32
+        mov rsi, rdx
+        mov r8d, r8d
+        mov [rbp-40], r8                ; line
+        mov rax, [rbx+ATOP]
+        mov [rbp-48], rax
+        mov rax, [rdx+D_NDIM]
+        lea rdi, [rbp+rax*8+8]          ; the first coordinate
+        xor r13d, r13d
+        xor r14d, r14d                  ; the position
+.next:  mov rax, [rdi]
+        test al, 1
+        jz .small
+        bt qword [rax-1], SIGN_BIT
+        jc .out
+        jmp .above
+.small: test rax, rax
+        jle .out
+.above: mov rcx, [rsi+D_DIMS+r13*8]
+        call int_compare
+        jg .out
+        mov rax, r14
+        mov rcx, [rsi+D_DIMS+r13*8]
+        mov r8, [rbp-40]
+        call int_mul
+        mov rcx, [rdi]
+        mov r8, [rbp-40]
+        call int_add
+        mov ecx, 4                      ; coordinates start from 1
+        mov r8, [rbp-40]
+        call int_sub
+        mov r14, rax
+        sub rdi, 8
+        inc r13
+        cmp r13, [rsi+D_NDIM]
+        jb .next
+        mov ecx, 4
+        mov r8, [rbp-40]
+        call int_add
+        mov rcx, [rbp-48]
+        mov r8, [rbp-40]
+        test al, 1
+        jnz .long
+        mov [rbx+ATOP], rcx
+        jmp .end
+.long:  call rt_lower                   ; what was used on the way is given back
+.end:   dec rax
+        lea rsp, [rbp-32]
+        pop r14 r13 rdi rsi rbp
+        ret
+.out:   mov r8, [rbp-40]
+        jmp no_place
+
 ; rdx = structure of one dimension, rax = place (from 1) -> rax = position (from 0)
 rt_key1:
+        cmp qword [rdx+D_VOL], WIDE
+        jne .counted
+        push rax
+        call wide_key
+        pop rcx
+        ret
+.counted:
         test al, 1
         jnz no_place
         sar rax, 2
@@ -287,6 +387,8 @@ rt_key1:
 ; rdx = sparse grid with places, r10 = key -> r9 = its place or the empty one where it would go.
 ; Zero flag set when it is empty. Uses rcx, r11.
 find_place:
+        cmp qword [rdx+D_VOL], WIDE
+        je find_wide
         mov r9, GOLD
         imul r9, r10
         mov r11, [rdx+D_CAP]
@@ -302,6 +404,68 @@ find_place:
         cmp [rcx], r10
         je .found
         inc r9
+        and r9, r11
+        jmp .look
+.found: test rcx, rcx                   ; not zero
+.end:   mov r9, rcx
+        ret
+
+; r10 = key of a wide grid, r11 = places of its table -> r9 = where it wants to be. Uses rcx.
+wide_home:
+        mov r9, GOLD
+        test r10b, 1
+        jnz .long
+        imul r9, r10
+        jmp .end
+.long:  push rax
+        push rdx
+        mov rax, r9
+        mov rcx, [r10-1]                ; each digit is mixed with the ones before
+        xor r9d, r9d
+.digit: xor r9, [r10+rcx*8-1]
+        imul r9, rax
+        rol r9, 32
+        dec rcx
+        jnz .digit
+        imul r9, rax
+        pop rdx
+        pop rax
+.end:   bsf rcx, r11
+        neg ecx
+        shr r9, cl
+        ret
+
+find_wide:                              ; as find_place, comparing digits
+        mov r11, [rdx+D_CAP]
+        call wide_home
+        dec r11
+.look:  mov rcx, r9
+        shl rcx, 4
+        add rcx, [rdx+D_PTR]
+        cmp qword [rcx], 0
+        je .end
+        cmp [rcx], r10
+        je .found
+        test r10b, 1
+        jz .next
+        test byte [rcx], 1
+        jz .next
+        push rax
+        push rcx
+        push rsi
+        mov rsi, [rcx]
+        mov rcx, [r10-1]
+        inc rcx                         ; the count too
+.digit: mov rax, [r10+rcx*8-9]
+        cmp rax, [rsi+rcx*8-9]
+        jne .other
+        dec rcx
+        jnz .digit
+.other: pop rsi
+        pop rcx
+        pop rax
+        je .found
+.next:  inc r9
         and r9, r11
         jmp .look
 .found: test rcx, rcx                   ; not zero
@@ -355,7 +519,18 @@ rt_set:
         cmp rcx, [rdx+D_CAP]            ; one more would pass half: double first
         ja .grow
 .insert:
-        mov [r9], r10
+        cmp qword [rdx+D_VOL], WIDE
+        jne .key
+        test r10b, 1
+        jz .key
+        push rax                        ; the grid keeps its own copy of a long key
+        push r9
+        mov rax, r10
+        call big_clone
+        mov r10, rax
+        pop r9
+        pop rax
+.key:   mov [r9], r10
         mov [r9+8], rax
         inc qword [rdx+D_USED]
 .end:   ret
@@ -363,7 +538,8 @@ rt_set:
         add rcx, rcx
         jnz .size
         mov ecx, 2
-.size:  push rax
+.size:  push r8
+        push rax
         push r10
         lea rax, [rcx+rcx]
         cmp rax, [rdx+D_VOL]
@@ -371,16 +547,32 @@ rt_set:
         call rehash
         pop r10
         pop rax
+        pop r8
         call find_place
         jmp .insert
 .dense: call make_dense
         pop r10
         pop rax
+        pop r8
         mov r9, [rdx+D_PTR]
         mov [r9+r10*8-8], rax
         ret
 
 .remove:                                ; r9 = its place; the ones behind move up so none is lost
+        cmp qword [rdx+D_VOL], WIDE
+        jne .move
+        mov rax, [r9]
+        test al, 1
+        jz .move
+        push rdx
+        push r8
+        push r9
+        dec rax
+        call free_text
+        pop r9
+        pop r8
+        pop rdx
+.move:
         push rsi
         push rdi
         mov rsi, [rdx+D_PTR]
@@ -396,13 +588,15 @@ rt_set:
         mov r11, [rsi+rax]
         test r11, r11
         jz .hole
-        mov rcx, GOLD                   ; r11 = where it wanted to be
+        cmp qword [rdx+D_VOL], WIDE     ; r11 = where it wanted to be
+        je .wide
+        mov rcx, GOLD
         imul r11, rcx
         lea rcx, [rdi+1]
         bsf rcx, rcx
         neg ecx
         shr r11, cl
-        mov rcx, r10                    ; its distance from home against its distance from the hole
+.home:  mov rcx, r10                    ; its distance from home against its distance from the hole
         sub rcx, r11
         and rcx, rdi
         mov r11, r10
@@ -418,6 +612,15 @@ rt_set:
         mov [rsi+rcx+8], r11
         mov r9, r10
         jmp .next
+.wide:  push r9
+        push r10
+        mov r10, r11
+        lea r11, [rdi+1]
+        call wide_home
+        mov r11, r9
+        pop r10
+        pop r9
+        jmp .home
 .hole:  shl r9, 4
         mov qword [rsi+r9], 0
         mov qword [rsi+r9+8], 0
@@ -489,6 +692,9 @@ make_dense:
         push r14
         mov r13, rdx
         mov rcx, [rdx+D_VOL]
+        mov rax, rcx
+        shr rax, 60
+        jnz took.full
         shl rcx, 3
         call take
         mov r14, rax
@@ -555,6 +761,10 @@ rt_copy:
         shr rcx, 3
         rep movsq
 .end:   mov rax, r13
+        cmp qword [rax+D_VOL], WIDE
+        jne .narrow
+        call own_shape
+.narrow:
         cmp qword [rax+D_BIGS], 0
         je .plain
         call own_bigs
@@ -564,13 +774,88 @@ rt_copy:
         pop rsi
         ret
 
-; rdx = structure -> rax = its length (first dimension)
-rt_len:
+; rax = wide grid: gives back its sizes and keys. Keeps rax.
+free_shape:
+        push rsi
+        push rdi
+        push rax
+        lea rsi, [rax+D_DIMS]
+        mov rdi, [rax+D_NDIM]
+.size:  mov rax, [rsi]
+        add rsi, 8
+        call .long
+        dec rdi
+        jnz .size
+        mov rax, [rsp]
+        mov rsi, [rax+D_PTR]
+        mov rdi, [rax+D_CAP]
+.key:   dec rdi
+        js .end
+        mov rax, [rsi]
+        add rsi, 16
+        call .long
+        jmp .key
+.end:   pop rax
+        pop rdi
+        pop rsi
+        ret
+.long:  test al, 1
+        jz .small
+        dec rax
+        jmp free_text
+.small: ret
+
+; rax = wide grid just copied from another, r8d = line: it gets its own sizes and keys. Keeps rax.
+own_shape:
+        push rsi
+        push rdi
+        push r13
+        mov r13, rax
+        call own_sizes
+        mov rsi, [r13+D_PTR]
+        mov rdi, [r13+D_CAP]
+.key:   dec rdi
+        js .end
+        call own_long
+        add rsi, 16
+        jmp .key
+.end:   mov rax, r13
+        pop r13
+        pop rdi
+        pop rsi
+        ret
+own_sizes:                              ; rax = the grid
+        push rsi
+        push rdi
+        lea rsi, [rax+D_DIMS]
+        mov rdi, [rax+D_NDIM]
+.size:  call own_long
+        add rsi, 8
+        dec rdi
+        jnz .size
+        pop rdi
+        pop rsi
+        ret
+own_long:                               ; rsi = where the integer is
+        mov rax, [rsi]
+        test al, 1
+        jz .end
+        call big_clone
+        mov [rsi], rax
+.end:   ret
+
+; rdx = structure -> rax = its length (first dimension), an integer of the language
+rt_size:
         mov rax, [rdx+D_USED]
         cmp qword [rdx+D_MODE], LIST
-        je .end
-        mov rax, [rdx+D_DIMS]
-.end:   ret
+        je rt_dim.plain
+        xor eax, eax
+; rdx = structure, rax = which dimension (from 0) -> rax = its size, an integer of the language
+size_of:
+        mov rax, [rdx+D_DIMS+rax*8]
+        cmp qword [rdx+D_VOL], WIDE
+        jne rt_dim.plain
+        ret
 
 ; rdx = structure, rax = which dimension (from 1) -> rax = its size
 rt_dim:
@@ -578,13 +863,15 @@ rt_dim:
         jnz no_place
         sar rax, 2
         dec rax
-        jz rt_len
+        jz rt_size
         cmp rax, [rdx+D_NDIM]
         jae no_place
-        mov rax, [rdx+D_DIMS+rax*8]
+        jmp size_of
+.plain: shl rax, 2
         ret
 
-; rax = structure of one dimension, ecx = type of its values: shows them separated by a space
+; rax = structure, ecx = type of its values: shows them separated by a space, each row in its line and an empty line
+; between matrices
 rt_show:
         push rsi
         push rdi
@@ -593,17 +880,45 @@ rt_show:
         mov rsi, rax
         mov r14d, ecx
         mov rdx, rax
-        call rt_len
+        call volume
         mov rdi, rax
         xor r13d, r13d
 .next:  cmp r13, rdi
         jae .end
         test r13, r13
         jz .value
+        mov rax, r13
+        mov rcx, [rsi+D_NDIM]
+.rows:  dec rcx
+        jz .apart
+        mov r9, [rsi+D_DIMS+rcx*8]
+        cmp qword [rsi+D_VOL], WIDE
+        jne .size
+        test r9b, 1
+        jnz .apart                      ; that row never ends
+        shr r9, 2
+.size:  xor edx, edx
+        div r9
+        test rdx, rdx
+        jnz .apart
+        push rax
+        push rcx
+        lea rdx, [m_newline]
+        mov ecx, 1
+        call rt_write
+        pop rcx
+        pop rax
+        jmp .rows
+.apart: inc rcx                         ; no row ended
+        cmp rcx, [rsi+D_NDIM]
+        jne .value
         call rt_space
 .value: mov rdx, rsi
         mov rax, r13
-        call rt_get
+        cmp qword [rsi+D_VOL], WIDE
+        jne .place
+        lea rax, [rax*4+3]              ; the key as an integer, less 1
+.place: call rt_get
         inc r13
         lea rcx, [.next]
         push rcx

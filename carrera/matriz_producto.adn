@@ -1,0 +1,29 @@
+# Producto de dos matrices de 400 por 400, y la suma de todo el resultado
+M principal
+Z n 400 A
+FII a (n, n) Z 0 A
+FII b (n, n) Z 0 A
+Z i 1 A
+Z j 1 A
+G i H<= n
+Z j 1 A
+G j H<= n
+FZ a (i, j) (i BO 7 BJ j BO 3) OJ 1000 JB 500 A
+FZ b (i, j) (i BO 5 BJ j BO 11) OJ 1000 JB 500 A
+Z j j BJ 1 A
+TAA
+Z i i BJ 1 A
+TAA
+Z c a BO b A
+Z t 0 A
+Z i 1 A
+G i H<= n
+Z j 1 A
+G j H<= n
+Z t t BJ LF c (i, j) BO i A
+Z j j BJ 1 A
+TAA
+Z i i BJ 1 A
+TAA
+V t A
+TGA
