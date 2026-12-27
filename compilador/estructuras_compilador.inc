@@ -11,6 +11,14 @@ single_value:                           ; eax = type: anything but a structure. 
 fit_type:                               ; eax = type of the value in rax, ecx = the one that is asked for -> eax = that one
         cmp eax, ecx
         je .end
+        cmp ecx, T_DEC
+        jne .text
+        cmp eax, T_INT                  ; an integer already is a decimal
+        require e, t_type
+        mov [never], 1
+        mov eax, ecx
+        ret
+.text:
         cmp eax, T_UNION
         require e, t_type
         cmp ecx, T_TX
@@ -106,8 +114,7 @@ coordinates:
         cmp r14d, 1
         jne .many
         call value
-        cmp eax, T_INT
-        require e, t_need_int
+        call need_whole
         mov ecx, [rbx+V_SLOT]
         call emit_structure
         mov ecx, r13d
@@ -120,8 +127,7 @@ coordinates:
         push r14
         call next_token
 .next:  call expression
-        cmp eax, T_INT
-        require e, t_need_int
+        call need_whole
         call emit_push
         dec r14d
         jz .all
@@ -185,8 +191,7 @@ measure:                                ; FH name, or FH (name, dimension)
         require e, t_need_comma
         call next_token
         call expression
-        cmp eax, T_INT
-        require e, t_need_int
+        call need_whole
         cmp [tok], K_CLOSE
         require e, t_need_close
         call next_token
@@ -225,6 +230,8 @@ s_put:                                  ; FZ name coordinates value A
         mov edx, B_SET_INT
         cmp byte [rbx+V_TYPE], T_INT
         cmove ecx, edx
+        cmp byte [rbx+V_TYPE], T_DEC
+        cmove ecx, edx
         call emit_runtime
         pop r13
         pop rbx
@@ -258,6 +265,8 @@ s_append:                               ; FB name value A
         mov ecx, B_APPEND
         mov edx, B_APPEND_INT
         cmp byte [rbx+V_TYPE], T_INT
+        cmove ecx, edx
+        cmp byte [rbx+V_TYPE], T_DEC
         cmove ecx, edx
         call emit_runtime
         pop r13
@@ -329,12 +338,9 @@ s_struct:
         runtime B_UNION
         jmp .named
 .shaped:
+        call written_type
+        jnc .empty
         mov eax, [tok]
-        cmp eax, K_INT
-        jb .values
-        cmp eax, K_LOG
-        jbe .empty
-.values:
         cmp eax, K_OPEN
         jne .literal
         call is_sized
@@ -384,8 +390,7 @@ s_struct:
 .sized: xor ebx, ebx
 .dim:   call next_token
         call expression
-        cmp eax, T_INT
-        require e, t_need_int
+        call need_whole
         call emit_push
         inc ebx
         cmp [tok], K_COMMA
@@ -408,6 +413,8 @@ s_struct:
         mov ecx, B_GRID
         mov edx, B_GRID_INT
         cmp [s_type], T_INT
+        cmove ecx, edx
+        cmp [s_type], T_DEC
         cmove ecx, edx
         call emit_runtime
         mov eax, [s_dims]
@@ -458,8 +465,13 @@ row:
         jnz .same
         mov [s_type], eax
         mov ecx, eax
-.same:  cmp eax, ecx
-        require e, t_type
+.same:  cmp ecx, T_INT                  ; with one decimal, all of them are
+        jne .kept
+        cmp eax, T_DEC
+        jne .kept
+        mov [s_type], eax
+        mov ecx, eax
+.kept:  call fit_type
         mov ecx, [s_slot]
         call emit_list
         mov ecx, r15d
@@ -467,6 +479,8 @@ row:
         mov ecx, B_APPEND
         mov edx, B_APPEND_INT
         cmp [s_type], T_INT
+        cmove ecx, edx
+        cmp [s_type], T_DEC
         cmove ecx, edx
         call emit_runtime
 .counted:
@@ -539,8 +553,7 @@ is_sized:
 ; At an operator (ecx), with a structure of type eax in rax: sets it aside for whole_right
 whole_left:
         pop r8
-        cmp al, T_INT
-        require e, t_need_int
+        call need_whole_ones
         push rcx
         push rax
         movzx edx, [owned]
@@ -572,6 +585,8 @@ whole_right:
         or r9d, r8d
         jmp .emit
 .product:
+        cmp eax, T_DEC
+        require ne, t_pending
         cmp eax, T_INT
         je .number
         cmp r10d, K_BO
@@ -630,11 +645,12 @@ words_of_map:
         je .value
         cmp eax, K_NUM
         je .value
-        cmp eax, K_INT
-        jb .open
-        cmp eax, K_LOG
-        jbe .type
-.open:  cmp eax, K_OPEN
+        cmp eax, K_DECIMAL
+        je .value
+        call written_type
+        jnc .type
+        mov eax, [tok]
+        cmp eax, K_OPEN
         require e, t_map_word
         call next_token
         call expression
@@ -666,8 +682,7 @@ words_of_map:
         inc r15d
         call next_token
         jmp .next
-.type:  sub eax, K_INT - T_INT
-        push rax
+.type:  push rax
         call next_token
         pop rax
         cmp [tok], K_CLOSE
@@ -687,6 +702,7 @@ words_of_map:
         jmp next_token
 
 emit_word:                              ; eax = type of the value in rax: pushed, marked with what it is (mapa.inc)
+        call base_type
         cmp eax, T_INT
         je emit_push
         cmp eax, T_UNION
@@ -796,13 +812,9 @@ read_piece:                             ; LF name (which TYPE)
         require e, t_piece
         call next_token
         call expression
-        cmp eax, T_INT
-        require e, t_need_int
-        mov eax, [tok]
-        sub eax, K_INT
-        cmp eax, K_LOG - K_INT
-        require be, t_piece
-        add eax, T_INT
+        call need_whole
+        call written_type
+        require nc, t_piece
         push rax
         call next_token
         cmp [tok], K_CLOSE

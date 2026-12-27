@@ -1,0 +1,6 @@
+# falla: Error en la línea 5: ese pedazo es de otro tipo
+M principal
+Z x 0.5 A
+Z n 3 A
+Z u 1 OB x A V LF u (2 INT) A
+TGA

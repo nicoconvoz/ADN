@@ -61,6 +61,7 @@ table:
         dd rt_hold, rt_lower, rt_big_add, rt_big_sub, rt_big_mul, rt_append_int, rt_set_int, rt_grid_int, rt_math
         dd rt_map, rt_map_add, rt_map_drop, rt_map_ask, rt_map_put
         dd rt_union, rt_join_new, rt_join, rt_piece, rt_union_eq, rt_union_text, rt_union_is
+        dd rt_read_dec, rt_dec_div, rt_times, rt_whole, rt_text_dec
 
 align 8
 imports:
@@ -101,6 +102,7 @@ macro message name, text {
 message m_line,     'Error en la línea '
 message m_zero,     'división por cero'
 message m_not_int,  'se esperaba un entero'
+message m_not_dec,  'se esperaba un número'
 message m_not_log,  'se esperaba si o no'
 message m_no_input, 'se terminó la entrada'
 message m_memory,   'no alcanza la memoria'
@@ -113,6 +115,11 @@ message m_none,     'esa pregunta no tiene respuesta'
 message m_many,     'esa pregunta tiene más de una respuesta'
 message m_other,    'la respuesta es de otro tipo'
 message m_piece,    'ese pedazo es de otro tipo'
+message m_minus,    '-'
+message m_point,    '.'
+message m_open,     '('
+message m_close,    ')'
+message m_over,     '/'
 message m_colon,    ': '
 message m_prompt,   '? '
 message m_yes,      'si'
@@ -557,6 +564,7 @@ include 'grandes.inc'
 include 'matrices.inc'
 include 'mapa.inc'
 include 'uniones.inc'
+include 'decimales.inc'
 
 align 16
 image_end:

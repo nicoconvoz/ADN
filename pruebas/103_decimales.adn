@@ -1,0 +1,104 @@
+# Decimales exactos: numerador y denominador, siempre reducidos y con el denominador positivo
+# entrada: 2,5
+# entrada: 0.(3)
+# entrada: -7/21
+# entrada: 12
+# espera: 0.3 si
+# espera: 0.(3) 1 si
+# espera: 1.75 3.5 3 1.5 -1.5
+# espera: 0.1(6) 0.(142857) -0.(3) -2.5
+# espera: 3.14159 6.28318 3
+# espera: 1/1000003 2 0
+# espera: si si no si si no
+# espera: 7 7 3.5 -3 0
+# espera: 2.5 0.(3) -0.(3) 12
+# espera: 0.1 0.35 100.(01) 0.000001 0.5
+# espera: 100
+# espera: 0.5 1 1.5 2 2.5
+# espera: 5 0.(3) 0.5 3
+# espera: 0.25 0.25 0.25 1.5
+# espera: Total: 19.99 si 0.(3) 2.5
+# espera: 19.99 0.(3) 4
+# espera: 1.75 ana 1.75
+# espera: medio
+# espera: 57896044618658097711785492504343953926634992332820282019728792003956564819968.5
+# espera: 0.00000000000000000000000000000000000000000000000001
+# espera: 2.928(968253)
+# espera: 1 0.1 0.5
+# espera: 0 si 0
+M mitad
+L x DEC A
+TAG x JO 2 A
+
+M suma
+L l F DEC A
+Z t 0.0 A
+Z i 1 A
+G i H<= FH l
+    Z t t BJ LF l i A
+    Z i i BJ 1 A
+TAA
+TAG t A
+
+M principal
+L a DEC, b DEC, c DEC, d DEC A
+V 0.1 BJ 0.2, 0.1 BJ 0.2 H== 0.3 A
+Z tercio DEC 1 JO 3 A
+V tercio, tercio BO 3, 2.0 JO 4 H== DEC 1 JO 2 A
+Z x 7 A
+V 3.5 JO 2, DEC x JO 2, x JO 2, 7.5 OJ 2, JB 7.5 OJ 2 A
+V DEC 1 JO 6, DEC 1 JO 7, JB tercio, 5 JO (JB 2.0) A
+V 3.14159, 3.14159 BO 2, INT 3.14159 A
+V DEC 1 JO 1000003, (DEC 1 JO 1000003) BO 2000006, 0.5 JB 0.5 A
+V 0.5 H< 0.6, tercio H> 0.3333, tercio H>= 0.34, 1.0 H== 1, x H< 7.1, 0.5 P 0.50 A
+V MI mitad (14), 7.0, MI mitad (x), INT (JB 3.9), INT 0.9 A
+V a, b, c, d A
+V 0.10, 0.1 BJ 0.25, 100.(01), 0.000001, 1.5 JB 1 A
+Z t 0.0 A
+Z i 1 A
+G i H<= 1000
+    Z t t BJ 0.1 A
+    Z i i BJ 1 A
+TAA
+V t A
+F l DEC A
+Z y 0.5 A
+G y H<= 2.5
+    FB l y A
+    Z y y BJ 0.5 A
+TAA
+V l A
+FB l tercio A
+FZ l 2 3 A
+V FH l JB 1, LF l 6, LF l 1, LF l 2 A
+FII g (2, 2) Z 0.25 A
+FZ g (2, 2) 1.5 A
+V LF g (1, 1), LF g (1, 2), LF g (2, 1), LF g (2, 2) A
+Z u "Total: " OB 19.99 OB " " OB si OB " " OB tercio OB " " OB 2.5 A
+V u A
+Z cuatro 4 OB 1 A
+V LF u (2 DEC), LF u (6 DEC), LF cuatro (1 DEC) A
+FW m A
+FZ m (ana altura) 1.75 A
+V LF m (ana altura DEC), LF m (altura (1.75)), LF m (ana altura) A
+U a JO 5 X 0.4 V "nada" A X 0.5 V "medio" A TAA
+Z grande 2 A
+Z i 1 A
+G i H<= 254
+    Z grande grande BO 2 A
+    Z i i BJ 1 A
+TAA
+V grande BJ 0.5 A
+V 0.00000000000000000000000000000000000000000000000001 A
+Z h 0.0 A
+Z i 1 A
+G i H<= 10
+    Z h h BJ DEC 1 JO i A
+    Z i i BJ 1 A
+TAA
+V h A
+I cero DEC A
+W uno 1.0 A
+V uno, MI suma (l) JB MI suma (l) BJ 0.1, 0.25 BJ 0.25 A
+V cero, DEC 2 JO 4 H== DEC 1 JO 2, cero BO tercio A
+TGA

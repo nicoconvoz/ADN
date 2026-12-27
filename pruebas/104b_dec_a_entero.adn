@@ -1,0 +1,6 @@
+# error: el tipo no coincide
+M principal
+Z x 0.5 A
+Z n 3 A
+Z n x A
+TGA

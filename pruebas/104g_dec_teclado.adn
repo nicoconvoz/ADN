@@ -1,0 +1,6 @@
+# entrada: 0.
+# falla: Error en la línea 4: se esperaba un número
+M principal
+L x DEC A
+V x A
+TGA

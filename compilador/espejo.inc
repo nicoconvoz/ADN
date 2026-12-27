@@ -313,6 +313,8 @@ store_variable:                         ; rax = variable; its value is the one j
         mov rcx, rax
         pop rax
 .value: mov [rax+V_VALUE], rcx
+        cmp dword [rax+V_TYPE], T_DEC
+        je .open
         cmp dword [rax+V_TYPE], T_INT
         jne .small
         cmp [bounding], 0

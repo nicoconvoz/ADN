@@ -471,6 +471,12 @@ skip_operand:
         je .last
         cmp eax, K_NUM
         je .last
+        cmp eax, K_DECIMAL
+        je .last
+        cmp eax, K_INT
+        je .prefix
+        cmp eax, K_DEC
+        je .prefix
         cmp eax, K_STR
         je .last
         cmp eax, K_YESNO

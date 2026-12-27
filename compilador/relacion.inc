@@ -318,8 +318,7 @@ rest_of_term:
         call next_token
         call next_token
         pop rax
-.check: cmp eax, T_INT
-        require e, t_need_int
+.check: require_number
         ret
 
 load_from_text:                         ; rdx = a name or number in the source, already compiled once: loads it
@@ -347,8 +346,7 @@ load_from_text:                         ; rdx = a name or number in the source, 
         pop rsi
         add rsp, (token_end - token_state + 7) and -8
         pop rsi
-        cmp eax, T_INT
-        require e, t_need_int
+        require_number
         ret
 
 ; A term of a sum, or several with a relation in common -> eax = type
@@ -362,6 +360,7 @@ term:   call find_factor
         mov ebx, eax                    ; terms left
         mov r13, [factor_at]
         mov r14d, [factor_len]
+        xor r15d, r15d                  ; type: 5 as soon as there is a decimal, and 1 otherwise
         call .one
 .next:  dec ebx
         jz .apply
@@ -383,13 +382,14 @@ term:   call find_factor
         push rdi
         mov rdx, r13
         call load_from_text
+        or r15d, eax
         pop rcx
         call join_operands
         mov ecx, [prev_line]
         call emit_product
         mov [value_now], 0
         mov [cost_now], COST_PRODUCT
-        mov eax, T_INT
+        mov eax, r15d
         pop r15
         pop r14
         pop r13
@@ -404,7 +404,9 @@ term:   call find_factor
         call is_factor
         mov ecx, eax
         mov rdx, [last_bo]
-        jmp rest_of_term
+        call rest_of_term
+        or r15d, eax
+        ret
 
 ; ---------------------------------------------------------------- loops
 

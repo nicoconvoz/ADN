@@ -218,7 +218,7 @@ find_word:
         jmp .mixed
 .big:   dec rax
         mov rcx, [rax]
-        btr rcx, SIGN_BIT
+        only_count rcx
         lea rcx, [rcx*8+8]
         jmp .byte
 .text:  mov rcx, [rax-2]
@@ -312,14 +312,8 @@ free_digits:                            ; rax = word, about to go: its digits fi
 number_text:
         push qword [rbx+ATOP]
         push r8
-        mov ecx, 21                     ; digits of the largest small one, and its sign
-        test al, 1
-        jz .room
-        mov rcx, [rax-1]
-        btr rcx, SIGN_BIT
-        lea rcx, [rcx+rcx*4+1]          ; 20 for each one of 64 bits
-        shl rcx, 2
-.room:  call aside_start
+        call letters_of
+        call aside_start
         push rcx
         mov r8, [rsp+8]
         call rt_int
@@ -1129,15 +1123,21 @@ rt_map_ask:
         test al, 1
         jnz .yesno
         sub rax, 2
-        cmp qword [rbp-P_WANT], 2       ; the types of the compiler: INT, TX, LOG
+        cmp qword [rbp-P_WANT], KIND_TX ; the types of the compiler
         jmp .typed
 .number:
-        cmp qword [rbp-P_WANT], 1
+        cmp qword [rbp-P_WANT], KIND_DEC
+        je .given
+        test al, 1
+        jz .whole
+        bt qword [rax-1], FRACTION
+        jc .other
+.whole: cmp qword [rbp-P_WANT], KIND_INT
         jmp .typed
 .yesno: shr eax, 2
-        cmp qword [rbp-P_WANT], 3
+        cmp qword [rbp-P_WANT], KIND_LOG
 .typed: jne .other
-        map_leave
+.given: map_leave
 .none:  fail m_none
 .many:  fail m_many
 .other: fail m_other

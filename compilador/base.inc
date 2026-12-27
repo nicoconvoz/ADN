@@ -55,5 +55,10 @@ B_PIECE      = 216
 B_UNION_EQ   = 220
 B_UNION_TEXT = 224
 B_UNION_IS   = 228
+B_READ_DEC   = 232
+B_DEC_DIV    = 236
+B_TIMES      = 240
+B_WHOLE      = 244
+B_TEXT_DEC   = 248
 
 ATOP = 96                       ; first free byte of the arena of big numbers, from rbx

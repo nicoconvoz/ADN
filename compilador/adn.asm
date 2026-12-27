@@ -21,6 +21,8 @@ T_INT  = 1
 T_TX   = 2
 T_LOG  = 3
 T_VOID = 4                      ; function that returns nothing; 0 = no TAG seen yet
+T_DEC  = 5                      ; decimales_compilador.inc
+FRACTION = 62                   ; as in grandes.inc
 
 ; Tokens
 K_EOF = 0
@@ -32,6 +34,7 @@ K_CLOSE = 5
 K_COMMA = 6
 K_YESNO = 7
 K_CMP = 8                       ; value = x86 condition code
+K_DECIMAL = 9                   ; a number with a point
 K_WORD = 16                     ; first word of the language
 
 CC_E  = 4
@@ -475,7 +478,16 @@ next_token:
         inc rsi
         pop rax
         ret
-.not_ours:
+.not_ours:                              ; and two more: how many times, and whether what follows is an integer
+        cmp [nested], 0
+        je .not_known
+        mov [tok], K_TIMES
+        cmp al, 4
+        je .one
+        mov [tok], K_WHOLE
+        cmp al, 5
+        je .one
+.not_known:
         lea rdx, [t_strange]
         jmp compile_error
 .zero:  mov [tok_len], 0
@@ -521,10 +533,8 @@ next_token:
 .huge:  inc r8d
         jmp .digit
 .number_end:
-        mov cl, [rsi]
-        lea rdx, [t_pending]
-        cmp cl, '.'
-        je .number_error
+        cmp byte [rsi], '.'
+        je .decimal
         test r8d, r8d
         jnz .number_ready
         test r9d, r9d
@@ -543,6 +553,12 @@ next_token:
         mov [tok_big], r8d
         mov [tok_val], rax
         mov [tok], K_NUM
+        jmp .measure
+.decimal:
+        call lex_decimal
+        lea rdx, [t_point]
+        jnz .number_error
+        mov [tok], K_DECIMAL
         jmp .measure
 .number_error:
         mov rax, rsi
@@ -985,6 +1001,7 @@ add_text:
         pop rsi
         ret
 
+include 'decimales_compilador.inc'
 include 'espejo.inc'
 include 'enteros.inc'
 include 'relacion.inc'
@@ -1088,6 +1105,9 @@ comparison:
         je .left_text
         cmp eax, 0FFh
         require be, t_single
+        call base_type                  ; an integer and a decimal are compared as they are
+        xchg eax, edx
+        call base_type
         cmp eax, edx
         require e, t_type
         cmp eax, T_INT
@@ -1209,6 +1229,7 @@ union:                                  ; sum OB sum ... : everything goes to on
         ret
 
 emit_kind:                              ; eax = type of a piece: mov ecx, its kind (uniones.inc)
+        call base_type
         cmp eax, T_LOG
         jbe .known
         cmp eax, T_UNION
@@ -1222,6 +1243,7 @@ emit_kind:                              ; eax = type of a piece: mov ecx, its ki
 
 ; eax = type, r8b = condition: compares rax with the right operand, leaving the flags. Keeps r8.
 emit_equal:
+        call base_type
         mov ecx, [prev_line]
         cmp eax, T_INT
         je emit_compare
@@ -1279,14 +1301,17 @@ product:
         je .have
         cmp ecx, K_OJ
         je .have
+        cmp ecx, K_TIMES
+        je .have
 .end:   add rsp, 16
         ret
 .whole: call whole_left
         call sign
         call whole_right
         jmp .more
-.scale: cmp al, T_INT                   ; a number by a structure
-        require e, t_need_int
+.scale: call need_whole_ones            ; a number by a structure
+        cmp dword [rsp+44], T_INT       ; the type of the number, next to its operator
+        require e, t_pending
         add rsp, 32
         pop rcx
         pop rdx
@@ -1312,7 +1337,13 @@ product:
         call emit_product
         jmp .done
 .divide:
+        cmp edx, K_EXACT
+        je .exact
+        cmp edx, K_TIMES
+        je .exact
         call emit_division
+        jmp .done
+.exact: call emit_exact
 .done:  pop rdx
         call mirror_operation
         jmp .more
@@ -1321,6 +1352,10 @@ product:
 ; stack for right_operand and mirror_operation.
 left_operand:
         pop r8
+        require_number
+        mov edx, eax                    ; its type goes with the operator
+        shl rdx, 32
+        or rcx, rdx
         push rcx                        ; operator
         mov ecx, [tok_line]
         push rcx
@@ -1328,8 +1363,6 @@ left_operand:
         push [mag_now]
         mov ecx, [cost_now]
         push rcx
-        cmp eax, T_INT
-        require e, t_need_int
         push r8
         call next_token
         call emit_push
@@ -1337,10 +1370,11 @@ left_operand:
         push rdi
         jmp r8
 
-; -> edx = operator, r9d = line; the left value's number and cost stay in [left_value] and [left_cost]
+; -> edx = operator, r9d = line; the left value's number and cost stay in [left_value] and [left_cost], and the type of
+; the result in [sum_type]
 right_operand:
-        cmp eax, T_INT
-        require e, t_need_int
+        require_number
+        mov [sum_type], eax
         pop r8
         pop rcx
         push r8
@@ -1353,7 +1387,27 @@ right_operand:
         pop r9
         pop rdx
         push r8
+        mov rax, rdx
+        shr rax, 32
+        mov edx, edx
+        or eax, [sum_type]              ; T_INT is 1 and T_DEC 5: with one decimal the result is another one
+        mov [sum_type], eax
+        cmp eax, T_DEC
+        je .decimal
+        cmp edx, K_TIMES
+        jne mag_operation
+        mov edx, K_JO
         jmp mag_operation
+.decimal:
+        mov [never], 1
+        cmp edx, K_JO
+        jne .times
+        mov edx, K_EXACT                ; another operation: x JO 2 is not the same number in both
+        ret
+.times: cmp edx, K_TIMES
+        jne .end
+        mov [sum_type], T_INT
+.end:   ret
 
 ; edx = operator; the start of the expression and its journal are on top of the caller's stack
 mirror_operation:
@@ -1362,7 +1416,7 @@ mirror_operation:
         mov r11, [left_value]
         mov r10d, [left_cost]
         call mirror
-        mov eax, T_INT
+        mov eax, [sum_type]
         ret
 
 sign:   cmp [tok], K_JB
@@ -1376,8 +1430,7 @@ sign:   cmp [tok], K_JB
         pop rcx
         cmp eax, 0FFh
         jbe .number
-        cmp al, T_INT
-        require e, t_need_int
+        call need_whole_ones
         emit 48h, 0C7h, 0C1h            ; mov rcx, -1 as a small number
         emit_d -4
         movzx r9d, [owned]
@@ -1385,11 +1438,11 @@ sign:   cmp [tok], K_JB
         or r9d, 2                       ; OP_TIMES
         jmp whole_operation
 .number:
-        cmp eax, T_INT
-        require e, t_need_int
+        require_number
         mov [value_now], 0
+        push rax
         call emit_negate
-        mov eax, T_INT
+        pop rax
         ret
 
 value:  mov eax, [tok]
@@ -1397,6 +1450,8 @@ value:  mov eax, [tok]
         je .name
         cmp eax, K_NUM
         je .number
+        cmp eax, K_DECIMAL
+        je decimal_value
         cmp eax, K_STR
         je .text
         cmp eax, K_YESNO
@@ -1409,6 +1464,10 @@ value:  mov eax, [tok]
         je read_place
         cmp eax, K_FH
         je measure
+        cmp eax, K_INT
+        je to_whole
+        cmp eax, K_DEC
+        je to_decimal
         cmp eax, K_NOUGHT
         je .nought
         lea rdx, [t_need_value]
@@ -1422,7 +1481,12 @@ value:  mov eax, [tok]
         ja .whole_nought
         mov [tok_big], 0
         mov [tok_val], 0
-        jmp .number
+        cmp dword [rax+V_TYPE], T_DEC
+        jne .number
+        call .number
+        mov [never], 1
+        mov eax, T_DEC
+        ret
 .whole_nought:
         call .name
         emit 31h, 0C9h                  ; xor ecx,ecx
@@ -1444,6 +1508,9 @@ value:  mov eax, [tok]
         call emit_load_from
         pop rax
         mov eax, eax
+        cmp eax, T_DEC
+        jne next_token
+        mov [never], 1
         jmp next_token
 .number:
         call mag_number
@@ -1626,13 +1693,9 @@ add_named_var:
         mov [rax+V_REG], ecx
         ret
 
-type_name:                              ; reads INT, TX or LOG -> eax
-        mov eax, [tok]
-        sub eax, K_INT - T_INT
-        cmp eax, T_INT
-        require ae, t_need_type
-        cmp eax, T_LOG
-        require be, t_need_type
+type_name:                              ; reads INT, DEC, TX or LOG -> eax
+        call written_type
+        require nc, t_need_type
         jmp next_token
 
 ; ---------------------------------------------------------------- functions
@@ -1804,6 +1867,9 @@ function_pass:
         call emit_line
         pop rax
         lea ecx, [B_READ_INT+(rax-T_INT)*4]
+        mov edx, B_READ_DEC
+        cmp eax, T_DEC
+        cmove ecx, edx
         call emit_runtime
         pop rax
         mov [value_now], 0
@@ -2013,6 +2079,7 @@ s_show:                                 ; V value, ... A
 .value: call expression
         cmp eax, 0FFh
         ja .list
+        call base_type
         lea ecx, [B_INT+(rax-T_INT)*4]
         call emit_runtime
         jmp .shown
@@ -2032,7 +2099,9 @@ s_show:                                 ; V value, ... A
 .row:   cmp [owned], 0
         je .kept
         call emit_push
-.kept:  movzx ecx, al
+.kept:  movzx eax, al
+        call base_type
+        mov ecx, eax
         emit 0B9h                       ; mov ecx, type
         emit_d ecx
         runtime B_SHOW
@@ -2069,6 +2138,8 @@ loop_condition:
         pop rcx
         cmp eax, T_INT
         je .number
+        cmp eax, T_DEC
+        je .value
         cmp eax, T_LOG
         require e, t_need_log
         ret
@@ -2099,10 +2170,35 @@ loop_condition:
         ret
 
 condition:                              ; after S or KR -> ecx = chain of the jump taken on "no"
+        push 0                          ; 1 = a shortcut asked for integers, and there is a decimal (atajos.inc)
         call next_token
-        call expression
+.whole: cmp [tok], K_WHOLE
+        jne .ask
+        call next_token
+        cmp [tok], K_NAME
+        jne .number
+        call find_var
+        test rax, rax
+        jz .next
+        cmp dword [rax+V_TYPE], T_DEC
+        jne .next
+        mov dword [rsp], 1
+        jmp .next
+.number:
+        cmp [tok], K_JB
+        jne .next
+        call next_token
+.next:  call next_token
+        jmp .whole
+.ask:   call expression
         cmp eax, T_LOG
         require e, t_need_log
+        pop rcx
+        test ecx, ecx
+        jz .jump
+        emit 31h, 0C0h                  ; xor eax,eax : the loop as it was written
+        mov [cmp_end], 0
+.jump:
         xor ecx, ecx
         jmp emit_jump_no
 
@@ -2379,7 +2475,21 @@ s_return:                               ; TAG [value] A
         jne .typed
         mov ecx, T_TX
         call fit_type
-.typed: cmp eax, 0FFh
+        mov rdx, [func]
+.typed: cmp dword [rdx+F_RET], T_DEC
+        jne .decimal
+        call base_type                  ; an integer already is one
+        cmp eax, T_INT
+        jne .type
+        mov eax, T_DEC
+        jmp .type
+.decimal:
+        cmp eax, T_DEC
+        jne .kept
+        cmp dword [rdx+F_RET], T_INT    ; the first TAG gave an integer: it was one of them
+        jne .kept
+        mov [rdx+F_RET], eax
+.kept:  cmp eax, 0FFh
         jbe .type
         cmp [owned], 0
         jne .type
@@ -2401,6 +2511,7 @@ s_return:                               ; TAG [value] A
         cmp eax, ecx
         require e, t_type
 .first: mov [rdx+F_RET], eax
+        call base_type
         cmp eax, T_INT
         jne .release
         mov edx, SITE_RETURN
@@ -2662,7 +2773,11 @@ T_MAP = MAP_DIMS shl 8          ; type of a map
 K_OB = K_WORD+40                 ; joins bits (uniones.inc); at the start of a sentence, an empty union
 UNION_DIMS = 400000h
 T_UNION = UNION_DIMS shl 8
-K_NOUGHT = K_WORD+38            ; only written by atajos.inc
+K_NOUGHT = K_WORD+38            ; only written by atajos.inc: the zero of a variable,
+K_TIMES = K_WORD+43             ; how many whole times, always an integer,
+K_WHOLE = K_WORD+44             ; and, after S, that a name has to be an integer
+K_DEC = K_WORD+41
+K_EXACT = K_WORD+42             ; the JO of the decimals, inside the compiler
 
 align 8
 words:
@@ -2670,7 +2785,7 @@ words:
         word_list 'TAG',K_TAG, 'TGA',K_TGA, 'M',K_M, 'L',K_L, 'T',K_T, 'Y',K_Y, 'X',K_X, 'A',K_A
         word_list 'C',K_C, 'P',K_P, 'KR',K_KR, 'DE',K_DE, 'NQ',K_NQ, 'BJ',K_BJ, 'JB',K_JB
         word_list 'BO',K_BO, 'JO',K_JO, 'OJ',K_OJ, 'OB',K_OB, 'TAA',K_TAA, 'INT',K_INT, 'TX',K_TX, 'LOG',K_LOG
-        word_list 'DEC',K_PENDING, 'FW',K_FW, 'FZ',K_FZ, 'FB',K_FB, 'FJ',K_FJ, 'FH',K_FH, 'LF',K_LF, 'LOGAR',K_PENDING, 'FIN',K_FIN
+        word_list 'DEC',K_DEC, 'FW',K_FW, 'FZ',K_FZ, 'FB',K_FB, 'FJ',K_FJ, 'FH',K_FH, 'LF',K_LF, 'LOGAR',K_PENDING, 'FIN',K_FIN
         dq 0
 handlers:
         dd s_let - handlers, s_const - handlers, s_inner - handlers, s_show - handlers
@@ -2746,7 +2861,7 @@ t_late_input    db 'L va al principio, antes de las sentencias', 0
 t_need_sentence db 'se esperaba una sentencia', 0
 t_extra         db 'sobra texto después del final', 0
 t_need_name     db 'se esperaba un nombre en minúscula', 0
-t_need_type     db 'falta el tipo: INT, TX o LOG', 0
+t_need_type     db 'falta el tipo: INT, DEC, TX o LOG', 0
 t_need_value    db 'se esperaba un valor', 0
 t_need_open     db 'falta el paréntesis (', 0
 t_need_close    db 'falta el paréntesis )', 0
@@ -2754,6 +2869,8 @@ t_need_comma    db 'falta una coma', 0
 t_few_args      db 'falta un argumento', 0
 t_many_args     db 'sobra un argumento', 0
 t_need_int      db 'se esperaba un número', 0
+t_need_whole    db 'se esperaba un número entero', 0
+t_point         db 'después del punto va una cifra', 0
 t_join          db 'OB une números, textos, si o no, y otras uniones', 0
 t_piece         db 'un pedazo se lee con su lugar y su tipo: LF tira (2 INT)', 0
 t_only_more     db 'a una unión sólo se le agrega: ni se cambia ni se saca', 0
@@ -2917,6 +3034,7 @@ left_value  dq ?
 right_val   dq ?
 cost_now    dd ?
 left_cost   dd ?
+sum_type    dd ?                ; of the operation being compiled
 right_kind  dd ?
 first_len   dd ?
 last_len    dd ?

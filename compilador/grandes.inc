@@ -14,6 +14,13 @@
 
 SMALL_TOP = 1 shl 61            ; small numbers go from -SMALL_TOP to SMALL_TOP - 1
 SIGN_BIT = 63
+FRACTION = 62                   ; in the same qword: they are the two numbers of a decimal (decimales.inc)
+macro only_count reg { shl reg, 2
+  shr reg, 2 }
+macro with_fractions routine { local .whole
+  call any_fraction
+  jnz routine
+  .whole: }
 
 arena_init:
         push rbp
@@ -214,10 +221,12 @@ swap_operands:
 
 ; rax, rcx = numbers, r8d = line -> rax
 rt_big_sub:
+        with_fractions dec_sub
         big_enter
         xor qword [rbp-B_SIGN], 1
         jmp rt_big_add.signed
 rt_big_add:
+        with_fractions dec_add
         big_enter
 .signed:
         mov rax, [rbp-A_SIGN]
@@ -295,6 +304,7 @@ rt_big_add:
         big_leave
 
 rt_big_mul:
+        with_fractions dec_mul
         big_enter
         lea rcx, [r14+rsi]
         mov r8, [rbp-S_LINE]
@@ -334,6 +344,7 @@ rt_big_mul:
 
 ; rax, rcx = numbers -> flags as the signed comparison of rax with rcx
 rt_compare:
+        with_fractions dec_compare
         big_enter
         mov rax, [rbp-A_SIGN]
         cmp rax, [rbp-B_SIGN]
@@ -388,7 +399,8 @@ rt_rem:
 
 ; Long division by the method of paper and pencil, with digits of 64 bits: each digit of the quotient is
 ; guessed from the first ones, and the guess is at most one too many when it reaches the subtraction.
-.big:   push r10
+.big:   with_fractions dec_rem          ; only a rest: the division of decimals is another one
+        push r10
         push rax
         big_enter
         mov rax, [rbp+16]               ; the flag pushed above
@@ -568,7 +580,7 @@ rt_hold:
         cmp rsi, rdi
         je .end
         mov rcx, [rsi]
-        btr rcx, SIGN_BIT
+        only_count rcx
         test rdi, rdi
         jz .new
         mov rax, [rdi-8]
@@ -601,7 +613,7 @@ rt_hold:
         mov [r13], rdi
 .copy:  lea rax, [rdi+1]
         mov rcx, [rsi]
-        btr rcx, SIGN_BIT
+        only_count rcx
         inc rcx
         rep movsq
         jmp .out
@@ -623,20 +635,20 @@ rt_lower:
         cmp rsi, rcx                    ; what comes from the arena moves down; the rest may need room
         jae .inside
         mov rcx, [rsi]
-        btr rcx, SIGN_BIT
+        only_count rcx
         call arena_take
         jmp .move
 .inside:
         cmp rsi, [rbx+ALIMIT]
         jae .outside
         mov rcx, [rsi]
-        btr rcx, SIGN_BIT
+        only_count rcx
         lea rax, [r13+rcx*8+8]
         mov [rbx+ATOP], rax
         jmp .move
 .outside:
         mov rcx, [rsi]
-        btr rcx, SIGN_BIT
+        only_count rcx
         call arena_take
 .move:  mov rdi, r13
         inc rcx
@@ -655,7 +667,7 @@ big_clone:
         push rdx
         lea rsi, [rax-1]
         mov rcx, [rsi]
-        btr rcx, SIGN_BIT
+        only_count rcx
         inc rcx
         push rcx
         shl rcx, 3
@@ -796,6 +808,8 @@ own_bigs:
 
 ; rax = big number: shows it. Divides by 10^19 again and again, each time leaving 19 decimal digits.
 show_big:
+        bt qword [rax-1], FRACTION
+        jc show_fraction
         push rsi
         push rdi
         push r13

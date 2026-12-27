@@ -1,0 +1,7 @@
+# error: se esperaba un número entero
+M principal
+Z x 0.5 A
+Z n 3 A
+F l 1 2 A
+V LF l x A
+TGA

@@ -1,0 +1,6 @@
+# error: después del punto va una cifra
+M principal
+Z x 0.5 A
+Z n 3 A
+V 3. A
+TGA

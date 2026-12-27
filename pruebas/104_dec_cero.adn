@@ -1,0 +1,6 @@
+# falla: Error en la línea 5: división por cero
+M principal
+Z x 0.5 A
+Z n 3 A
+V x JO (n JB 3) A
+TGA

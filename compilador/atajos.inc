@@ -276,6 +276,8 @@ negative_number:
         cmp eax, [tok_line]
         jne .no
         cmp [tok], K_NUM
+        je .fine
+        cmp [tok], K_DECIMAL
         jne .no
 .fine:  clc
         ret
@@ -1104,6 +1106,20 @@ sym_either:
 
 ; ---------------------------------------------------------------- writing them
 
+; They count turns and look for the last one, which only works in the integers: with a decimal, a loop may start at 0.5
+; and end at 2.75. The word 5 asks about the name that follows, and costs nothing when the program runs.
+put_whole:
+        put 5
+        ret
+put_whole_ends:                         ; the counter and its end
+        call put_whole
+        call put_counter
+        cmp [turn_way], 0
+        je .end
+        call put_whole
+        jmp put_end
+.end:   ret
+
 put_counter:
         mov rdx, [turn_name]
         mov ecx, [turn_len]
@@ -1126,6 +1142,7 @@ put_by: mov rdx, [turn_step]
 ;       S i H<= n T Z i i BJ (n JB i) JO c BO c A TAA           G i goes to c if it gets to 0
 put_last_turn:
         put 'S '
+        call put_whole_ends
         call put_counter
         mov eax, [turn_way]
         test eax, eax
@@ -1154,7 +1171,7 @@ put_last_turn:
         cmp [turn_way], 0Fh
         jne .whole
 .one:   put 'JB 1 '
-.whole: put ') JO '
+.whole: put ') ', 4, ' '
         call put_by
         put 'BO '
         call put_by
@@ -1184,6 +1201,15 @@ put_half:
         mov r12, [half_inner]
         call .range
         put 'S '
+        call put_whole
+        call .low
+        call put_whole
+        call .high
+        mov r12, [half_inner]
+        call put_whole
+        call .c
+        call put_whole
+        call .d
         call .low
         put 'H== '
         call .low_inner
@@ -1211,6 +1237,7 @@ put_half:
         put 'Z '
         mov r12, [half_inner]
         call put_name
+        put 'INT '                      ; the ends may be decimals: this is not run then, but it has to be right
         call .low
         put 'A G '
         mov r12, [half_inner]
@@ -1231,6 +1258,7 @@ put_half:
         put 'Z '
         mov r12, [half_inner]
         call put_name
+        put 'INT '
         mov r12, [half_outer]
         call put_name
         put 'A '
@@ -1301,6 +1329,7 @@ put_half:
         put 'Z '
         mov r12, [half_outer]
         call put_name
+        put 'INT '
         call .low
         put 'A G '
         call put_name
@@ -1323,6 +1352,7 @@ put_half:
         ret
 .past:  put 'Z '                        ; where the loop leaves the number
         call put_name
+        put 'INT '
         test dword [r12+N_WAY], 1
         jnz .below
         call .d
@@ -1381,6 +1411,7 @@ put_total:
         push r13
         inc [nest_ids]
         put 'S '
+        call put_whole_ends
         call put_counter
         mov eax, [turn_way]
         test eax, eax
@@ -1407,7 +1438,7 @@ put_total:
         cmp [turn_way], 0Fh
         jne .whole
 .one:   put 'JB 1 '
-.whole: put ') JO '
+.whole: put ') ', 4, ' '
         call put_by
         jmp .known
 .bare:  put 'H> 0 C '
@@ -1417,7 +1448,7 @@ put_total:
         put 'H== 0 T Z '
         call .turns
         call put_counter
-        put 'JO '
+        put 4, ' '
         call put_by
         put 'JB 1 '
 .known: put 'A S '

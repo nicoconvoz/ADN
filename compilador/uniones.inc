@@ -5,7 +5,8 @@
 ; the lowest one, and the first pair of equal bits is the seam where the length ends. The bits of the piece follow, as
 ; they are:
 ;   seam 00   a number: its sign, and its bits from the lowest one without the highest, which is always 1. 0 has none.
-;   seam 11   1 bit: si or no. Otherwise a text, whose bits are always a multiple of 8.
+;   seam 11   1 bit: si or no. A multiple of 8: a text. 4 more than that: a decimal, which is the piece of its numerator
+;             and the one of its denominator, and zeros up to that length.
 ; So 5 takes 9 bits, and a text of 1000 letters 28 more than its letters.
 ;
 ; It shares the header of the lists and grids (estructuras.inc): D_PTR = the bits, D_CAP = room in qwords, D_USED = pieces.
@@ -22,6 +23,7 @@ KIND_INT   = 1
 KIND_TX    = 2
 KIND_LOG   = 3
 KIND_UNION = 4
+KIND_DEC   = 5                  ; it is written as KIND_INT when it is whole, and one that joins may say so always
 KIND_OWNED = 100h               ; that union has no owner: it is given back
 
 J_LINE = 48                     ; below rbp
@@ -116,29 +118,36 @@ rt_join:
         je .text
         cmp cl, KIND_LOG
         je .yesno
-        lea rdx, [rbp-J_DIGIT]
-        call big_view
-        mov r13, rdx
-        mov [rbp-J_SIGN], rax
-        xor r15d, r15d                  ; length
-        test rcx, rcx
-        jz .length
-        dec rcx
-        bsr r14, [r13+rcx*8]
-        shl rcx, 6
-        add r14, rcx                    ; bits below the highest one
-        lea r15, [r14+1]
-.length:
-        mov rax, r15
-        xor r9d, r9d
+        test al, 1
+        jz .number
+        bt qword [rax-1], FRACTION
+        jc .decimal
+.number:
+        call number_piece
+        jmp .end
+.decimal:
+        call parts_of
+        push rdx
+        push rax
+        call number_length
+        mov rdi, rax
+        mov rax, [rsp+8]
+        call number_length
+        add rdi, rax
+        lea rax, [rdi+3]                ; up to 4 more than a multiple of 8
+        and rax, -8
+        add rax, 4
+        sub rdi, rax                    ; the zeros, less than 0
+        mov r9d, 3
         call put_length
-        test r15, r15
-        jz .end
-        lea rdx, [rbp-J_SIGN]
-        mov ecx, 1
-        call put_bits
-        mov rdx, r13
-        mov rcx, r14
+        pop rax
+        call number_piece
+        pop rax
+        call number_piece
+        mov qword [rbp-J_ROOM], 0
+        lea rdx, [rbp-J_ROOM]
+        mov rcx, rdi
+        neg rcx
         jmp .put
 .text:  mov r13, rax
         mov rax, [r13]
@@ -173,6 +182,42 @@ rt_join:
         mov rax, r13
         call rt_free
         jmp .end
+
+number_bits:                            ; rax = integer -> r13 = its digits, r14 = bits below the highest one, r15 = length
+        lea rdx, [rbp-J_DIGIT]
+        call big_view
+        mov r13, rdx
+        mov [rbp-J_SIGN], rax
+        xor r15d, r15d
+        test rcx, rcx
+        jz .end
+        dec rcx
+        bsr r14, [r13+rcx*8]
+        shl rcx, 6
+        add r14, rcx
+        lea r15, [r14+1]
+.end:   ret
+
+number_piece:                           ; rax = integer: its piece at the end of the union rsi
+        call number_bits
+        mov rax, r15
+        xor r9d, r9d
+        call put_length
+        test r15, r15
+        jz .end
+        lea rdx, [rbp-J_SIGN]
+        mov ecx, 1
+        call put_bits
+        mov rdx, r13
+        mov rcx, r14
+        jmp put_bits
+.end:   ret
+
+number_length:                          ; rax = integer, not 0 -> rax = bits that its piece takes
+        call number_bits
+        bsr rax, r15
+        lea rax, [r15+rax*2+4]          ; each bit of the length with its inverse, and the seam
+        ret
 
 ; rax = length, r9d = seam: each bit next to its inverse, and the seam
 put_length:
@@ -339,7 +384,25 @@ piece_at:
         cmp r15, 1
         je .end
         mov ecx, KIND_TX
+        mov eax, r15d
+        and eax, 7
+        jz .end
+        mov ecx, KIND_DEC
 .end:   ret
+
+; r14 = where the bits of a decimal start -> rax, in the arena. Uses r14, r15.
+piece_decimal:
+        mov rax, r14
+        call piece_at
+        call piece_number
+        push rax
+        lea rax, [r14+r15]
+        call piece_at
+        call piece_number
+        mov rcx, rax
+        pop rax
+        mov r8, [rbp-J_LINE]
+        jmp fraction_from
 
 ; r14, r15 = the bits of a number -> rax, in the arena if it is big
 piece_number:
@@ -433,10 +496,19 @@ rt_piece:
         pop rdx
         mov r8, [rbp-J_LINE]
         cmp ecx, edx
+        je .asked
+        cmp edx, KIND_DEC               ; a whole one is written as an integer
         jne .other
-        cmp ecx, KIND_TX
+        cmp ecx, KIND_INT
+        jne .other
+.asked: cmp ecx, KIND_TX
         je .text
-        ja .yesno
+        jb .number
+        cmp ecx, KIND_LOG
+        je .yesno
+        call piece_decimal
+        union_leave
+.number:
         call piece_number
         union_leave
 .yesno: call piece_yesno
@@ -462,10 +534,18 @@ union_show:
 .next:  dec r13
         js .end
         call piece_at
+        lea rdx, [r14+r15]
+        push rdx                        ; the next one
         cmp ecx, KIND_TX
         je .text
-        ja .yesno
+        jb .number
+        cmp ecx, KIND_LOG
+        je .yesno
+        call piece_decimal
+        jmp .show
+.number:
         call piece_number
+.show:  mov r8, [rbp-J_LINE]
         call rt_int
         jmp .shown
 .yesno: call piece_yesno
@@ -475,7 +555,7 @@ union_show:
         call rt_text
 .shown: mov rax, [rbp-J_ATOP]
         mov [rbx+ATOP], rax
-        lea rax, [r14+r15]
+        pop rax
         jmp .next
 .end:   union_leave
 
@@ -528,8 +608,13 @@ union_text:
         lea rax, [r14+r15]
         cmp ecx, KIND_TX
         je .text
+        cmp ecx, KIND_DEC
+        je .decimal
         shr r15, 1                      ; a number of n bits has fewer than n/2 + 1 digits, and its sign
         lea rdi, [rdi+r15+2]
+        jmp .next
+.decimal:                               ; one with n bits below its point has at most n digits there
+        lea rdi, [rdi+r15+SHOWN_REPEAT+8]
         jmp .next
 .text:  shr r15, 3
         add rdi, r15
