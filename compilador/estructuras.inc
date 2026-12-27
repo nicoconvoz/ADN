@@ -13,7 +13,9 @@ D_NDIM = 48
 D_BIGS = 56                     ; big numbers it owns (grandes.inc)
 D_DENOM = 64                    ; denominator of all its places (calibre.inc)
 D_PAID = 72                     ; places that may be gone over to change it (calibre.inc)
-D_DIMS = 80                     ; size of each dimension
+D_ROOT = 80                     ; root that all of it is multiplied by, and the next layer (capas.inc)
+D_NEXT = 88
+D_DIMS = 96                     ; size of each dimension
 ;
 ; A shape has no limit. While its places can be counted in the processor, sizes and positions are plain numbers.
 ; When they cannot, D_VOL is WIDE and the sizes and the keys are integers like the ones of the language, as long as
@@ -76,6 +78,18 @@ rt_free:
         call map_clear
 .other: cmp qword [rax+D_MODE], STRIP
         je union_rest
+        cmp qword [rax+D_ROOT], 0
+        je free_both
+        push rax
+        mov rax, [rax+D_NEXT]
+        call rt_free
+        mov rax, [rsp]
+        mov rax, [rax+D_ROOT]
+        test al, 1
+        jz .short
+        dec rax
+        call free_text
+.short: pop rax
 free_both:                              ; rax = structure: its values and itself
         push rax
         mov rax, [rax+D_PTR]
@@ -145,6 +159,11 @@ rt_append:
 rt_drop:
         cmp qword [rcx+D_MODE], LIST
         jne rt_append.fixed
+        cmp qword [rcx+D_NEXT], 0
+        je .one
+        mov rdx, rcx
+        call let_go
+.one:
         cmp qword [rcx+D_USED], 0
         je .empty
         dec qword [rcx+D_USED]
@@ -780,7 +799,22 @@ rt_copy:
         je .plain
         call own_bigs
 .plain:
-        pop r13
+        cmp qword [rax+D_ROOT], 0
+        je .last
+        mov r13, rax
+        mov rax, [r13+D_ROOT]
+        test al, 1
+        jz .short
+        call big_clone
+        mov [r13+D_ROOT], rax
+.short: mov rax, [r13+D_NEXT]
+        test rax, rax
+        jz .linked
+        call rt_copy
+        mov [r13+D_NEXT], rax
+.linked:
+        mov rax, r13
+.last:  pop r13
         pop rdi
         pop rsi
         ret

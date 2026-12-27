@@ -52,18 +52,8 @@ rt_math:
         mov rdx, [rbx+ATOP]
         mov [rbp-M_TOP], rdx
         and r9d, 15
-        call calibrate
-        mov rax, [rbp-M_A]
-        mov rcx, [rbp-M_B]
-        cmp r9d, OP_MATRIX
-        je matrix_product
-        lea rdx, [place_ops]
-        movsxd r10, dword [rdx+r9*4]
-        add rdx, r10
-        mov [rbp-M_OP], rdx
         cmp r9d, OP_SUB
-        ja .numbers
-
+        ja .same
         mov r9, [rax+D_NDIM]            ; same shape
         cmp qword [rax+D_MODE], LIST
         je .lengths
@@ -99,8 +89,23 @@ rt_math:
         call rt_size
         cmp rax, r10
         jne no_match
+.same:  mov r9d, [rbp-M_FLAGS]
+        and r9d, 15
+        call calibrate
+        test r9d, r9d
+        js math_end
         mov rax, [rbp-M_A]
-.same:  cmp qword [rcx+D_MODE], SPARSE
+        mov rcx, [rbp-M_B]
+        cmp r9d, OP_MATRIX
+        je matrix_product
+        lea rdx, [place_ops]
+        movsxd r10, dword [rdx+r9*4]
+        add rdx, r10
+        mov [rbp-M_OP], rdx
+        cmp r9d, OP_SUB
+        ja .numbers
+
+        cmp qword [rcx+D_MODE], SPARSE
         jne .dense
         cmp qword [rax+D_MODE], SPARSE
         je sparse_both

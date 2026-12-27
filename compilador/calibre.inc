@@ -165,6 +165,9 @@ each_becomes:
 
 ; rdx = structure, r8d = line: each place is worth what it keeps again. Keeps rax, rcx, rdx.
 let_go:
+        cmp qword [rdx+D_ROOT], 0
+        jne unite
+let_measure_go:                         ; only the denominator, and its root stays
         cmp qword [rdx+D_DENOM], 0
         je .end
         push rax
@@ -181,6 +184,8 @@ let_go:
 
 ; rdx = structure of decimals, rax = position, r8d = line -> rax = value
 rt_get_dec:
+        cmp qword [rdx+D_ROOT], 0
+        jne layers_get
         call rt_get
         mov rcx, [rdx+D_DENOM]
         test rcx, rcx
@@ -208,6 +213,9 @@ kept_value:
         push rdx
         push r8
         add qword [rdx+D_PAID], WRITE_PAYS
+        cmp qword [rdx+D_ROOT], 0
+        jne .rooted
+.ready: mov r8, [rsp]
         mov rcx, [rdx+D_DENOM]
         test al, 1
         jz .whole
@@ -269,11 +277,44 @@ kept_value:
         jmp .end
 .no:    mov rax, r10
         mov rdx, [rsp+8]
-        call let_go
+        call let_measure_go
 .end:   pop r8
         pop rdx
         pop rcx
         ret
+
+.rooted:                                ; what goes with its only root is kept, if there is nothing else
+        cmp qword [rdx+D_NEXT], 0
+        jne .united
+        call count_terms
+        cmp rcx, 1
+        jb .ready
+        ja .united
+        mov r10, rax
+        xor ecx, ecx
+        call term_of
+        mov rcx, rdx
+        mov rdx, [rsp+8]
+        mov r9, [rdx+D_ROOT]
+        cmp rcx, r9
+        je .ready
+        mov r11d, ecx
+        and r11d, r9d
+        test r11d, 1                    ; two big ones, with the same digits
+        jz .other
+        mov r11, [rcx-1]
+        only_count r11
+.digit: mov r8, [rcx+r11*8-1]
+        cmp r8, [r9+r11*8-1]
+        jne .other
+        dec r11
+        jns .digit
+        jmp .ready
+.other: mov rax, r10
+.united:
+        mov r8, [rsp]
+        call let_go
+        jmp .ready
 
 ; Same arguments as rt_set_int and rt_append_int
 rt_set_dec:
@@ -290,6 +331,9 @@ rt_append_dec:
 ; rdx = structure -> rax = the smallest number that all its denominators divide. Carry set if it does not fit in the
 ; processor, or there are roots.
 shared_denominator:
+        cmp qword [rdx+D_ROOT], 0
+        stc
+        jne .end
         mov rax, [rdx+D_DENOM]
         test rax, rax
         jnz .known
@@ -297,7 +341,7 @@ shared_denominator:
         cmp qword [rdx+D_BIGS], 0
         jne .look
 .known: clc
-        ret
+.end:   ret
 .look:  push rsi
         push rdi
         push r13
@@ -416,7 +460,8 @@ over:
         ret
 
 ; Before the operation in r9d, with M_A and M_B: leaves integers in both, and in M_DENOM the denominator of the result.
-; If that cannot be, both are let go. -> r9d = the operation
+; If there are roots, the operation goes by layers, and it is done. If that cannot be either, both are let go.
+; -> r9d = the operation, or -1 if the result is already in M_C
 calibrate:
         push rsi
         push rdi
@@ -532,8 +577,18 @@ calibrate:
         lea rdx, [rbp-M_A]
         call over
         jmp .out
-.apart: mov r13d, [rbp-M_FLAGS]         ; the one that was asked for
-        and r13d, 15
+.apart: mov edx, [rbp-M_FLAGS]          ; the one that was asked for
+        and edx, 15
+        mov r13d, edx
+        mov rax, [rbp-M_A]
+        mov rcx, [rbp-M_B]
+        mov r8, [rbp-M_LINE]
+        call layers_math
+        mov [rbp-M_C], rax
+        test rax, rax
+        mov eax, -1
+        cmovnz r13d, eax
+        jnz .out
         mov r8, [rbp-M_LINE]
         mov rdx, [rbp-M_A]
         call let_go

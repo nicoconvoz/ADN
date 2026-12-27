@@ -577,6 +577,7 @@ include 'mapa.inc'
 include 'uniones.inc'
 include 'decimales.inc'
 include 'raices.inc'
+include 'capas.inc'
 
 align 16
 image_end:
