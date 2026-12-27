@@ -1,0 +1,5 @@
+# falla: Error en la línea 4: división por cero
+M principal
+Z x RZ 2 A
+V x JO (RZ 8 JB 2 BO x) A
+TGA

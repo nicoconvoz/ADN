@@ -1467,6 +1467,8 @@ value:  mov eax, [tok]
         je to_whole
         cmp eax, K_DEC
         je to_decimal
+        cmp eax, K_RZ
+        je to_root
         cmp eax, K_NOUGHT
         je .nought
         lea rdx, [t_need_value]
@@ -2776,6 +2778,7 @@ K_NOUGHT = K_WORD+38            ; only written by atajos.inc: the zero of a vari
 K_TIMES = K_WORD+43             ; how many whole times, always an integer,
 K_WHOLE = K_WORD+44             ; and, after S, that a name has to be an integer
 K_DEC = K_WORD+41
+K_RZ = K_WORD+45
 K_EXACT = K_WORD+42             ; the JO of the decimals, inside the compiler
 
 align 8
@@ -2784,7 +2787,7 @@ words:
         word_list 'TAG',K_TAG, 'TGA',K_TGA, 'M',K_M, 'L',K_L, 'T',K_T, 'Y',K_Y, 'X',K_X, 'A',K_A
         word_list 'C',K_C, 'P',K_P, 'KR',K_KR, 'DE',K_DE, 'NQ',K_NQ, 'BJ',K_BJ, 'JB',K_JB
         word_list 'BO',K_BO, 'JO',K_JO, 'OJ',K_OJ, 'OB',K_OB, 'TAA',K_TAA, 'INT',K_INT, 'TX',K_TX, 'LOG',K_LOG
-        word_list 'DEC',K_DEC, 'FW',K_FW, 'FZ',K_FZ, 'FB',K_FB, 'FJ',K_FJ, 'FH',K_FH, 'LF',K_LF, 'LOGAR',K_PENDING, 'FIN',K_FIN
+        word_list 'DEC',K_DEC, 'RZ',K_RZ, 'FW',K_FW, 'FZ',K_FZ, 'FB',K_FB, 'FJ',K_FJ, 'FH',K_FH, 'LF',K_LF, 'LOGAR',K_PENDING, 'FIN',K_FIN
         dq 0
 handlers:
         dd s_let - handlers, s_const - handlers, s_inner - handlers, s_show - handlers

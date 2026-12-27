@@ -477,6 +477,8 @@ skip_operand:
         je .prefix
         cmp eax, K_DEC
         je .prefix
+        cmp eax, K_RZ
+        je .prefix
         cmp eax, K_STR
         je .last
         cmp eax, K_YESNO

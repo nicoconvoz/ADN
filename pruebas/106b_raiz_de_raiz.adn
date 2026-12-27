@@ -1,0 +1,5 @@
+# falla: Error en la línea 4: la raíz de algo que ya tiene raíces todavía no está
+M principal
+Z x RZ 2 A
+V RZ (1 BJ x) A
+TGA

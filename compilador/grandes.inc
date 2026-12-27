@@ -15,12 +15,15 @@
 SMALL_TOP = 1 shl 61            ; small numbers go from -SMALL_TOP to SMALL_TOP - 1
 SIGN_BIT = 63
 FRACTION = 62                   ; in the same qword: they are the two numbers of a decimal (decimales.inc)
-macro only_count reg { shl reg, 2
-  shr reg, 2 }
+ROOTS = 61                      ; and with this one too, the terms of one with roots (raices.inc)
+macro only_count reg { shl reg, 3
+  shr reg, 3 }
 macro with_fractions routine { local .whole
   call any_fraction
   jnz routine
   .whole: }
+macro with_roots routine { call any_roots
+  jnz routine }
 
 arena_init:
         push rbp

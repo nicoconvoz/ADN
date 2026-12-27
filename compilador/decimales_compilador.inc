@@ -213,14 +213,53 @@ to_whole:
         mov eax, T_INT
 .end:   ret
 
-; DEC value: the same number, and what is done with it is exact
+; DEC value: the same number, and what is done with it is exact. DEC (value, n): it with n digits after the point, which is
+; when those of a root come out.
 to_decimal:
+        call next_token
+        cmp [tok], K_OPEN
+        je .group
+        call sign
+        require_number
+.exact: mov [never], 1
+        mov eax, T_DEC
+        ret
+.group: call next_token
+        call expression
+        require_number
+        cmp [tok], K_COMMA
+        je .digits
+        cmp [tok], K_CLOSE
+        require e, t_need_close
+        call next_token
+        jmp .exact
+.digits:
+        call emit_push
+        call next_token
+        call expression
+        call need_whole
+        emit 48h, 89h, 0C1h, 58h        ; mov rcx,rax / pop rax
+        mov [load_end], 0
+        mov [cmp_end], 0
+        cmp [tok], K_CLOSE
+        require e, t_need_close
+        call next_token
+        mov ecx, [prev_line]
+        call emit_line
+        runtime B_DIGITS
+        mov [value_now], 0
+        jmp .exact
+
+; RZ value: its square root, exact, whose digits do not come out here (raices.inc)
+to_root:
         call next_token
         call sign
         require_number
-        mov [never], 1
-        mov eax, T_DEC
-        ret
+        mov ecx, [prev_line]
+        call emit_line
+        runtime B_ROOT
+        mov [value_now], 0
+        jmp to_decimal.exact
 
 ; edx = K_EXACT or K_TIMES, ecx = line
 emit_exact:

@@ -62,6 +62,7 @@ table:
         dd rt_map, rt_map_add, rt_map_drop, rt_map_ask, rt_map_put
         dd rt_union, rt_join_new, rt_join, rt_piece, rt_union_eq, rt_union_text, rt_union_is
         dd rt_read_dec, rt_dec_div, rt_times, rt_whole, rt_text_dec
+        dd rt_root, rt_digits
 
 align 8
 imports:
@@ -115,11 +116,16 @@ message m_none,     'esa pregunta no tiene respuesta'
 message m_many,     'esa pregunta tiene más de una respuesta'
 message m_other,    'la respuesta es de otro tipo'
 message m_piece,    'ese pedazo es de otro tipo'
+message m_negative, 'no hay raíz de un número negativo'
+message m_nested,   'la raíz de algo que ya tiene raíces todavía no está'
+message m_digits,   'la cantidad de cifras no puede ser negativa'
 message m_minus,    '-'
 message m_point,    '.'
 message m_open,     '('
 message m_close,    ')'
 message m_over,     '/'
+message m_plus,     '+'
+message m_root,     '√'
 message m_colon,    ': '
 message m_prompt,   '? '
 message m_yes,      'si'
@@ -565,6 +571,7 @@ include 'matrices.inc'
 include 'mapa.inc'
 include 'uniones.inc'
 include 'decimales.inc'
+include 'raices.inc'
 
 align 16
 image_end:

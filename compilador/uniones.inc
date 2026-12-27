@@ -6,7 +6,8 @@
 ; they are:
 ;   seam 00   a number: its sign, and its bits from the lowest one without the highest, which is always 1. 0 has none.
 ;   seam 11   1 bit: si or no. A multiple of 8: a text. 4 more than that: a decimal, which is the piece of its numerator
-;             and the one of its denominator, and zeros up to that length.
+;             and the one of its denominator, and zeros up to that length. 2 more: one with roots, which is, for each
+;             of its terms, the piece of its coefficient and the one of what is under its root, and then zeros.
 ; So 5 takes 9 bits, and a text of 1000 letters 28 more than its letters.
 ;
 ; It shares the header of the lists and grids (estructuras.inc): D_PTR = the bits, D_CAP = room in qwords, D_USED = pieces.
@@ -126,6 +127,8 @@ rt_join:
         call number_piece
         jmp .end
 .decimal:
+        bt qword [rax-1], ROOTS
+        jc .roots
         call parts_of
         push rdx
         push rax
@@ -149,6 +152,44 @@ rt_join:
         mov rcx, rdi
         neg rcx
         jmp .put
+.roots: mov r13, rax                    ; its terms go first to a union of their own, which knows how long they are
+        call empty_union
+        mov rdi, rax
+        mov rax, r13
+        call count_terms
+        mov r15, rcx
+        xor r14d, r14d
+.term:  mov rax, r13
+        mov rcx, r14
+        call term_of
+        push rdx
+        call .aside
+        pop rax
+        call .aside
+        inc r14
+        cmp r14, r15
+        jb .term
+        mov r13, [rdi+U_BITS]
+        lea r14, [r13+7]                ; 2 more than a multiple of 8, with two zeros at least: a coefficient that is 0
+        and r14, -8
+        add r14, 2
+        mov rax, r14
+        mov r9d, 3
+        call put_length
+        mov rdx, [rdi+D_PTR]
+        mov rcx, r13
+        call put_bits
+        mov rax, rdi
+        call union_rest
+        mov qword [rbp-J_ROOM], 0
+        lea rdx, [rbp-J_ROOM]
+        mov rcx, r14
+        sub rcx, r13
+        jmp .put
+.aside: mov rdx, rdi
+        mov ecx, KIND_DEC
+        mov r8, [rbp-J_LINE]
+        jmp rt_join
 .text:  mov r13, rax
         mov rax, [r13]
         shl rax, 3
@@ -392,6 +433,8 @@ piece_at:
 
 ; r14 = where the bits of a decimal start -> rax, in the arena. Uses r14, r15.
 piece_decimal:
+        test r15d, 2
+        jnz piece_roots
         mov rax, r14
         call piece_at
         call piece_number
@@ -403,6 +446,50 @@ piece_decimal:
         pop rax
         mov r8, [rbp-J_LINE]
         jmp fraction_from
+
+; The same for one with roots
+piece_roots:
+        push r13
+        push rdi
+        mov r13, r14
+        xor edi, edi
+        mov rax, r14
+.count: call piece_at
+        test r15, r15
+        jz .counted
+        lea rax, [r14+r15]
+        call piece_at
+        lea rax, [r14+r15]
+        inc edi
+        jmp .count
+.counted:
+        mov rcx, rdi
+        call new_list
+        push r15
+.next:  call .value
+        test rax, rax
+        jz .end
+        push rax
+        call .value
+        pop rcx
+        mov r15, [rsp]
+        mov rdx, [r15]
+        inc qword [r15]
+        shl rdx, 4
+        mov [r15+rdx+8], rcx
+        mov [r15+rdx+16], rax
+        jmp .next
+.end:   pop r15
+        call list_number
+        pop rdi
+        pop r13
+        ret
+.value: mov rax, r13
+        call piece_at
+        lea r13, [r14+r15]
+        cmp ecx, KIND_DEC
+        je piece_decimal
+        jmp piece_number
 
 ; r14, r15 = the bits of a number -> rax, in the arena if it is big
 piece_number:

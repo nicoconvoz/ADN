@@ -60,5 +60,7 @@ B_DEC_DIV    = 236
 B_TIMES      = 240
 B_WHOLE      = 244
 B_TEXT_DEC   = 248
+B_ROOT       = 252
+B_DIGITS     = 256
 
 ATOP = 96                       ; first free byte of the arena of big numbers, from rbx

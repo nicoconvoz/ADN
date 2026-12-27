@@ -1,0 +1,5 @@
+# falla: Error en la línea 4: la cantidad de cifras no puede ser negativa
+M principal
+Z x RZ 2 A
+V DEC (x, JB 1) A
+TGA

@@ -361,6 +361,7 @@ by_common:                              ; rax = integer, rcx = one that divides 
 
 ; rax, rcx = numbers, r8d = line -> rax
 dec_sub:
+        with_roots roots_sub
         dec_enter
         call take_parts
         mov rcx, [rbp-Q_C]
@@ -370,6 +371,7 @@ dec_sub:
         mov [rbp-Q_C], rax
         jmp dec_add.parts
 dec_add:
+        with_roots roots_add
         dec_enter
         call take_parts
 .parts: call take_digits
@@ -465,10 +467,10 @@ dec_add:
 
 ; Dividing is multiplying by the inverse: the parts of the right one trade places
 rt_dec_div:
-        dec_enter
-        mov rdx, rcx
-        test rdx, rdx
+        test rcx, rcx
         jz rt_rem.zero
+        with_roots roots_div
+        dec_enter
         call take_parts
         mov rax, [rbp-Q_C]
         mov rcx, [rbp-Q_D]
@@ -487,6 +489,7 @@ rt_dec_div:
         mov [rbp-Q_D], rax
         jmp dec_mul.parts
 dec_mul:
+        with_roots roots_mul
         dec_enter
         call take_parts
 .parts: cmp qword [rbp-Q_A], 0
@@ -575,6 +578,7 @@ over_same:                              ; Q_A = a x d, Q_C = c x b: the numerato
         ret
 
 dec_rem:                                ; as with integers: the rest of a whole number of times, with the sign of the left one
+        with_roots roots_rem
         dec_enter
         call take_parts
         call over_same
@@ -602,12 +606,19 @@ reduced:                                ; Q_A over Q_B, whatever they have in co
 rt_times:
         test rcx, rcx
         jz rt_rem.zero
+        call any_roots
+        jnz .roots
         dec_enter
         call take_parts
         call over_same
         int_operation rt_div, [rbp-Q_A], [rbp-Q_C]
         call lower_number
         dec_leave
+.roots: push r8
+        call rt_dec_div
+        pop r8
+        xor ecx, ecx
+        jmp rt_digits
 
 ; rax = number, r8d = line -> rax = its whole part
 rt_whole:
@@ -616,6 +627,7 @@ rt_whole:
 
 ; rax, rcx = numbers -> flags as the signed comparison of rax with rcx
 dec_compare:
+        with_roots roots_compare
         dec_enter
         call take_parts
         call take_digits
@@ -868,6 +880,8 @@ macro without factor, large, count { mov rcx, large*4
 ; rax = fraction. If its digits end, all of them. If not, the ones that repeat go between parentheses, when that is not
 ; long, or else its two numbers.
 show_fraction:
+        bt qword [rax-1], ROOTS
+        jc show_roots
         dec_enter
         call parts_of
         mov [rbp-Q_A], rax

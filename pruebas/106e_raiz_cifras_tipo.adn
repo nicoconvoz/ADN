@@ -1,0 +1,5 @@
+# error: se esperaba un número entero
+M principal
+Z x RZ 2 A
+V DEC (x, 1.5) A
+TGA
