@@ -1,6 +1,7 @@
 # ADN
 
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
+[![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.25690170-blue.svg)](https://doi.org/10.5281/zenodo.25690170)
 
 🌐 **[La página](https://nicoconvoz.github.io/ADN/)** · 📒 **[Referencia del lenguaje](documentacion/lenguaje.md)**
 
@@ -77,6 +78,12 @@ Si eso te hace sentido y querés empujar:
 
 > ⚠️ Mandá cada moneda **solo por su red**. Otro token u otra red se pierden y no se pueden recuperar. Las direcciones son
 > de depósito de Binance y pueden cambiar: antes de un envío grande, confirmá que siguen siendo estas en esta página.
+
+## Citar
+
+Astorga, Nicolás. *ADN: un lenguaje de programación con alfabeto propio*. Versión 1.0.0, 2026.
+[10.5281/zenodo.25690171](https://doi.org/10.5281/zenodo.25690171). El DOI de todas las versiones es
+[10.5281/zenodo.25690170](https://doi.org/10.5281/zenodo.25690170).
 
 ## Licencia
 
