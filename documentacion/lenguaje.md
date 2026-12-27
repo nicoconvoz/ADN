@@ -107,8 +107,12 @@ pregunta, **lo que se deja afuera es la respuesta**. Hay un ejemplo en [mapa.adn
   qué los une.
 - Un mapa se copia con `Z`, entra en una función con `L casa FW` y se devuelve con `TAG`.
 
-Medido: una pregunta tarda unos 0,4 millonésimos de segundo, igual con 2.500 relaciones que con 20.000. Cada relación ocupa unos
-660 bytes, porque queda enganchada de todas las formas en que se la puede buscar.
+**El mapa no sabe con qué se relaciona algo hasta que se lo preguntan** (Nicolás). Al escribir una relación sólo se la anota. Al
+preguntar se mira a un paso de distancia y sólo hacia ese lado; encadenar es dar otro paso desde ahí. Si a un objeto con muchas
+relaciones distintas se le pregunta una y otra vez, se ordenan las suyas, y sólo las de ese lado.
+
+Medido con 20.000 relaciones: una pregunta tarda entre 0,2 y 0,5 millonésimos de segundo, y cada relación ocupa entre 170 y 345
+bytes con sus palabras, según cuántas se repitan.
 
 ## Bucles en una línea
 

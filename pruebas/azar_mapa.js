@@ -36,6 +36,9 @@ for (let p = 0; p < N; p++) {
     return q < 3 ? [f[0], f[1]] : q < 5 ? [f[1], f[2]] : q < 6 ? [f[0], f[2]] : q < 7 ? [f[2], f[0]] : q < 8 ? [f[0], f[1], g[1]] : q < 9 ? [g[1], f[1], f[2]] : rnd(2) ? [f[0], f[1], f[2]] : [f[0], f[1], pick(R), pick(rnd(2) ? O : R)]; };
   make(); make();
   for (let s = 0; s < 150; s++) {
+    if (!rnd(12)) { // one object asked so many times that its ropes get sorted
+      const m = pick(maps), f = m.f.length ? pick(m.f) : [pick(O), pick(R), pick(O)], w = rnd(2) ? [f[0], f[1]] : [f[1], f[2]], k = id++;
+      src.push(`Z v${k} 1 A`, `G v${k} H<= 1500`, `Z x${k} LF ${m.name} ("${w[0]}", "${w[1]}") A`.replace(', ', ' '), `Z v${k} v${k} BJ 1 A`, 'TAA', `V LF ${m.name} ("${w[0]}" "${w[1]}") A`); out.push(ask(m.f, w).join(' ')); }
     const m = pick(maps), q = rnd(20), emptying = Math.floor(s / 40) % 2;
     if (q < (emptying ? 3 : 10)) { const f = [pick(O), pick(R), pick(O)]; src.push(`FB ${m.name} ${text(f)} A`); if (!m.f.some(x => same(x, ...f))) m.f = [...m.f, f]; }
     else if (q < (emptying ? 9 : 11)) { const f = m.f.length && rnd(6) ? pick(m.f) : [pick(O), pick(R), pick(O)], k = rnd(8), w = k < 4 ? f : k < 5 ? [f[0], f[1]] : k < 6 ? [f[1], f[2]] : k < 7 ? [f[0], f[2]] : [pick(f)], c = w.length === 2 && !rnd(4); src.push(`FJ ${m.name} ${text(w, c)} A`); m.f = cut(m.f, w, c); src.push(`V FH ${m.name} A`); out.push(m.f.length); }

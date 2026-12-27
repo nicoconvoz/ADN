@@ -4,7 +4,6 @@
 
 - Publicar la versión con el mapa, y entonces poner la página al día.
 - Datos sueltos en los objetos (la edad de ana), y recorrer un mapa sin saber de antes cuántos pasos hay.
-- Una relación ocupa unos 660 bytes: ver si se puede achicar sin perder velocidad.
 - `DEC`, `LOGAR`, unir textos, archivos y el ADN madre.
 
 ## Objetos en un mapa conceptual (2026-12-27)
@@ -13,9 +12,29 @@
   Toda relación se lee de los dos lados.
 - **Las banderas son suyas.** La primera propuesta obligaba a cada palabra a ser objeto o relación para siempre. Con una bandera
   para cada cosa puede ser ambas. Se guardan como cuentas, así se apagan solas.
-- Cada relación cuelga de ocho cadenas, una por cada forma de dejar palabras afuera. Es una sola regla para preguntar y cortar.
-- `azar_mapa.js` compara contra un modelo aparte. De 15 roturas a propósito, las pruebas notan 13; las otras dos no
-  cambian ningún resultado.
+- La primera versión colgaba cada relación de ocho cadenas, una por cada forma de preguntar. Ocupaba 645 bytes por relación para
+  saber cosas que nadie había preguntado.
+- **La corrección es de Nicolás:** que no sepa con qué se relaciona hasta que lo necesite, y que revise a profundidad 1 sólo la
+  dirección necesaria. Ahora las relaciones van en una fila, y cada objeto sabe dónde empiezan las que salen de él y las que
+  llegan. La pregunta sigue sólo ésas.
+- Un objeto con muchas relaciones de clases distintas haría lenta cada pregunta. Se ordena sólo ese objeto, de ese lado, y recién
+  cuando lo que ya se gastó de más paga ordenarlo. Medido en un Pentium G5420: un paso, 2,95 ns; encontrar un grupo ordenado,
+  5 ns (2 pasos); ordenar, hasta 640 ns por relación cuando todas son de clases distintas (217 pasos). Con pocas clases cuesta
+  entre 14 y 38 ns, así que ahí podría ordenarse antes; se eligió el peor caso para que nunca cueste más que lo ya gastado.
+- Antes y ahora, con 20.000 relaciones:
+
+| Mapa | Armarlo | Una pregunta | Bytes por relación |
+|---|---|---|---|
+| repartido | 26,2 → 6,7 ms | 470 → 476 ns | 645 → 171 |
+| muchos viven en un lugar, ¿dónde vive uno? | 25,8 → 9,5 ms | 372 → 345 ns | 720 → 343 |
+| un objeto con 51 clases | 26,2 → 8,8 ms | 353 → 443 ns | 722 → 340 |
+| qué une a uno con un lugar | 25,6 → 8,9 ms | 236 → 234 ns | 720 → 248 |
+| cadena de tres pasos | 33,4 → 8,7 ms | 742 → 727 ns | 889 → 234 |
+
+- El objeto con 51 clases es el único que perdió: en ese promedio van incluidas las primeras preguntas, antes de ordenarse.
+- Una relación cortada queda en la fila hasta que hay más cortadas que vivas; entonces la fila se junta y se olvida lo ordenado.
+- `azar_mapa.js` compara contra un modelo aparte. Para probar siempre el camino ordenado, se arma el compilador con
+  `SORT_STEPS` y `LOOKUP_STEPS` en 0 y se le pasa como tercer argumento.
 
 ## 1.1.0: cuentas de matrices, y formas sin tope (2026-12-27)
 

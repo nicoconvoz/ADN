@@ -14,6 +14,8 @@ $cases = [ordered]@{
   mapa     = 'V LF m (ana madre vive), LF m (vive mendoza), LF m (ana luis), LF m (ana madre luis) A'
   corte    = "FB m (ana conoce eva) A`nFB m (eva conoce ana) A`nFJ m (eva) A"
   copias   = "Z w m A`nFB w (uno une dos) A`nFJ w (ana) A`nFW q A`nFB q (uno dos tres) A"
+  ordenada = "Z w m A`nFB w (ana ve uno) A`nFB w (ana ve dos) A`nFB w (ana ve tres) A`nV LF w (ana madre) A`nFB w (ana oye uno) A`nFJ w (ana ve) A`nFJ w (ana) A"
+  soltada  = "Z w m A`nFB w (ana ve uno) A`nFB w (ana ve dos) A`nV LF w (ana madre) A"
   enlazada = 'Z y z BO y A'
 }
 $bad = 0
