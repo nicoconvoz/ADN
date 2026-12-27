@@ -1,0 +1,16 @@
+# espera: luis
+# espera: mendoza
+# espera: rosario
+# Un mapa con palabras se devuelve entero cuando la variable recibe otro
+M principal
+FW m A
+FB m (ana madre luis) A
+V LF m (ana madre) A
+FW otro A
+FB otro (luis vive mendoza) A
+Z m otro A
+V LF m (luis vive) A
+FZ otro (luis vive) "rosario" A
+Z m otro A
+V LF m (luis vive) A
+TGA

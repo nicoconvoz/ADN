@@ -16,14 +16,14 @@
 ;   00 small number   01 big number, and the word owns its digits   10 text   11 si or no
 ;
 ; It shares the header of the lists and grids (estructuras.inc): D_PTR = row of relations, D_CAP = its room, D_USED =
-; relations alive, D_MODE = MAP. Then:
+; relations alive, D_MODE = MAP. What is only its own starts where that header ends, because rt_free looks at all of it:
 MAP     = 3
-M_WORDS  = 64                   ; table of words
-M_GROUPS = 88                   ; table of ropes sorted by kind
-M_STAMP  = 112                  ; number of the last step taken
-M_TOP    = 120                  ; relations written in the row, alive or cut
-M_HEADS  = 128                  ; to know if a relation is there: as many heads of chains as room in the row
-M_SIZE   = 136
+M_WORDS  = D_DIMS               ; table of words
+M_GROUPS = M_WORDS + 24         ; table of ropes sorted by kind
+M_STAMP  = M_GROUPS + 24        ; number of the last step taken
+M_TOP    = M_STAMP + 8          ; relations written in the row, alive or cut
+M_HEADS  = M_TOP + 8            ; to know if a relation is there: as many heads of chains as room in the row
+M_SIZE   = M_HEADS + 8
 ; Table: address of its rows, how many there are (a power of two), records in it. Records of one row are linked.
 X_ROWS = 0
 X_CAP  = 8

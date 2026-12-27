@@ -3,7 +3,7 @@
 $adn = if ($args[0]) { $args[0] } else { Join-Path $PSScriptRoot '..\compilador\adn.exe' }
 $only = @($args | Select-Object -Skip 1)
 $dir = Join-Path ([IO.Path]::GetTempPath()) ([IO.Path]::GetRandomFileName()); [void](mkdir $dir)
-$start = "M doble`nL m FII INT A`nTAG m BJ m A`nM eco`nL x TX A`nTAG x A`nM principal`nFII a (1 2) (3 4) A`nFII b (5 6) (7 8) A`nFII g (4611686018427387904000 1) (0 1) A`nFII z (1000000000000000000000000000000, 1000000000000000000000000000000) Z 0 A`nFZ z (999999999999999999999999999999, 777777777777777777777777777777) 9 A`nZ y z A`nZ c a A`nFW m A`nFB m (ana madre luis) A`nFB m (luis vive mendoza) A`nZ w m A`nZ n 0 A`nG n H< VUELTAS`n"
+$start = "M doble`nL m FII INT A`nTAG m BJ m A`nM eco`nL x TX A`nTAG x A`nM principal`nFII a (1 2) (3 4) A`nFII b (5 6) (7 8) A`nFII g (4611686018427387904000 1) (0 1) A`nFII z (1000000000000000000000000000000, 1000000000000000000000000000000) Z 0 A`nFZ z (999999999999999999999999999999, 777777777777777777777777777777) 9 A`nZ y z A`nZ c a A`nF pila RZ 2 0.5 A`nFW m A`nFB m (ana madre luis) A`nFB m (luis vive mendoza) A`nZ w m A`nZ n 0 A`nG n H< VUELTAS`n"
 $cases = [ordered]@{
   cuentas  = 'Z c a BJ b BO a JB (a BO 3) BJ MI doble (b) A'
   negada   = 'Z c (JB c) BJ (g JB g) A'
@@ -25,6 +25,8 @@ $cases = [ordered]@{
   matrices_dec = "FII d (0.5 1.25) (2 DEC 1 JO 3) A`nZ d d BO d BJ a BO 0.1 JB (d JO 7) A`nZ d (JB d) BO b OJ 1.5 A`nFII e (RZ 2 0.5) (1 RZ 3) A`nZ e e BO d BJ e BO a A`nV d BO d, e JO 3 A`nFII h (100, 100) Z DEC 0 A`nFZ h (3, 4) 0.5 A`nZ h h BO h BJ h A"
   calibrada = "FII d (0.5 1.25) (2 DEC 1 JO 3) A`nZ d d BJ d BO 0.1 A`nZ e d A`nFZ d (1, 2) DEC 1 JO 7 A`nZ d d BJ e A`nFZ d (2, 2) 100000000000000000000.5 A`nZ d d BO 0.5 A`nFZ d (1, 1) RZ 2 A`nV d, e, LF e (1, 2) A`nF l 0.5 0.25 A`nZ l l BJ l A`nFB l DEC 1 JO 3 A`nFJ l A`nZ l l BO 0.5 A`nFI h (100) Z 0.1 A`nFZ h 7 DEC 100000000000000000000 JO 3 A`nZ h h BO 0.5 BJ h A`nFZ h 9 RZ 3 A"
   capas = "Z r RZ (n OJ 7 BJ 2) A`nFII d (0.5 r) (2 RZ (5, 3)) A`nZ d d BJ d BO r A`nZ e d BO d JB a A`nFZ d (1, 2) RZ 11 A`nZ d d JO (1 BJ r) A`nFZ d (2, 2) 1 A`nZ d (JB d) BO b A`nZ e e BO 0 BJ d A`nV d, e, LF e (1, 2), e OJ 1 A`nF l r 0.25 A`nZ l l BO r BJ l A`nFB l RZ 3 A`nFJ l A`nZ q l A`nFII h (20, 20) Z r A`nFZ h (3, 4) RZ (2, 3) A`nZ h h BO r BJ h A`nFII p (100, 100) Z DEC 0 A`nFZ p (3, 4) r A`nFZ p (3, 4) RZ 13 BJ 1 A`nZ p p BO p BJ p A"
+  pila = "FB pila RZ 3 A`nFJ pila A"
+  hondas = "S n OJ 5 H== 0 T`nZ uq 1000003 A`nZ ur RZ (uq BO uq BO 1000033) A`nZ us RZ 1000033 A`nFII ux (ur ur) (ur ur) A`nFII uy (us us) (us us) A`nZ ue ux BJ uy A`nZ ue uy JB ux A`nZ ue ux BO uy BJ uy BO uy A`nTAA"
   totales = "Z t 0.5 A`nZ k 1 A`nG k H<= 12`nZ t t BJ DEC 1 JO (k BO k BJ 1) BJ k A`nS k OJ 5 H== 0 T Z t t BJ RZ 2 A TAA`nS k OJ 6 H== 0 T Z t t BJ DEC 1 JO 18446744073709551617 A TAA`nZ k k BJ 1 A`nTAA`nV t A"
   enlazada = 'Z y z BO y A'
 }

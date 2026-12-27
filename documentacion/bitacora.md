@@ -51,7 +51,9 @@
 - **Pruebas:** `azar_exponentes.js`, contra un modelo que conoce los primos, y `azar_capas.js`, el mismo programa con matrices y
   casilla por casilla. La memoria no crece.
 - **Fallas propias, encontradas al azar:** el índice 1 de una fracción se colgaba; una casilla cuyo denominador no entraba soltaba
-  también la raíz de toda la matriz; y una matriz escrita con todos sus valores dejaba las otras capas como listas.
+  también la raíz de toda la matriz; una matriz escrita con todos sus valores dejaba las otras capas como listas;
+  y un mapa ocupaba con sus palabras el lugar donde ahora se anota la raíz, así que devolverlo frenaba el programa. Ahora lo propio
+  del mapa empieza donde termina la cabecera que comparte con listas y matrices.
 
 ## 1.6.0: matrices enteras con decimales (2026-12-27)
 
