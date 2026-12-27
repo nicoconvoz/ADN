@@ -1,0 +1,10 @@
+# Mil millones de vueltas, para medir velocidad
+M principal
+Z total 0 A
+Z i 0 A
+G i H< 1000000000
+    Z total total BJ (i OJ 7) A
+    Z i i BJ 1 A
+TAA
+V total A
+TGA

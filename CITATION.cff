@@ -1,0 +1,23 @@
+cff-version: 1.2.0
+message: "Si usás este lenguaje, citalo así."
+title: "ADN: un lenguaje de programación con alfabeto propio"
+abstract: >-
+  Un lenguaje de programación cuyo alfabeto toma la arquitectura del código genético: palabras cortas y fijas, marcas
+  de inicio y de fin, y parejas de letras. Su compilador, escrito a mano en assembler (FASM), produce programas
+  nativos de Windows de 64 bits sin enlazador ni bibliotecas de terceros.
+type: software
+authors:
+  - family-names: Astorga
+    given-names: "Nicolás"
+  - name: "Resources Open Doors S.A.S."
+license: Apache-2.0
+repository-code: "https://github.com/nicoconvoz/ADN"
+url: "https://nicoconvoz.github.io/ADN/"
+version: "1.0.0"
+date-released: "2026-12-27"
+keywords:
+  - programming-language
+  - compiler
+  - assembly
+  - x86-64
+  - windows

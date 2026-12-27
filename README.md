@@ -1,6 +1,10 @@
 # ADN
 
-Un lenguaje de programación con alfabeto propio, creado por Nico. Su compilador está escrito a mano en assembler
+[![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
+
+🌐 **[La página](https://nicoconvoz.github.io/ADN/)** · 📒 **[Referencia del lenguaje](documentacion/lenguaje.md)**
+
+Un lenguaje de programación con alfabeto propio, creado por Nicolás Astorga. Su compilador está escrito a mano en assembler
 (FASM) y produce programas nativos de Windows de 64 bits, sin enlazador ni bibliotecas de terceros.
 
 ```
@@ -21,6 +25,8 @@ TGA
 
 ## Uso
 
+Primero hay que [construir el compilador](#construir-y-probar).
+
 ```powershell
 .\compilador\adn.exe .\ejemplos\suma.adn
 .\ejemplos\suma.exe
@@ -29,10 +35,40 @@ TGA
 ## Construir y probar
 
 ```bash
-bash compilador/armar.sh      # necesita FASM; la variable FASM indica dónde está
+FASM=/ruta/a/FASM.EXE bash compilador/armar.sh   # FASM se baja de https://flatassembler.net
 bash pruebas/correr.sh        # programas de prueba, cada uno con su resultado esperado
 node pruebas/azar.js          # expresiones al azar comparadas contra otro motor
 ```
 
 La referencia del lenguaje, con lo que ya funciona y lo que falta, está en
 [documentacion/lenguaje.md](documentacion/lenguaje.md).
+
+## Tripulación
+
+Las ideas, el alfabeto y la dirección son de Nicolás Astorga. Lo ayudaron dos asistentes de inteligencia artificial: Doc
+(Claude, de Anthropic), en el compilador, las pruebas y la documentación, y Yui (Codex, de OpenAI), en el contorno
+inicial de la idea.
+
+## Donaciones
+
+ADN se hace para donarlo al mundo, abierto. El código es gratis y lo va a seguir siendo: la licencia Apache 2.0 no se puede retirar, y nadie necesita pagar nada para usarlo, estudiarlo o venderlo.
+
+Lo que se done tiene destino, y lo escribo acá para que quede comprometido:
+
+1. **Ayudar a los que menos tienen.**
+2. **Pagar el laboratorio**, para poder seguir construyendo y midiendo.
+3. **Fundar una escuela**, para que esto se reparta en personas y no solo en repositorios.
+
+Si eso te hace sentido y querés empujar:
+
+| Red | Dirección | Qué mandar |
+|---|---|---|
+| **Bitcoin** (BTC) | `16HuYtsnx9AUcpr6i7z1VkC6atSvK8LGHy` | BTC por la red Bitcoin |
+| **BNB Smart Chain** (BEP20) | `0xe87b4589a53443d8ffed2e9b5a7ef58f261f087c` | **Solo** BTC en BEP20 (BTCB, el contrato que termina en `ead9c`) |
+
+> ⚠️ Mandá cada moneda **solo por su red**. Otro token u otra red se pierden y no se pueden recuperar. Las direcciones son
+> de depósito de Binance y pueden cambiar: antes de un envío grande, confirmá que siguen siendo estas en esta página.
+
+## Licencia
+
+[Apache 2.0](LICENSE). Copyright 2026 Nicolás Astorga y Resources Open Doors S.A.S.

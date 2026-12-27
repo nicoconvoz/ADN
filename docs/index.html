@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ADN, el lenguaje de programación</title>
+<meta name="description" content="Un lenguaje de programación con alfabeto propio, inspirado en la arquitectura del genoma. Su compilador, escrito en assembler, crea programas nativos de Windows.">
+<link rel="canonical" href="https://nicoconvoz.github.io/ADN/">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c1f26);--ink:light-dark(#10262e,#e6f0f2);--soft:light-dark(#4a626b,#a5bcc4);--panel:light-dark(#e4f1f3,#153039);--rule:light-dark(#b9d3d9,#2c4d58);--key:light-dark(#b3224a,#ff8fa8);--type:light-dark(#0f5d73,#8ecae6)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Segoe UI",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(32px,5vw,68px) max(5vw,16px)}.in{max-width:1120px;margin:auto}
+.hero{background:#0b4a5a;color:#fff;padding-bottom:0}.hero p{max-width:60ch;font-size:19px;margin:0 0 22px}
+h1{font-size:clamp(34px,5vw,52px);line-height:1.08;margin:0 0 14px;max-width:18ch}
+h2{font-size:clamp(25px,3vw,34px);line-height:1.15;margin:0 0 14px}
+a{color:var(--type)}nav{display:flex;flex-wrap:wrap;gap:10px}
+nav a{color:#0b4a5a;background:#fff;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:600}nav a+a{background:none;color:#fff;box-shadow:inset 0 0 0 2px #fff}
+a:focus-visible{outline:3px solid #ffb703;outline-offset:2px}
+.helix{overflow:hidden;margin:26px calc(-1*max(5vw,16px)) 0}svg{display:block;width:100%;min-width:900px}
+.r line{stroke-width:13}.s{fill:none;stroke:#fff;stroke-width:15}.b{stroke:#7fb4c1}.l rect{fill:#062f3a}.l text{fill:#fff;font:700 23px Consolas,monospace;text-anchor:middle}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:start}
+.panel{background:var(--panel)}
+pre{margin:0;overflow-x:auto;font:16px/1.6 Consolas,monospace;background:var(--panel);padding:22px;border-radius:8px}.panel pre{background:var(--bg)}
+pre b{color:var(--key)}pre u{color:var(--type);text-decoration:none}pre i{color:var(--soft);font-style:normal}
+code{font-family:Consolas,monospace;overflow-wrap:anywhere}
+table{border-collapse:collapse;width:100%}td,th{text-align:left;padding:9px 12px 9px 0;border-bottom:1px solid var(--rule);vertical-align:top}
+.w td:first-child{font:700 16px/1.6 Consolas,monospace;color:var(--key)}
+.big{display:block;font-size:clamp(36px,5vw,54px);font-weight:700;line-height:1.1}.nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;margin-bottom:22px}
+.scroll{overflow-x:auto}.aviso,small,footer{color:var(--soft)}li{margin:6px 0}p{max-width:70ch}
+@media(max-width:760px){.two,.nums{grid-template-columns:minmax(0,1fr)}td,th{font-size:15px}}
+</style>
+</head>
+<body>
+<header class="band hero"><div class="in">
+<h1>ADN, un lenguaje con alfabeto propio</h1>
+<p>Toma la arquitectura del genoma y la lleva a la programación: palabras cortas, marcas de inicio y de fin, y letras que trabajan en pareja.</p>
+<nav><a href="https://github.com/nicoconvoz/ADN">Ver el código</a><a href="https://github.com/nicoconvoz/ADN/blob/main/documentacion/lenguaje.md">Aprender el lenguaje</a><a href="#donaciones">Donar</a></nav>
+</div><div class="helix"><svg viewBox="0 0 1200 430" role="img" aria-label="Una doble hélice cuyos peldaños son palabras del lenguaje ADN: M, L, Z, G, BJ, TAA, TAG, TGA"><g class="r"><line x1="60" y1="309.0" x2="60" y2="215" stroke="#ffb703"/><line x1="60" y1="215" x2="60" y2="121.0" stroke="#8ecae6"/><line x1="137.14285714285714" y1="333.3" x2="137.14285714285714" y2="215" stroke="#ef476f"/><line x1="137.14285714285714" y1="215" x2="137.14285714285714" y2="96.7" stroke="#95d5b2"/><line x1="214.28571428571428" y1="279.4" x2="214.28571428571428" y2="215" stroke="#8ecae6"/><line x1="214.28571428571428" y1="215" x2="214.28571428571428" y2="150.6" stroke="#ffb703"/><line x1="291.42857142857144" y1="182.8" x2="291.42857142857144" y2="215" stroke="#95d5b2"/><line x1="291.42857142857144" y1="215" x2="291.42857142857144" y2="247.2" stroke="#ef476f"/><line x1="368.57142857142856" y1="107.5" x2="368.57142857142856" y2="215" stroke="#ffb703"/><line x1="368.57142857142856" y1="215" x2="368.57142857142856" y2="322.5" stroke="#8ecae6"/><line x1="445.71428571428567" y1="103.4" x2="445.71428571428567" y2="215" stroke="#ef476f"/><line x1="445.71428571428567" y1="215" x2="445.71428571428567" y2="326.6" stroke="#95d5b2"/><line x1="522.8571428571429" y1="173.1" x2="522.8571428571429" y2="215" stroke="#8ecae6"/><line x1="522.8571428571429" y1="215" x2="522.8571428571429" y2="256.9" stroke="#ffb703"/><line x1="600" y1="270.5" x2="600" y2="215" stroke="#95d5b2"/><line x1="600" y1="215" x2="600" y2="159.5" stroke="#ef476f"/><line x1="677.1428571428571" y1="331.2" x2="677.1428571428571" y2="215" stroke="#ffb703"/><line x1="677.1428571428571" y1="215" x2="677.1428571428571" y2="98.8" stroke="#8ecae6"/><line x1="754.2857142857142" y1="315.0" x2="754.2857142857142" y2="215" stroke="#ef476f"/><line x1="754.2857142857142" y1="215" x2="754.2857142857142" y2="115.0" stroke="#95d5b2"/><line x1="831.4285714285713" y1="232.6" x2="831.4285714285713" y2="215" stroke="#8ecae6"/><line x1="831.4285714285713" y1="215" x2="831.4285714285713" y2="197.4" stroke="#ffb703"/><line x1="908.5714285714286" y1="138.6" x2="908.5714285714286" y2="215" stroke="#95d5b2"/><line x1="908.5714285714286" y1="215" x2="908.5714285714286" y2="291.4" stroke="#ef476f"/><line x1="985.7142857142857" y1="95.1" x2="985.7142857142857" y2="215" stroke="#ffb703"/><line x1="985.7142857142857" y1="215" x2="985.7142857142857" y2="334.9" stroke="#8ecae6"/><line x1="1062.8571428571427" y1="131.0" x2="1062.8571428571427" y2="215" stroke="#ef476f"/><line x1="1062.8571428571427" y1="215" x2="1062.8571428571427" y2="299.0" stroke="#95d5b2"/><line x1="1140" y1="222.5" x2="1140" y2="215" stroke="#8ecae6"/><line x1="1140" y1="215" x2="1140" y2="207.5" stroke="#ffb703"/></g><path class="s b" d="M-20 211.3L-12 200.9L-4 190.6L4 180.5L12 170.6L20 161.1L28 152.0L36 143.4L44 135.3L52 127.8L60 121.0L68 114.9L76 109.5L84 105.0L92 101.2L100 98.3L108 96.3L116 95.2L124 95.0L132 95.7L140 97.3L148 99.8L156 103.2L164 107.4L172 112.4L180 118.2L188 124.7L196 131.9L204 139.8L212 148.1L220 157.0L228 166.4L236 176.1L244 186.1L252 196.3L260 206.7L268 217.1L276 227.5L284 237.8L292 247.9L300 257.8L308 267.4L316 276.5L324 285.3L332 293.4L340 301.0L348 307.9L356 314.2L364 319.7L372 324.4L380 328.2L388 331.3L396 333.4L404 334.6L412 335.0L420 334.4L428 333.0L436 330.6L444 327.4L452 323.3L460 318.4L468 312.8L476 306.4L484 299.3L492 291.5L500 283.2L508 274.4L516 265.1L524 255.5L532 245.5L540 235.4L548 225.0L556 214.6L564 204.2L572 193.9L580 183.7L588 173.8L596 164.1L604 154.9L612 146.1L620 137.8L628 130.2L636 123.1L644 116.8L652 111.2L660 106.3L668 102.3L676 99.2L684 96.9L692 95.5L700 95.0L708 95.4L716 96.7L724 98.9L732 102.0L740 106.0L748 110.7L756 116.3L764 122.6L772 129.5L780 137.2L788 145.4L796 154.1L804 163.3L812 172.9L820 182.8L828 193.0L836 203.3L844 213.7L852 224.1L860 234.5L868 244.7L876 254.7L884 264.3L892 273.6L900 282.5L908 290.9L916 298.6L924 305.8L932 312.3L940 318.0L948 322.9L956 327.1L964 330.4L972 332.8L980 334.3L988 335.0L996 334.7L1004 333.5L1012 331.5L1020 328.5L1028 324.7L1036 320.1L1044 314.7L1052 308.5L1060 301.6L1068 294.1L1076 286.0L1084 277.3L1092 268.2L1100 258.6L1108 248.8L1116 238.7L1124 228.4L1132 218.0L1140 207.5L1148 197.2L1156 186.9L1164 176.9L1172 167.2L1180 157.8L1188 148.9L1196 140.4L1204 132.6L1212 125.3L1220 118.7"/><path class="s" d="M-20 218.7L-12 229.1L-4 239.4L4 249.5L12 259.4L20 268.9L28 278.0L36 286.6L44 294.7L52 302.2L60 309.0L68 315.1L76 320.5L84 325.0L92 328.8L100 331.7L108 333.7L116 334.8L124 335.0L132 334.3L140 332.7L148 330.2L156 326.8L164 322.6L172 317.6L180 311.8L188 305.3L196 298.1L204 290.2L212 281.9L220 273.0L228 263.6L236 253.9L244 243.9L252 233.7L260 223.3L268 212.9L276 202.5L284 192.2L292 182.1L300 172.2L308 162.6L316 153.5L324 144.7L332 136.6L340 129.0L348 122.1L356 115.8L364 110.3L372 105.6L380 101.8L388 98.7L396 96.6L404 95.4L412 95.0L420 95.6L428 97.0L436 99.4L444 102.6L452 106.7L460 111.6L468 117.2L476 123.6L484 130.7L492 138.5L500 146.8L508 155.6L516 164.9L524 174.5L532 184.5L540 194.6L548 205.0L556 215.4L564 225.8L572 236.1L580 246.3L588 256.2L596 265.9L604 275.1L612 283.9L620 292.2L628 299.8L636 306.9L644 313.2L652 318.8L660 323.7L668 327.7L676 330.8L684 333.1L692 334.5L700 335.0L708 334.6L716 333.3L724 331.1L732 328.0L740 324.0L748 319.3L756 313.7L764 307.4L772 300.5L780 292.8L788 284.6L796 275.9L804 266.7L812 257.1L820 247.2L828 237.0L836 226.7L844 216.3L852 205.9L860 195.5L868 185.3L876 175.3L884 165.7L892 156.4L900 147.5L908 139.1L916 131.4L924 124.2L932 117.7L940 112.0L948 107.1L956 102.9L964 99.6L972 97.2L980 95.7L988 95.0L996 95.3L1004 96.5L1012 98.5L1020 101.5L1028 105.3L1036 109.9L1044 115.3L1052 121.5L1060 128.4L1068 135.9L1076 144.0L1084 152.7L1092 161.8L1100 171.4L1108 181.2L1116 191.3L1124 201.6L1132 212.0L1140 222.5L1148 232.8L1156 243.1L1164 253.1L1172 262.8L1180 272.2L1188 281.1L1196 289.6L1204 297.4L1212 304.7L1220 311.3"/><g class="l"><rect x="40" y="196" width="40" height="38" rx="19"/><text x="60" y="223">M</text><rect x="117.14285714285714" y="196" width="40" height="38" rx="19"/><text x="137.14285714285714" y="223">L</text><rect x="194.28571428571428" y="196" width="40" height="38" rx="19"/><text x="214.28571428571428" y="223">Z</text><rect x="271.42857142857144" y="196" width="40" height="38" rx="19"/><text x="291.42857142857144" y="223">G</text><rect x="336.07142857142856" y="196" width="65" height="38" rx="19"/><text x="368.57142857142856" y="223">H&lt;=</text><rect x="420.71428571428567" y="196" width="50" height="38" rx="19"/><text x="445.71428571428567" y="223">BJ</text><rect x="497.8571428571429" y="196" width="50" height="38" rx="19"/><text x="522.8571428571429" y="223">JB</text><rect x="575" y="196" width="50" height="38" rx="19"/><text x="600" y="223">BO</text><rect x="652.1428571428571" y="196" width="50" height="38" rx="19"/><text x="677.1428571428571" y="223">JO</text><rect x="734.2857142857142" y="196" width="40" height="38" rx="19"/><text x="754.2857142857142" y="223">S</text><rect x="811.4285714285713" y="196" width="40" height="38" rx="19"/><text x="831.4285714285713" y="223">Y</text><rect x="888.5714285714286" y="196" width="40" height="38" rx="19"/><text x="908.5714285714286" y="223">V</text><rect x="953.2142857142857" y="196" width="65" height="38" rx="19"/><text x="985.7142857142857" y="223">TAA</text><rect x="1030.3571428571427" y="196" width="65" height="38" rx="19"/><text x="1062.8571428571427" y="223">TAG</text><rect x="1107.5" y="196" width="65" height="38" rx="19"/><text x="1140" y="223">TGA</text></g></svg></div></header>
+<main>
+<section class="band"><div class="in two"><div>
+<h2>Así se escribe</h2>
+<p>Este programa suma de 1 a 4 y muestra 10. Las palabras del lenguaje van en mayúscula; los nombres que elegís vos, en minúscula. La <code>A</code> cierra las sentencias.</p>
+<p>Las cuentas son espejos: <code>BJ</code> suma y <code>JB</code>, que es lo mismo al revés, resta. <code>BO</code> multiplica y <code>JO</code> divide.</p>
+<p>Los tres finales son los del código genético: <code>TAA</code> cierra un bloque, <code>TAG</code> devuelve un valor y <code>TGA</code> termina el programa.</p>
+</div><pre><i># suma de 1 a n</i>
+<b>M</b> suma
+<b>L</b> n <u>INT</u> <b>A</b>
+<b>Z</b> total 0 <b>A</b>
+<b>Z</b> i 1 <b>A</b>
+<b>G</b> i <b>H&lt;=</b> n
+    <b>Z</b> total total <b>BJ</b> i <b>A</b>
+    <b>Z</b> i i <b>BJ</b> 1 <b>A</b>
+<b>TAA</b>
+<b>TAG</b> total <b>A</b>
+
+<b>M</b> principal
+<b>V</b> <b>MI</b> suma (4) <b>A</b>
+<b>TGA</b></pre></div></section>
+<section class="band panel"><div class="in">
+<h2>El compilador arma el programa entero</h2>
+<div class="nums"><div><span class="big">17 KB</span>pesa el compilador, escrito a mano en assembler</div><div><span class="big">7 KB</span>pesa un programa chico, que corre sin instalar nada</div><div><span class="big">9,9 s</span>tardan mil millones de vueltas de un bucle con tres cuentas</div></div>
+<p>No usa enlazador ni bibliotecas de terceros: lee el <code>.adn</code> y escribe el <code>.exe</code> de Windows de 64 bits.</p>
+<p><small>El tiempo es una sola medición, en una sola PC, del ejemplo <a href="https://github.com/nicoconvoz/ADN/blob/main/ejemplos/vueltas.adn">vueltas.adn</a>. En esa misma PC, cada vuelta salió unas 21 veces más rápida que en Python.</small></p>
+</div></section>
+<section class="band"><div class="in two"><div>
+<h2>Las palabras</h2><table class="w"><tr><td>M … TGA</td><td>El programa empieza y termina</td></tr><tr><td>L · V</td><td>Lo que entra y lo que sale</td></tr><tr><td>Z · W</td><td>Guardar un valor; dejarlo constante</td></tr><tr><td>S T Y TAA</td><td>Si, entonces, si no, y el cierre</td></tr><tr><td>G … TAA</td><td>Repetir mientras se cumpla la condición</td></tr><tr><td>U X DE</td><td>Elegir según el caso</td></tr><tr><td>BJ JB BO JO</td><td>Sumar, restar, multiplicar, dividir</td></tr><tr><td>MI … TAG</td><td>Llamar a una función; devolver un valor</td></tr><tr><td>C NQ P</td><td>Y, o, no</td></tr></table></div>
+<div><h2>Lo que cuida</h2><ul>
+<li>El primer valor fija el tipo de cada variable, y después no cambia.</li>
+<li>Una función sólo llama a otras ya definidas: no hay recursión infinita.</li>
+<li>Un bucle que nunca toca su propia condición no compila. Eso ataja olvidos; no garantiza que todo bucle termine.</li>
+<li>Si una cuenta no entra en 64 bits o divide por cero, el programa frena y dice la línea.</li></ul>
+<h2>Lo que falta</h2><p>Listas, matrices de cualquier dimensión con números romanos, fichas, decimales exactos, unir textos y archivos. Y el ADN madre: una semilla mínima de la que crezca el programa completo.</p></div></div></section>
+<section class="band panel"><div class="in two"><div>
+<h2>Probalo</h2><p>Por ahora se construye desde el código. Hace falta <a href="https://flatassembler.net">FASM</a>, que es gratis, y Git Bash.</p></div>
+<pre>git clone https://github.com/nicoconvoz/ADN
+cd ADN
+FASM=/ruta/a/FASM.EXE bash compilador/armar.sh
+compilador/adn.exe ejemplos/hola.adn
+ejemplos/hola.exe</pre></div></section>
+<section class="band" id="donaciones"><div class="in"><h2>Donaciones</h2>
+<p>ADN se hace para donarlo al mundo, abierto. El código es gratis y lo va a seguir siendo: la
+licencia Apache 2.0 no se puede retirar, y nadie necesita pagar nada para usarlo, estudiarlo o venderlo.</p>
+<p>Lo que se done tiene destino, y queda escrito acá para quedar comprometido:</p>
+<ol>
+  <li><strong>Ayudar a los que menos tienen.</strong></li>
+  <li><strong>Pagar el laboratorio</strong>, para poder seguir construyendo y midiendo.</li>
+  <li><strong>Fundar una escuela</strong>, para que esto se reparta en personas y no solo en repositorios.</li>
+</ol>
+<p>Si eso te hace sentido y querés empujar:</p>
+<div class="scroll">
+<table>
+  <tr><th>Red</th><th>Dirección</th><th>Qué mandar</th></tr>
+  <tr><td><strong>Bitcoin</strong> (BTC)</td><td><code>16HuYtsnx9AUcpr6i7z1VkC6atSvK8LGHy</code></td><td>BTC por la red Bitcoin</td></tr>
+  <tr><td><strong>BNB Smart Chain</strong> (BEP20)</td><td><code>0xe87b4589a53443d8ffed2e9b5a7ef58f261f087c</code></td><td><strong>Solo</strong> BTC en BEP20 (BTCB, el contrato que termina en <code>ead9c</code>)</td></tr>
+</table>
+</div>
+<p class="aviso">⚠️ Mandá cada moneda <strong>solo por su red</strong>: otro token u otra red se pierden y no se
+pueden recuperar. Son direcciones de depósito de Binance y pueden cambiar: antes de un envío grande, confirmá que
+siguen siendo estas en esta página.</p>
+
+</div></section>
+<section class="band panel"><div class="in"><h2>Tripulación</h2>
+<p>Las ideas, el alfabeto y la dirección son de Nicolás Astorga. Lo ayudaron dos asistentes de inteligencia artificial: Doc (Claude, de Anthropic), en el compilador, las pruebas y la documentación, y Yui (Codex, de OpenAI), en el contorno inicial de la idea.</p>
+<footer>Licencia <a href="https://github.com/nicoconvoz/ADN/blob/main/LICENSE">Apache 2.0</a> · Copyright 2026 Nicolás Astorga y Resources Open Doors S.A.S. · <a href="mailto:ingenieriaaplicada@opendoors.com.ar">ingenieriaaplicada@opendoors.com.ar</a></footer></div></section>
+</main>
+</body>
+</html>
