@@ -392,6 +392,30 @@ rt_compare:
         cmp eax, 0
         ret
 
+; For numbers of 4 bits, times 4: a / b and a OJ b at 16 * a + b
+quotients:
+repeat 16
+  top = % - 1
+  repeat 16
+    if % = 1
+      db 0
+    else
+      db top / (% - 1) * 4
+    end if
+  end repeat
+end repeat
+rests:
+repeat 16
+  top = % - 1
+  repeat 16
+    if % = 1
+      db 0
+    else
+      db top mod (% - 1) * 4
+    end if
+  end repeat
+end repeat
+
 ; rax, rcx = positive integers, the second one with two digits at least, r8d = line -> rax = quotient, and if it is not 0,
 ; rdx = rest: the same work gives both
 rt_div_rem:
@@ -399,18 +423,70 @@ rt_div_rem:
         jmp rt_rem.big
 
 ; rax / rcx, r8d = line. The quotient is cut towards zero; the rest has the sign of the dividend.
+;
+; It fits itself to the size of the numbers, an idea of Nicolas Astorga: each step is only as wide as it has to be. Measured
+; from 2 to 64 bits, these are the steps that pay for asking. Up to 4 bits, the answer is already written; then the division of
+; 32 bits, up to 1.073.741.823, that times 4 is the last one; then the one of the decimals of the processor, up to 53 bits;
+; and the one of 64. Those of 8 and 16 bits hardly take less than the one of 32, and asking for them costs more.
+macro fitted_division answers, slow { local .short, .none
+  mov rdx, rax
+  or rdx, rcx
+  cmp rdx, 16 * 4
+  jae .short
+  shr ecx, 2
+  jz .none
+  lea r9, [answers]
+  lea eax, [rax*4+rcx]
+  movzx eax, byte [r9+rax]
+  ret
+.none:  jmp rt_rem.zero
+.short: test dl, 1
+  jnz slow
+  shr rdx, 32                           ; leaves the 0 that div wants
+  jnz slow
+  test ecx, ecx
+  jz slow
+  div ecx }
 rt_div:
-        xor r10d, r10d
+        fitted_division quotients, .slow
+        shl rax, 2
+        ret
+.slow:  xor r10d, r10d
         jmp rt_rem.any
 rt_rem:
-        mov r10d, 1
+        fitted_division rests, .slow
+        mov eax, edx
+        ret
+.slow:  mov r10d, 1
 .any:   test rcx, rcx
         jz .zero
         mov edx, eax
         or edx, ecx
         test dl, 1
         jnz .big
-        mov r9, rax
+        mov r9, rax                     ; without their signs, do both have up to 53 bits?
+        sar r9, 63
+        xor r9, rax
+        mov rdx, rcx
+        sar rdx, 63
+        xor rdx, rcx
+        or rdx, r9
+        shr rdx, 53
+        jnz .whole
+        xorps xmm0, xmm0
+        xorps xmm1, xmm1
+        cvtsi2sd xmm0, rax
+        cvtsi2sd xmm1, rcx
+        divsd xmm0, xmm1                ; an exact quotient that is not an integer is at least 1 / rcx away from the next one:
+        cvttsd2si rdx, xmm0             ; more than what is rounded here, so cutting it gives the right one
+        test r10d, r10d
+        jz .cut
+        imul rdx, rcx
+        sub rax, rdx
+        ret
+.cut:   lea rax, [rdx*4]
+        ret
+.whole: mov r9, rax
         cqo
         idiv rcx                        ; both times 4: so is the rest, but not the quotient
         test r10d, r10d

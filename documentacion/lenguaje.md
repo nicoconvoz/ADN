@@ -392,6 +392,9 @@ La memoria se devuelve sin recolector: cada función entrega lo que tomó al ter
 guardado en varios lugares está una sola vez y cuenta cuántos lo tienen: cuando el último lo suelta, se devuelve.
 Medido: 300.000 vueltas con números de hasta 77 cifras, más el factorial de 5000, ocupan 620 KB en total.
 
+La división y el resto se ajustan solos al tamaño de los números: hasta 4 bits la respuesta ya está escrita en una tabla, hasta 32
+se usa la división corta del procesador, hasta 53 la de sus decimales, que ahí es exacta, y después la de 64.
+
 El producto y la división usan el método de lápiz y papel, con cifras de 64 bits: el doble de cifras cuesta cuatro veces más.
 La forma de una matriz tampoco tiene tope: `FII m (1000000000000000000000000000000, 3) Z 0 A` ocupa sólo lo que se escriba en
 ella. Mientras los lugares se pueden contar en el procesador, la posición es un número común; si no, es un `INT` como los demás.

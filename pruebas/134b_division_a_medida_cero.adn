@@ -1,0 +1,6 @@
+# falla: Error en la línea 5: división por cero
+M principal
+Z a 7 A
+Z b 0 A
+V a OJ b A
+TGA

@@ -11,6 +11,39 @@
 - `LOGAR` y el ADN madre.
 - En la ventana: letras, botones, y que no aparezca la consola al lado.
 
+## Sin publicar: la división a medida, idea de Nicolás (2026-12-28)
+
+- **De dónde salió:** Go ganaba en los primos en paralelo, 2.109 ms contra 2.877. No era por los remeros: con uno solo también
+  ganaba. ADN dividía siempre con la división de 64 bits, aunque los números fueran chicos.
+- **La idea de Nicolás:** que se ajuste sola, empezando por 2 bits, después 4, 8, 16, 32 y, si hace falta, 64.
+- **Se midió cada escalón** antes de elegir (Pentium G5420, ciclos de un resto que espera al anterior, unos 5 son del bucle):
+
+  | Bits | Sin escalones chicos | Con el suyo |
+  |---|---:|---:|
+  | 2 y 4 | 31 | 10, con una tabla: el procesador no tiene esa división |
+  | 8 y 16 | 31 a 32 | 26 |
+  | 32 | 31 | 31 |
+  | hasta 53 | 45 | 34, con la división de decimales del procesador |
+  | 64 | 45 | 45 |
+
+  Los de 8 y 16 bits quedaron afuera: ganan 5 ciclos cuando cada resto espera al anterior, pero preguntar por ellos lleva de 10 a
+  12 o 14 los sueltos, y a 18 si los tamaños vienen mezclados.
+- **Por qué la de 53 es exacta:** un cociente que no es entero está, por lo menos, a 1 / divisor del entero siguiente, y con hasta 53
+  bits eso es más que lo que redondea el procesador. Cortarlo da siempre el correcto.
+- **Resultado**, contra Go y tiempo total:
+
+  | | Antes | Ahora | Go |
+  |---|---:|---:|---:|
+  | primos hasta 8.000.000 con 1 remero | 7.936 ms | 3.665 ms | 5.279 ms |
+  | con 2 | 4.539 ms | 2.294 ms | 2.997 ms |
+  | con 4 | 2.877 ms | 1.984 ms | 2.106 ms |
+  | 50.000.000 de restos entre 7 de números chicos | 651 a 683 ms | 192 ms | 668 ms |
+  | 30.000.000 de restos de números de 33 bits | 359 ms | 219 ms | 333 ms |
+
+  Go puede dividir en 32 bits si quien programa elige ese tipo a mano; así baja de 32 a 11 ciclos por vuelta en los primos.
+- **Pruebas:** `134_division_a_medida` cruza los bordes de cada escalón con todos los signos, y `azar_divisiones.js` compara contra
+  Node. De 4 roturas a propósito, las pruebas notan las 4.
+
 ## Sin publicar: remeros, saludos y el Venn, con la ciencia de Janax (2026-12-28)
 
 - **De Janax:** los camarotes con memoria propia, un remero por procesador, el buzón donde un saludo anterior no se pierde, dormir
@@ -28,7 +61,7 @@
   | 200.000 idas y vueltas entre dos camarotes | 143 ms | 240 ms |
   | 2.000.000 de saludos a uno solo | 185 ms | 203 ms |
   | un millón de trabajos que sólo suman 1 | 664 ms | 570 ms |
-  | primos hasta 8.000.000, en 16 trabajos | 2.937 ms | 2.125 ms |
+  | primos hasta 8.000.000, en 16 trabajos, antes de la división a medida | 2.937 ms | 2.125 ms |
   | común y unión de dos listas de un millón, 5 veces | 1.232 ms | 1.956 ms |
   | ordenar un millón de enteros, 5 veces (mediana de 3) | 472 ms | 538 ms |
 
