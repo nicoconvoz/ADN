@@ -47,8 +47,13 @@ importe 48000 46250 56400 52000 A
 ```
 
 Nadie le dice qué es cada lista. Prueba todas las cuentas hasta que una no puede ser casualidad, y entonces lo cuenta: `importe es
-precio por cantidad`. Cada letra de la forma es una división. El hijo queda escrito en ADN, al lado del `.exe`, y es padre de los que siguen; el que se
-borra no deja descendencia.
+precio por cantidad`. Cada letra de la forma es una división. El hijo queda escrito en ADN, al lado del `.exe`, y es padre de los que
+siguen; el que se borra no deja descendencia.
+
+Con `FV` en la forma también dibuja, y con `V` escribe. Esto lo hizo con cuatro temperaturas:
+
+![Un triángulo de flores hecho de triángulos de flores](https://nicoconvoz.github.io/ADN/flores.png)
+
 [Cómo funciona](documentacion/lenguaje.md#el-adn-madre-un-programa-que-nace-distinto-cada-vez).
 
 ## Construir y probar
@@ -120,9 +125,9 @@ Si eso te hace sentido y querés empujar:
 
 ## Citar
 
-Astorga, Nicolás. *ADN: un lenguaje de programación con alfabeto propio*. Versión 1.15.0, 2026.
-[10.5281/zenodo.25729577](https://doi.org/10.5281/zenodo.25729577). El DOI de todas las versiones es
-[10.5281/zenodo.25690170](https://doi.org/10.5281/zenodo.25690170), que lleva siempre a la última.
+Astorga, Nicolás. *ADN: un lenguaje de programación con alfabeto propio*. Versión 1.16.0, 2026.
+El DOI de todas las versiones es [10.5281/zenodo.25690170](https://doi.org/10.5281/zenodo.25690170), que lleva siempre a la
+última.
 
 ## Licencia
 

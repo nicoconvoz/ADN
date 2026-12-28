@@ -1,6 +1,6 @@
 # Bitácora
 
-## Sin publicar: la madre dibuja y escribe (2026-12-28)
+## 1.16.0: la madre dibuja y escribe (2026-12-28)
 
 Nicolás pidió llevarla a los gráficos, a ver qué dibuja, y que escriba lo que le venga en mente. Con cuatro temperaturas y cinco genes que
 nadie le ordenó, hizo un triángulo de flores hecho de triángulos de flores.
