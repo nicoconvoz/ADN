@@ -61,6 +61,11 @@ node pruebas/azar_puerta.js   # bucles al borde de los números chicos
 node pruebas/azar_nidos.js    # bucles en una línea, con llaves
 node pruebas/azar_restos.js   # restos que caminan con el bucle
 node pruebas/azar_atajos.js   # tablas espejadas y bucles donde sólo vale la última vuelta
+node pruebas/azar_divisiones.js # divisiones de todos los tamaños
+node pruebas/azar_archivos.js # archivos, byte por byte
+node pruebas/centinela.js     # el centinela que duerme hasta que un archivo cambia
+node pruebas/azar_camarotes.js # remeros y saludos, contra lo mismo sin ellos
+node pruebas/azar_venn.js     # listas como conjuntos, y en orden
 node carrera/correr.js        # los mismos programas en ADN y en Go: tiempo y ciclos (necesita Go)
 ```
 
@@ -95,9 +100,9 @@ Si eso te hace sentido y querés empujar:
 
 ## Citar
 
-Astorga, Nicolás. *ADN: un lenguaje de programación con alfabeto propio*. Versión 1.8.0, 2026.
-[10.5281/zenodo.25698901](https://doi.org/10.5281/zenodo.25698901). El DOI de todas las versiones es
-[10.5281/zenodo.25690170](https://doi.org/10.5281/zenodo.25690170), que lleva siempre a la última.
+Astorga, Nicolás. *ADN: un lenguaje de programación con alfabeto propio*. Versión 1.9.0, 2026.
+El DOI de todas las versiones es [10.5281/zenodo.25690170](https://doi.org/10.5281/zenodo.25690170), que lleva siempre a la
+última.
 
 ## Licencia
 

@@ -11,7 +11,7 @@
 - `LOGAR` y el ADN madre.
 - En la ventana: letras, botones, y que no aparezca la consola al lado.
 
-## Sin publicar: la división a medida, idea de Nicolás (2026-12-28)
+## 1.9.0: la división a medida, idea de Nicolás (2026-12-28)
 
 - **De dónde salió:** Go ganaba en los primos en paralelo, 2.109 ms contra 2.877. No era por los remeros: con uno solo también
   ganaba. ADN dividía siempre con la división de 64 bits, aunque los números fueran chicos.
@@ -44,7 +44,7 @@
 - **Pruebas:** `134_division_a_medida` cruza los bordes de cada escalón con todos los signos, y `azar_divisiones.js` compara contra
   Node. De 4 roturas a propósito, las pruebas notan las 4.
 
-## Sin publicar: remeros, saludos y el Venn, con la ciencia de Janax (2026-12-28)
+## 1.9.0: remeros, saludos y el Venn, con la ciencia de Janax (2026-12-28)
 
 - **De Janax:** los camarotes con memoria propia, un remero por procesador, el buzón donde un saludo anterior no se pierde, dormir
   sin gastar, y el Venn con sus regiones, su mirada, su orden y su cantidad. El criterio de Janax acá es el valor del elemento.
@@ -77,7 +77,7 @@
   llegado a sacar las fotos que pide para contar destellos. Con seis programas cargando el procesador, ocho mediciones dieron 2
   destellos por segundo; ahora, si faltan fotos, lo dice y mide otra vez.
 
-## Sin publicar: archivos y centinela, con la ciencia de Janax (2026-12-28)
+## 1.9.0: archivos y centinela, con la ciencia de Janax (2026-12-28)
 
 - **Pedido de Nicolás:** aplicar en ADN la tecnología de Janax que faltaba. Lo primero, los archivos (`archivos.inc`).
 - **De Janax:** la etiqueta, compartir siempre el archivo, escribir sólo la diferencia, leer desde cualquier lugar y el centinela que
@@ -93,7 +93,7 @@
   cerrando, 66 µs. Dormido 3 segundos, 0 ciclos. Desde que alguien termina de escribir hasta que el programa lo muestra, de 78 a 91 ms.
 - **Pruebas:** `azar_archivos.js` compara byte a byte contra un modelo y `centinela.js` escribe desde afuera.
 
-## Sin publicar: los textos devuelven su memoria (2026-12-28)
+## 1.9.0: los textos devuelven su memoria (2026-12-28)
 
 - **De dónde salió:** una lista de puntos flacos que armó Yui a partir de un audio sobre ADN, con este en primer lugar. Nicolás puso
   la vara: que un programa aguante dos días sin engordar.
