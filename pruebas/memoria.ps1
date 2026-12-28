@@ -43,7 +43,7 @@ $cases = [ordered]@{
 }
 $bad = 0
 foreach ($name in $cases.Keys | Where-Object { -not $only -or $only -contains $_ }) {
-  $peaks = foreach ($turns in $(if ('archivos', 'cortes' -contains $name) { 2000, 10000 } else { 40000, 200000 })) { # cada vuelta de esos cuesta mucho más
+  $peaks = foreach ($turns in $(if ($name -eq 'archivos') { 2000, 10000 } elseif ($name -eq 'cortes') { 10000, 50000 } else { 40000, 200000 })) { # cada vuelta de esos cuesta mucho más
     $src = "$dir\p.adn"; $exe = "$dir\$name$turns.exe"
     [IO.File]::WriteAllText($src, $start.Replace('VUELTAS', "$turns") + $cases[$name] + "`nZ n n BJ 1 A`nTAA`nTGA`n")
     & $adn $src $exe | Out-Null; if ($LASTEXITCODE) { "MAL ${name}: no compila"; exit 1 }
@@ -55,7 +55,9 @@ foreach ($name in $cases.Keys | Where-Object { -not $only -or $only -contains $_
     [Math]::Round($peak / 1KB)
   }
   # criterio: 256 KB de aire para lo que reparte el sistema; perder 32 bytes por vuelta ya da 5000 KB
-  $ok = $peaks[0] -gt 0 -and $peaks[1] - $peaks[0] -lt 256; if (-not $ok) { $bad++ }
+  # en los cortes, 625 KB: el sistema da de a 268 KB por vez a cada camarote; son 16 bytes por cada vuelta de más
+  $air = if ($name -eq 'cortes') { 625 } else { 256 }
+  $ok = $peaks[0] -gt 0 -and $peaks[1] - $peaks[0] -lt $air; if (-not $ok) { $bad++ }
   "$(if ($ok) { 'bien' } else { 'MAL ' }) ${name}: $($peaks[0]) KB y $($peaks[1]) KB"
 }
 # Con un tope puesto por Windows: el texto que no entra frena el programa y dice la línea

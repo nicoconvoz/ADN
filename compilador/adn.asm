@@ -1527,7 +1527,23 @@ value:  mov eax, [tok]
         jmp compile_error
 .taken: runtime B_TAKEN
         jmp .look
-.calm:  runtime B_CALM
+.calm:  mov eax, dword [base+B_ROOM]
+        sub eax, 1000h + BASE_SIZE + 8
+        mov rcx, rdi
+        sub rcx, [code]
+        sub eax, ecx
+        emit 48h, 83h, 3Dh              ; cmp qword [the sluice],0
+        emit_d eax
+        emit 0
+        emit 7Fh, 17                    ; jg: there is room
+        emit 48h, 83h, 0BBh             ; cmp qword [rbx+GAVE],0
+        emit_d GAVE
+        emit 0
+        emit 75h, 7                     ; jne: somebody may have taken it
+        emit 0B8h                       ; mov eax,1
+        emit_d 1
+        emit 0EBh, 5                    ; jmp
+        runtime B_CALM
 .look:  mov eax, T_LOG
         mov [value_now], 0
         mov [load_end], 0

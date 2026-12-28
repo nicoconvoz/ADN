@@ -209,6 +209,7 @@ crew_call:
         cmp rax, [crew_most]
         jae .end
         inc [crew_awake]
+        dec [crew_room]
         inc [crew_called]
         cmp [crew_idle], 0
         je .hire
@@ -338,6 +339,7 @@ crew_tell:
         mov rcx, [rax+M_HAND]
         mov qword [rcx+H_ASLEEP], 0
         inc [crew_awake]
+        dec [crew_room]
         lea rcx, [rax+M_BELL]
         call [WakeConditionVariable]
         leave_api
@@ -353,6 +355,7 @@ crew_asleep:                            ; this one stops computing
         jne .who
         mov [door_who], rax
 .who:   dec [crew_awake]
+        inc [crew_room]
         mov rax, [crew_first]
         test rax, rax
         jnz .line
@@ -405,11 +408,8 @@ rt_calm:
         jz .idle
         cmp qword [rax+J_STATE], 0
         jne .news
-.idle:  cmp [crew_queued], 0
-        jne .calm
-        mov rax, [crew_awake]
-        cmp rax, [crew_most]
-        jae .calm
+.idle:  cmp [crew_room], 0
+        jle .calm
         cmp [crew_fit], 0
         je .news
         mov rax, [rbx+CABIN]
@@ -460,6 +460,7 @@ crew_push:
         mov [rcx], rsi
         mov [crew_last], rsi
         inc [crew_queued]
+        dec [crew_room]
         ret
 ; rsi = work in line: leaves it
 crew_pull:
@@ -475,6 +476,7 @@ crew_pull:
         jmp .out
 .last:  mov [crew_last], rcx
 .out:   dec [crew_queued]
+        inc [crew_room]
         ret
 
 ; What this cabin finished is handed in, and what it did not start goes back to the start of the line. With the lock.
@@ -520,6 +522,7 @@ hand_back:
 .back:  mov [rsi+J_PREV], rax
         mov qword [rsi+J_STATE], 0
         inc [crew_queued]
+        dec [crew_room]
         mov rax, rsi
         mov rsi, [rsi+J_NEXT]
         test rsi, rsi
@@ -552,6 +555,7 @@ work_ended:
 .wanted:
         mov qword [rdi+R_WANTED], 0
         inc [crew_awake]
+        dec [crew_room]
         bell rdi+R_BELL
 .all:   mov rdi, [rsi+J_PARENT]
         dec qword [rdi+J_KIDS]
@@ -560,6 +564,7 @@ work_ended:
         je .end
         mov qword [rdi+J_LEAVING], 0
         inc [crew_awake]
+        dec [crew_room]
         bell rdi+J_END
 .end:   mov rdi, [rsp+40]
         leave_api
@@ -589,6 +594,7 @@ load_up:
         mov r9, rsi
 .take:  mov qword [rsi+J_STATE], 1
         dec [crew_queued]
+        inc [crew_room]
         mov rax, rsi
         mov rsi, [rsi+J_NEXT]
         test rsi, rsi
@@ -941,6 +947,7 @@ rt_answer:
         mov [rax+J_PREV], rsi
         mov [crew_first], rsi
         inc [crew_queued]
+        dec [crew_room]
 .wait:  mov rax, rsi
         call row_sleep
 .open:  crew_unlock
@@ -1003,6 +1010,7 @@ crew_back:
         crew_lock
         dec [crew_outside]
         inc [crew_awake]
+        dec [crew_room]
         crew_unlock
         crew_leave
 .none:  ret
@@ -1037,7 +1045,10 @@ crew_init:                              ; at the start of a program with rowers
 .read:  test ecx, ecx
         jz .end
         mov [crew_most], rcx
-.end:   leave_api
+.end:   mov rcx, [crew_most]
+        dec rcx
+        mov [crew_room], rcx
+        leave_api
 
 ; ---------------------------------------------------------------- greetings
 

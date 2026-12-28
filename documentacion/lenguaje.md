@@ -322,7 +322,7 @@ remero; hay tantos remeros despiertos como procesadores. Hay un ejemplo en [reme
 - **Nada se comparte:** un trabajo recibe copias. Así ninguno puede cambiarle algo a otro por la mitad, y no hacen falta candados.
 - **El programa termina cuando terminan todos.** Si un trabajo falla, el programa entero frena y dice la línea; lo que los otros
   estaban haciendo se corta ahí.
-- **Los trabajos chicos viajan de a varios.** Un remero mide cuánto duran y se lleva tantos como entran en un viaje, así que
+- **Los trabajos chicos viajan de a varios.** Un remero se lleva tantos como se hacen mientras otro se despierta, así que
   repartir en un bucle y leer la respuesta cuesta cerca de 0,25 microsegundos por trabajo. No hay nada que ajustar.
 - **Los trabajos grandes se parten solos** cuando hay remeros desocupados, si la función que se le dio al remero tiene un bucle que
   sólo suma: `G i H< n … Z t t BJ algo A … Z i i BJ 1 A TAA`. El resultado es el mismo que sin partir. Para que se pueda:

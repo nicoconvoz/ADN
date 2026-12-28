@@ -82,7 +82,7 @@ table:
         dd rt_file_wait
         dd crew_on, rt_give, rt_row, rt_hire, rt_answer, rt_row_count, rt_row_wait, rt_box, rt_say, rt_heard, rt_greeting
         dd rt_venn, rt_order, rt_some
-        dd rt_hire_more, rt_greet, rt_calm, rt_taken, rt_hire_part
+        dd rt_hire_more, rt_greet, rt_calm, rt_taken, rt_hire_part, crew_room
 
 align 8
 imports:
@@ -179,6 +179,9 @@ crew_gate dq 0                  ; the lock of all that follows
 crew_first dq 0                 ; works in line
 crew_last dq 0
 crew_queued dq 0
+crew_room dq 0                  ; the sluice: how many processors, less who computes and less the works in line. It goes up when
+                                ; one of those leaves and down when it comes, always; the loops that can be cut read it in each turn.
+                                ; It is next to what changes with it
 crew_awake dq 0                 ; who is computing, counting the ones called that did not arrive yet
 crew_called dq 0
 crew_owed dq 0                  ; how many cabins owe a greeting

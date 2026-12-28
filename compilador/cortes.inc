@@ -1,11 +1,14 @@
 ; Large works, cut by themselves: the other half of the idea of Nicolas Astorga for the small ones (remeros.inc). A function that
 ; some rower will do, if it has a loop that only adds:
 ;       G i H< n ... Z t t BJ something A ... Z i i BJ 1 A TAA
-; looks from time to time whether some processor has nothing to do and nothing is in line. If so, somebody else gets half of what
-; is left, which will be cut in the same way. Nobody says in how many parts, and with everybody busy it is never cut.
+; reads a sluice in each turn, crew_room: how many processors there are, less who computes and less the works in line. It is
+; always there, goes up when one of those leaves and down when it comes, so reading it is all that it costs. If there is room,
+; somebody else gets half of what is left, which will be cut in the same way. Nobody says in how many parts, and with everybody
+; busy it is never cut. The sluice is also an idea of Nicolas Astorga.
 ; No clock is read. Who gave a part goes on, and the turns that it does until somebody takes it are what a door costs, in turns of
-; this loop and in this processor: less than two doors are not worth it. And it looks again after a share of the turns that it did
-; since the last news: often at the start, and almost never in a long one.
+; this loop and in this processor: less than two doors are not worth it.
+; If the turns are short, with no loops and no calls inside, it reads the sluice every FIRST_TURNS: a condition more in each turn
+; takes away what makes those loops fast, and they were up to four times slower.
 ;
 ; The turns of such a loop do not depend on each other: from outside it only moves its number, once in each turn and always the
 ; same, and totals of integers that nobody reads there. It shows, asks, writes and greets nothing, not even in the functions that
@@ -15,8 +18,7 @@
 ; another and gives its totals:
 ;       M part L i INT, end INT, door INT, what it reads... A   Z t 0 A   FR parts INT A   Z s i A
 ;       G i H< end
-;           Z m i BJ (first look BJ (i JB s) JO (step BO LOOK_SHARE)) BO step A   S m H> end T Z m end A TAA
-;           G i H< m ... TAA
+;           G i H< end C there is no room ... TAA
 ;           S the last part was taken T   door is at least (i JB s) JO step
 ;           KR there is nothing new T
 ;           KR end JB i H> door BO 2 BO step T
@@ -32,7 +34,6 @@
 FIRST_TURNS = 16384             ; the ones done before all that, if the turns are short: no loops and no calls inside. Measured
                                 ; from 64 to 16384: getting ready to cut costs about 1 microsecond, and with this many it is
                                 ; at most a 5 %. At 100 cycles each, what is never cut lasts less than half a millisecond.
-LOOK_SHARE = 16                 ; it looks again after a 16th of what it did since the last news, so nobody waits for longer than that
 
 U_VAR   = 0                     ; a variable from outside: where it is in vars,
 U_READS = 4                     ; times that it is written there without being a sum,
@@ -648,20 +649,21 @@ put_first_look:                         ; turns: one, or if they are short, the 
         jmp put_number
 ; Some turns without looking, up to the end that r15 writes
 put_stretch:
-        say 'Z '
+        cmp [cut_heavy], 0
+        je .short
+        say 'G '                        ; long turns: it looks at the sluice in each one
+        call put_cut_counter
+        call put_way
+        call r15
+        say 'C ', 7, ' '
+        jmp put_body
+.short: say 'Z '
         hidden 'm'
         call put_cut_counter
         call put_onward
-        say '('
-        call put_first_look
-        say 'BJ '
-        call put_since
-        say 'JO '
         mov eax, [cut_step]
-        imul eax, eax, LOOK_SHARE
+        imul eax, eax, FIRST_TURNS
         call put_number
-        say ') BO '
-        call put_cut_step
         say 'A S '
         hidden 'm'
         call put_beyond

@@ -1,5 +1,50 @@
 # Bitácora
 
+## Sin publicar: la puerta que se cuenta sola y la compuerta (2026-12-28)
+
+El tamaño del viaje, 100.000 ciclos, se había medido en un solo procesador. Las dos ideas que lo reemplazan son de Nicolás
+Astorga, y ninguna mira el reloj.
+
+**La puerta decide el tamaño, con un while y un contador.** Primero se la midió así: uno toca el timbre y cuenta vueltas de un
+`while` hasta que el otro llega. En el Pentium G5420 son unas 360 vueltas si el otro recién se durmió, y unas 120.000 si dormía
+hace rato (71 de cada 100 veces). En el programa, el `while` es el trabajo mismo:
+
+- **Chicos:** mientras un remero se despierta, otro sigue trabajando, y los trabajos que hizo son el puñado. Baja a lo sumo a la
+  mitad por vez, porque el que recién se durmió contesta enseguida y diría de menos. Con todos ocupados y más en la fila, se duplica.
+- **El reparto:** mientras alguien contrata, cada uno se lleva un puñado. Cuando nadie debe un saludo, la fila ya está completa y
+  se divide por los procesadores. Dividirla siempre llevó un millón de chicos de 700 viajes a 255.000.
+- **Grandes:** el que dio una parte cuenta sus vueltas hasta que alguien la toma. Menos de dos puertas no se corta.
+
+**La compuerta** es un contador siempre activo: los procesadores, menos los que trabajan, menos lo que está en la fila. Suma
+cuando algo sale y resta cuando algo entra. El bucle la lee en cada vuelta, y si hay lugar, parte. Antes de tenerla, preguntar en
+cada vuelta costaba entre 9 y 19 % en los primos, y preguntar cada tanto dejaba a otros esperando.
+
+Milisegundos, mediana de 3 a 15, y entre paréntesis el procesador usado por todos los hilos:
+
+| | remeros | 1.10.0 | ahora | Go |
+|---|---|---|---|---|
+| primos hasta 8 millones, un solo trabajo (Go, 16 a mano) | 2 | 2142 (4188) | 1936 (3734) | 2889 (5578) |
+| | 4 | 1780 (6703) | 1555 (5406) | 2056 (7656) |
+| 256 grandes y 256 chicos, grandes primero | 4 | 594 (2250) | 517 (1938) | 621 (2297) |
+| lo mismo, chicos primero | 4 | 596 (2156) | 517 (1984) | 628 (2391) |
+| trabajos de 20.000 vueltas cortas | 1 | 845 (906) | 569 (563) | |
+| un millón de trabajos que suman 1 | 4 | 243 (297) | 235 (297) | 484 (1344) |
+
+**Lo que cuesta:**
+
+- Los saludos van entre 10 y 15 % más lentos (de 107 a 116 ms), porque hay más cuentas en cada uno; Go tarda 152. Se corrió el código
+  de lugar para descartar que fuera casualidad.
+- Un solo bucle de 300 millones de vueltas cortas con 4 remeros pasó de 98 a 128 ms; con uno mejoró de 284 a 274. El bucle nuevo
+  tarda lo mismo que uno escrito a mano. El de antes parece haber usado otra forma, que rinde más cuando dos hilos comparten núcleo;
+  falta confirmarlo.
+- En los bucles de vueltas cortas la compuerta se lee cada 16.384. Leerla en cada una los hizo hasta 4 veces más lentos.
+
+**Pruebas:** en cada candado que se suelta se comprobó que la compuerta diera exacta, con 1, 2, 4 y 16 remeros; con una resta de
+menos, se nota. `136_cortes` ahora incluye bucles con el fin incluido, que antes dejaban pasar una rotura, y `memoria.ps1` mide los
+cortes con más vueltas y nota una fuga puesta a propósito.
+
+**Lo que falta:** medirlo en otros procesadores, que es para lo que se hizo.
+
 ## 1.10.0: los trabajos chicos viajan de a puñados (2026-12-28)
 
 Repartir un millón de trabajos que sólo suman 1 tardaba más con cuatro remeros que con dos. La cuenta no era el problema: cada
