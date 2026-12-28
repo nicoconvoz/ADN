@@ -1,27 +1,58 @@
 # Los genes de la madre (ver madre.inc). Una idea de Nicolás Astorga.
 #
 # Un gen es una función que toma las filas de una célula, x, y deja otras. Empieza con @, la letra que lo pide, cuántas filas quedan
-# (- una menos, / la mitad, = las mismas, 1 una sola) y su nombre. El renglón que sigue dice en castellano qué hizo: @x es lo que
+# (- una menos, / la mitad, = las mismas, 1 una sola) y su nombre. Cada letra tiene uno solo de cada clase, y otro que toma dos células;
+# así la madre sabe qué cuenta hace cada uno (ver compute en asocia.inc). El orden es el orden en que prueba al asociar. El renglón que sigue dice en castellano qué hizo: @x es lo que
 # hacía la célula, y si aparece @y, el gen toma además las filas de otra célula, y. @t es el tipo de los números, INT o DEC.
 # Recibe dos filas o más y tiene que terminar siempre. Los N dan los nombres de las filas nuevas, y V muestra una célula.
 
-@BJ - suma_vecinos
-@x, de a dos vecinos
-L x FI @t A
+@BJ = suma_dos
+@x más @y
+L x FI @t, y FI @t A
 FI r @t A
 Z i 1 A
-G i H< FH x
-    FB r LF x i BJ LF x (i BJ 1) A
+G i H<= FH x
+    FB r LF x i BJ LF y i A
     Z i i BJ 1 A
 TAA
 TAG r A
-@BJ / suma_espejo
-@x, juntando las puntas
-L x FI @t A
+@BO = por
+@x por @y
+L x FI @t, y FI @t A
 FI r @t A
 Z i 1 A
-G i H<= FH x JO 2
-    FB r LF x i BJ LF x (FH x BJ 1 JB i) A
+G i H<= FH x
+    FB r LF x i BO LF y i A
+    Z i i BJ 1 A
+TAA
+TAG r A
+@JB = resta_dos
+@x menos @y
+L x FI @t, y FI @t A
+FI r @t A
+Z i 1 A
+G i H<= FH x
+    FB r LF x i JB LF y i A
+    Z i i BJ 1 A
+TAA
+TAG r A
+@JO = divide_dos
+@x dividido @y
+L x FI @t, y FI @t A
+FI r @t A
+Z i 1 A
+G i H<= FH x
+    FB r LF x i JO LF y i A
+    Z i i BJ 1 A
+TAA
+TAG r A
+@OJ = sobra_dos
+lo que sobra de @x dividido @y
+L x FI @t, y FI @t A
+FI r @t A
+Z i 1 A
+G i H<= FH x
+    FB r LF x i OJ LF y i A
     Z i i BJ 1 A
 TAA
 TAG r A
@@ -37,45 +68,13 @@ G i H<= FH x
     Z i i BJ 1 A
 TAA
 TAG r A
-@BJ 1 total
-total de @x
+@BO = cuadrado
+@x por sí mismo
 L x FI @t A
-FI r @t A
-I suma @t A
-Z i 1 A
-G i H<= FH x
-    Z suma suma BJ LF x i A
-    Z i i BJ 1 A
-TAA
-FB r suma A
-TAG r A
-@BJ = suma_dos
-@x más @y
-L x FI @t, y FI @t A
 FI r @t A
 Z i 1 A
 G i H<= FH x
-    FB r LF x i BJ LF y i A
-    Z i i BJ 1 A
-TAA
-TAG r A
-@JB - cambia
-cuánto cambia @x
-L x FI @t A
-FI r @t A
-Z i 1 A
-G i H< FH x
-    FB r LF x (i BJ 1) JB LF x i A
-    Z i i BJ 1 A
-TAA
-TAG r A
-@JB / puntas
-diferencia entre las puntas de @x
-L x FI @t A
-FI r @t A
-Z i 1 A
-G i H<= FH x JO 2
-    FB r LF x (FH x BJ 1 JB i) JB LF x i A
+    FB r LF x i BO LF x i A
     Z i i BJ 1 A
 TAA
 TAG r A
@@ -95,25 +94,115 @@ G i H<= FH x
     Z i i BJ 1 A
 TAA
 TAG r A
-@JB = resta_dos
-@x menos @y
-L x FI @t, y FI @t A
+@JO = porcentaje
+qué porcentaje del total es @x
+L x FI @t A
 FI r @t A
+I suma @t A
 Z i 1 A
 G i H<= FH x
-    FB r LF x i JB LF y i A
+    Z suma suma BJ LF x i A
+    Z i i BJ 1 A
+TAA
+Z i 1 A
+G i H<= FH x
+    FB r LF x i BO 100 JO suma A
     Z i i BJ 1 A
 TAA
 TAG r A
-@BO = por
-@x por @y
-L x FI @t, y FI @t A
+@OJ = de_a_dos
+lo que sobra de @x de a dos
+L x FI @t A
 FI r @t A
 Z i 1 A
 G i H<= FH x
-    FB r LF x i BO LF y i A
+    FB r LF x i OJ 2 A
     Z i i BJ 1 A
 TAA
+TAG r A
+@JB - cambia
+cuánto cambia @x
+L x FI @t A
+FI r @t A
+Z i 1 A
+G i H< FH x
+    FB r LF x (i BJ 1) JB LF x i A
+    Z i i BJ 1 A
+TAA
+TAG r A
+@JO - crece
+cuántas veces el anterior es @x
+L x FI @t A
+FI r @t A
+Z i 1 A
+G i H< FH x
+    FB r LF x (i BJ 1) JO LF x i A
+    Z i i BJ 1 A
+TAA
+TAG r A
+@BJ - suma_vecinos
+@x, de a dos vecinos
+L x FI @t A
+FI r @t A
+Z i 1 A
+G i H< FH x
+    FB r LF x i BJ LF x (i BJ 1) A
+    Z i i BJ 1 A
+TAA
+TAG r A
+@OJ - sobra_vecinos
+lo que sobra de @x dividido el anterior
+L x FI @t A
+FI r @t A
+Z i 1 A
+G i H< FH x
+    FB r LF x (i BJ 1) OJ LF x i A
+    Z i i BJ 1 A
+TAA
+TAG r A
+@BJ / suma_espejo
+@x, juntando las puntas
+L x FI @t A
+FI r @t A
+Z i 1 A
+G i H<= FH x JO 2
+    FB r LF x i BJ LF x (FH x BJ 1 JB i) A
+    Z i i BJ 1 A
+TAA
+TAG r A
+@JB / puntas
+diferencia entre las puntas de @x
+L x FI @t A
+FI r @t A
+Z i 1 A
+G i H<= FH x JO 2
+    FB r LF x (FH x BJ 1 JB i) JB LF x i A
+    Z i i BJ 1 A
+TAA
+TAG r A
+@BJ 1 total
+total de @x
+L x FI @t A
+FI r @t A
+I suma @t A
+Z i 1 A
+G i H<= FH x
+    Z suma suma BJ LF x i A
+    Z i i BJ 1 A
+TAA
+FB r suma A
+TAG r A
+@JO 1 promedio
+promedio de @x
+L x FI @t A
+FI r @t A
+I suma @t A
+Z i 1 A
+G i H<= FH x
+    Z suma suma BJ LF x i A
+    Z i i BJ 1 A
+TAA
+FB r suma JO FH x A
 TAG r A
 @N  - nombres_vecinos
 -
@@ -141,7 +230,10 @@ L titulo TX, n FI TX, x FI @t A
 V titulo OB ":" A
 Z i 1 A
 G i H<= FH x
-    S FH n H== FH x T V "   ", LF n i OB ":", LF x i A Y V "   ", LF x i A TAA
+    Z v LF x i A
+    Z corto DEC (v, 9) A
+    S corto P v T Z corto DEC (v, 2) A TAA
+    S FH n H== FH x T V "   ", LF n i OB ":", corto A Y V "   ", corto A TAA
     Z i i BJ 1 A
 TAA
 TAG A

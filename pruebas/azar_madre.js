@@ -11,36 +11,64 @@ const bad = (...x) => { console.log('MAL', file, ...x); process.exit(1); };
 const run = (...a) => { const r = spawnSync(...a, { encoding: 'utf8', timeout: 20000 }); return { ok: r.status === 0, text: ((r.stdout ?? '') + (r.stderr ?? '')).replace(/\r/g, '').trimEnd() }; };
 const clear = () => { for (const f of fs.readdirSync(dir)) fs.rmSync(path.join(dir, f)); };
 
+// exact numbers, a numerator and a denominator of 64 bits as the mother has them; null is what she does not know
+let wide = false; // the programs have no limit: they are followed apart
+const TOP = (1n << 63n) - 1n, fit = (...x) => wide || x.every(v => v <= TOP && v >= -TOP), gcd = (a, b) => { a = a < 0n ? -a : a; while (b) [a, b] = [b, a % b]; return a; };
+const less = ([n, d]) => { if (!fit(n, d) || !d) return null; if (d < 0n) [n, d] = [-n, -d]; const g = gcd(n, d); return [n / g, d / g]; };
+const add = (a, b) => fit(a[0] * b[1], b[0] * a[1], a[1] * b[1]) ? less([a[0] * b[1] + b[0] * a[1], a[1] * b[1]]) : null, sub = (a, b) => add(a, [-b[0], b[1]]);
+const mul = (a, b) => less([a[0] * b[0], a[1] * b[1]]), div = (a, b) => b[0] ? less([a[0] * b[1], a[1] * b[0]]) : null;
+const mod = (a, b) => { if (!b[0] || !fit(a[0] * b[1], a[1] * b[0])) return null; const q = a[0] * b[1] / (a[1] * b[0]); return fit(b[0] * q) ? sub(a, [b[0] * q, b[1]]) : null; };
+const all = (n, f) => { const r = []; for (let i = 0; i < n; i++) { const v = f(i, r); if (!v) return null; r.push(v); } return r; }, sum = x => x.reduce((a, b) => a && add(a, b));
+const near = f => x => all(x.length - 1, i => f(x[i + 1], x[i])), ends = f => x => all(x.length >> 1, i => f(x[x.length - 1 - i], x[i])), two = f => (x, y) => all(x.length, i => f(x[i], y[i]));
 // letter, what happens to the rows, how it is told, and the operation; the ones with two take the rows of another cell
-const near = f => x => x.slice(1).map((y, i) => f(x[i], y)), ends = f => x => x.slice(0, x.length >> 1).map((y, i) => f(y, x[x.length - 1 - i]));
 const genes = {
-  suma_vecinos: ['BJ', '-', t => `${t}, de a dos vecinos`, near((a, b) => a + b)],
-  suma_espejo: ['BJ', '/', t => `${t}, juntando las puntas`, ends((a, b) => a + b)],
-  acumula: ['BJ', '=', t => `${t}, acumulado`, x => { let s = 0n; return x.map(v => s += v); }],
-  total: ['BJ', '1', t => `total de ${t}`, x => [x.reduce((a, b) => a + b, 0n)]],
-  suma_dos: ['BJ', '=', (t, u) => `${t} más ${u}`, (x, y) => x.map((v, i) => v + y[i]), 2],
-  cambia: ['JB', '-', t => `cuánto cambia ${t}`, near((a, b) => b - a)],
-  puntas: ['JB', '/', t => `diferencia entre las puntas de ${t}`, ends((a, b) => b - a)],
-  falta: ['JB', '=', t => `lo que falta para el mayor en ${t}`, x => { const m = x.reduce((a, b) => b > a ? b : a); return x.map(v => m - v); }],
-  resta_dos: ['JB', '=', (t, u) => `${t} menos ${u}`, (x, y) => x.map((v, i) => v - y[i]), 2],
-  por: ['BO', '=', (t, u) => `${t} por ${u}`, (x, y, ten) => x.map((v, i) => v * y[i]), 2] };
+  suma_dos: ['BJ', '=', (t, u) => `${t} más ${u}`, two(add), 2], por: ['BO', '=', (t, u) => `${t} por ${u}`, two(mul), 2],
+  resta_dos: ['JB', '=', (t, u) => `${t} menos ${u}`, two(sub), 2], divide_dos: ['JO', '=', (t, u) => `${t} dividido ${u}`, two(div), 2],
+  sobra_dos: ['OJ', '=', (t, u) => `lo que sobra de ${t} dividido ${u}`, two(mod), 2],
+  acumula: ['BJ', '=', t => `${t}, acumulado`, x => all(x.length, (i, r) => i ? add(x[i], r[i - 1]) : x[0])],
+  cuadrado: ['BO', '=', t => `${t} por sí mismo`, x => all(x.length, i => mul(x[i], x[i]))],
+  falta: ['JB', '=', t => `lo que falta para el mayor en ${t}`, x => { const m = x.reduce((a, b) => b[0] * a[1] > a[0] * b[1] ? b : a); return all(x.length, i => sub(m, x[i])); }],
+  porcentaje: ['JO', '=', t => `qué porcentaje del total es ${t}`, x => { const s = sum(x); return s && all(x.length, i => { const c = mul(x[i], [100n, 1n]); return c && div(c, s); }); }],
+  de_a_dos: ['OJ', '=', t => `lo que sobra de ${t} de a dos`, x => all(x.length, i => mod(x[i], [2n, 1n]))],
+  cambia: ['JB', '-', t => `cuánto cambia ${t}`, near(sub)], crece: ['JO', '-', t => `cuántas veces el anterior es ${t}`, near(div)],
+  suma_vecinos: ['BJ', '-', t => `${t}, de a dos vecinos`, near(add)], sobra_vecinos: ['OJ', '-', t => `lo que sobra de ${t} dividido el anterior`, near(mod)],
+  suma_espejo: ['BJ', '/', t => `${t}, juntando las puntas`, ends(add)], puntas: ['JB', '/', t => `diferencia entre las puntas de ${t}`, ends(sub)],
+  total: ['BJ', '1', t => `total de ${t}`, x => { const s = sum(x); return s && [s]; }], promedio: ['JO', '1', t => `promedio de ${t}`, x => { const s = sum(x), p = s && div(s, [BigInt(x.length), 1n]); return p && [p]; }] };
 const poolOf = letters => letters.flatMap(l => Object.keys(genes).filter(g => genes[g][0] === l));
-// a value is [number, how many tenths it carries]: products add them
-const show = (v, places) => { const s = v < 0n ? '-' : '', a = String(v < 0n ? -v : v).padStart(places + 1, '0'), f = places ? a.slice(-places).replace(/0+$/, '') : ''; return s + (places ? a.slice(0, -places) : a) + (f && '.' + f); };
-const level = (x, from, to) => x.map(v => v * 10n ** BigInt(to - from));
-const held = c => c.gene ? `(${c.title})` : c.title;
-const grow = (dna, life, lists, names) => { // -> cells
-  const cells = lists.map((l, i) => ({ id: i, title: l.name, v: l.vals, places: l.places, rows: lists.findIndex(x => x.vals.length === l.vals.length), names, life, pos: Math.floor(i * dna.length / lists.length), kids: [] }));
-  for (let q = 0; q < cells.length; q++) { const c = cells[q]; if (!c.life || c.v.length < 2) continue;
+const show = v => { let [n, d] = v, x = n < 0n ? -n : n, i = x / d, r = x % d, f = '', k = 0; for (; r && k < 9; k++) { r *= 10n; f += r / d; r %= d; } if (r) f = f.slice(0, 2); f = f.replace(/0+$/, ''); return (n < 0n && (i || f) ? '-' : '') + i + (f && '.' + f); };
+const held = c => c.gene ? `(${c.title})` : c.title, same = (x, y) => x && y && x.length === y.length && x.every((v, i) => v[0] === y[i][0] && v[1] === y[i][1]);
+// what each list is made of, as {list: times}: the same first word is the same thing, and what she learned says the rest
+const key = k => Object.keys(k).filter(x => k[x]).sort().map(x => x + '^' + k[x]).join(' '), join = (a, b, s) => { const k = { ...a }; for (const x in b) k[x] = (k[x] ?? 0) + s * b[x]; return k; };
+const after = (g, a, b) => { const [l, how, , , two] = genes[g]; return l === 'BO' ? join(a, b ?? a, 1) : l === 'JO' && how !== '1' ? join(a, two ? b : a, -1) : a; };
+const kindsOf = (lists, facts) => {
+  const k = lists.map(l => ({ [l.name.split('_')[0]]: 1 })), swap = (x, y) => { const a = key(x), b = key(y); if (a === b) return x; const to = k.some(z => key(z) === b) ? [b, x] : [a, y]; k.forEach((z, i) => { if (key(z) === to[0]) k[i] = to[1]; }); return to[1]; };
+  const of = e => { if (typeof e === 'number') return k[e]; const a = of(e[1]), b = e.length > 2 ? of(e[2]) : null; return after(e[0], b && !['BO', 'JO'].includes(genes[e[0]][0]) ? swap(a, b) : a, b); };
+  for (const f of facts) if (f.list !== undefined) swap(of(f.is), k[f.list]); return k; };
+const parse = (text, lists) => { const t = text.match(/[\p{L}\d_]+|[(),]/gu); let i = 0; const one = () => { const w = t[i++]; if (t[i] !== '(') return lists.findIndex(l => l.name === w); i++; const r = [w, one()]; if (t[i] === ',') { i++; r.push(one()); } i++; return r; }; return one(); };
+const value = (e, lists) => { if (typeof e === 'number') return lists[e].vals; const x = value(e[1], lists), y = e.length > 2 && value(e[2], lists); return x && y !== null ? genes[e[0]][3](x, y) : null; };
+const spell = (e, lists) => typeof e === 'number' ? lists[e].name : genes[e[0]][2](...e.slice(1).map(x => typeof x === 'number' ? lists[x].name : `(${spell(x, lists)})`));
+const grow = (dna, life, lists, names, facts) => { // -> cells
+  const kinds = kindsOf(lists, facts), known = kinds.map(key);
+  const cells = lists.map((l, i) => ({ id: i, title: l.name, n: l.count, v: l.vals, w: l.vals, k: kinds[i], rows: lists.findIndex(x => x.count === l.count), names, life, pos: Math.floor(i * dna.length / lists.length), kids: [] }));
+  for (let q = 0; q < cells.length; q++) { const c = cells[q]; if (!c.life || c.n < 2) continue;
     for (const pos of [c.pos, (c.pos + (dna.length >> 1) + q) % dna.length]) { const g = dna[pos], [letter, how, tell, op, two] = genes[g]; let mate = null;
-      if (two) { for (let k = 1; k < cells.length && !mate; k++) { const x = cells[(q + k) % cells.length]; if (x.rows === c.rows && x.v.length === c.v.length) mate = x; } if (!mate) continue; }
+      const fits = x => letter === 'BO' ? !Object.keys(c.k).some(y => c.k[y] && x.k[y]) : key(c.k) === key(x.k) || letter === 'JO' && known.includes(key(join(c.k, x.k, -1)));
+      if (two) { for (let k = 1; k < cells.length && !mate; k++) { const x = cells[(q + k) % cells.length]; if (x.rows === c.rows && x.n === c.n && fits(x)) mate = x; } if (!mate) continue; }
       if (c.kids.some(k => k.gene === g && k.from === c && k.mate === mate)) continue;
-      let places = c.places, v; if (!two) v = op(c.v); else if (letter === 'BO') { places += mate.places; v = op(c.v, mate.v); } else { places = Math.max(places, mate.places); v = op(level(c.v, c.places, places), level(mate.v, mate.places, places)); }
-      const kid = { id: cells.length, gene: g, from: c, mate, title: two ? tell(held(c), held(mate)) : tell(held(c)), v, places, life: c.life - 1, pos: (pos + 1) % dna.length, kids: [], rows: c.rows, names: c.names };
-      if (how === '-' || how === '/') { kid.rows = kid.id; kid.names = (how === '-' ? near : ends)((a, b) => `${a} y ${b}`)(c.names); }
+      const v = c.v && (!two || mate.v) ? op(c.v, mate?.v) : null, k = after(g, c.k, mate?.k);
+      if (!v && ['JO', 'OJ'].includes(letter) && g !== 'promedio' && g !== 'de_a_dos') continue; // she cannot tell whether it divides by zero
+      if (v && how === '=' && lists.some((l, i) => cells[i].rows === c.rows && key(k) === known[i] && same(v, l.vals))) continue; // that is already a list
+      wide = true; const w = op(c.w, mate?.w); wide = false;
+      const kid = { id: cells.length, gene: g, from: c, mate, w, title: two ? tell(held(c), held(mate)) : tell(held(c)), n: how === '-' ? c.n - 1 : how === '/' ? c.n >> 1 : how === '1' ? 1 : c.n, v, k, life: c.life - 1, pos: (pos + 1) % dna.length, kids: [], rows: c.rows, names: c.names };
+      if (how === '-' || how === '/') { kid.rows = kid.id; kid.names = Array.from({ length: kid.n }, (_, i) => `${c.names[i]} y ${c.names[how === '-' ? i + 1 : c.n - 1 - i]}`); }
       cells.push(kid); c.kids.push(kid); if (mate) mate.used = true; } }
   return cells; };
-const speak = cells => cells.filter(c => !c.kids.length && !c.used).map(c => `${c.title}:\n` + c.v.map((v, i) => '    ' + (c.v.length === c.names.length ? `${c.names[i]}: ` : '') + show(v, c.places)).join('\n')).join('\n');
+const speak = (cells, lists, facts) => [...facts.map(f => f.list !== undefined ? `${lists[f.list].name} es ${spell(f.is, lists)}` : `${spell(f.is, lists)}: siempre ${show(f.always)}`),
+  ...cells.filter(c => !c.kids.length && !c.used).map(c => `${c.title}:\n` + c.w.map((v, i) => '    ' + (c.w.length === c.names.length ? `${c.names[i]}: ` : '') + show(v)).join('\n'))].join('\n');
+// what she says she learned: it has to be true
+const factsOf = (text, lists) => [...text.matchAll(/^# Aprendió: (\S+) = (.*)$/gm)].map(([, a, b]) => { const is = parse(b, lists), v = value(is, lists), list = lists.findIndex(l => l.name === a);
+  if (list >= 0) { if (!same(v, lists[list].vals)) bad('aprendió mal', a, b); return { list, is }; }
+  const [n, d = '1'] = a.split('/'); const always = [BigInt(n), BigInt(d)]; if (!v || !v.every(x => same([x], [always]))) bad('no es siempre igual', a, b); return { is, always }; });
 const G = 0x9E3779B97F4A7C15n, M = (1n << 64n) - 1n;
 const hash = b => { let h = G; for (const x of b) h = (h ^ BigInt(x)) * G & M; return ((h << 32n | h >> 32n) & M).toString(16).padStart(16, '0'); };
 
@@ -48,7 +76,7 @@ const birth = () => { const c = run(adn, [file, exe]); if (!c.ok) bad(c.text);
   const m = c.text.match(/^(Nació|Vuelve) (s_([0-9a-f]{16})\.adn): (\d+) células(?:, de (.*))?$/m); if (!m) bad('no dice quién nació', c.text);
   const text = fs.readFileSync(path.join(dir, m[2])), told = text.toString().match(/^# .*\n# Secuencia: (.*)\n# Padres: (.*)\n\n/); if (!told) bad('no lleva su secuencia', m[2]);
   if (m[1] === 'Nació' ? told[2] !== m[5] : m[5]) bad('dice otros padres', told[2], m[5]); if (hash(text.subarray(Buffer.byteLength(told[0]))) !== m[3]) bad('ese no es su nombre', m[2]);
-  return { again: m[1] === 'Vuelve', child: m[2], cells: +m[4], dna: told[1].split(' '), of: told[2] === 'la suerte' ? [] : told[2].split(' y '), turns: c.text.match(/^Suerte: (\d+) /m)?.[1] }; };
+  return { again: m[1] === 'Vuelve', child: m[2], cells: +m[4], text: text.toString(), dna: told[1].split(' '), of: told[2] === 'la suerte' ? [] : told[2].split(' y '), turns: c.text.match(/^Suerte: (\d+) /m)?.[1] }; };
 
 if (lucky) {
   fs.writeFileSync(file, 'BJ JB A\nedad 52 20 35 41 A\n'); const count = {}, turns = new Set(), kids = new Set(), all = poolOf(['BJ', 'JB']);
@@ -59,28 +87,29 @@ if (lucky) {
   if (chi > 31.8 || turns.size < N * 0.9) { console.log('MAL: la suerte está cargada'); process.exit(1); } // 31.8 = one in 10,000 with 8 degrees
   process.exit(0);
 }
-let born = 0, whole = 0, heirs = 0, biggest = 0;
+let learned = 0, born = 0, whole = 0, heirs = 0, biggest = 0;
 for (let p = 0; p < N; p++) {
   clear();
-  const few = p % 4 === 0, n = 2 + rnd(few ? 1 : 7), letters = few ? [pick(['BJ', 'JB'])] : Array.from({ length: 1 + rnd(5) }, () => pick(['BJ', 'JB', 'BO']));
+  const few = p % 4 === 0, n = 2 + rnd(few ? 1 : 7), letters = few ? [pick(['BJ', 'JB', 'OJ'])] : Array.from({ length: 1 + rnd(5) }, () => pick(['BJ', 'JB', 'BO', 'JO', 'OJ']));
   const texts = rnd(3), words = ['Ana', 'Luis', 'eva', 'Ñandú', 'Tito_2', 'MARÍA', 'x', 'Mendoza', 'A1'], names = Array.from({ length: n }, () => []), lists = [], body = [];
   for (let t = 0; t < texts; t++) body.push(`texto${t} ` + names.map(x => { const w = pick(words), q = rnd(3); x.push(q ? w : w + ' B'); return q ? w : `"${w} B"`; }).join(pick([' ', '\n  ', ' # nada A 5\n'])) + ' A');
   if (!rnd(4)) body.push('casado ' + names.map(() => pick(['si', 'no'])).join(' ') + ' A');
-  const many = few ? 1 : 1 + rnd(3) + (letters.includes('BO') ? 1 : 0), dec = !rnd(3);
+  const many = few ? 1 : 1 + rnd(4), dec = !rnd(3);
   for (let l = 0; l < many; l++) {
     const name = pick(['edad', 'valor', 'total', 'suma_dos', 'año']) + l, tenth = dec && rnd(2), vals = [], said = [];
-    for (let k = 0; k < n; k++) { let v = BigInt(rnd(pick([10, 100, 1e6])) - (rnd(3) ? 0 : 50)); if (!rnd(12)) v *= 10n ** 30n;
-      if (tenth) { const s = show(v, 1); vals.push(v); said.push(k === 0 || rnd(4) ? s : `(${s} JO 1.0)`); if (k === 0 && !s.includes('.')) said[0] = s + '.0'; }
-      else if (rnd(4)) { vals.push(v); said.push(String(v)); } else { const w = BigInt(rnd(50)); vals.push(v + w * 2n); said.push(`(${v} BJ (${w} BO 2))`); } }
-    lists.push({ name, places: tenth ? 1 : 0, vals }); body.push(`${name} ${said.join(' ')} A`);
+    for (let k = 0; k < n; k++) { let v = BigInt(rnd(pick([10, 100, 1e6])) - (rnd(3) ? 0 : 50));       if (tenth) { const s = show([v, 10n]); vals.push(less([v, 10n])); said.push(k === 0 || rnd(4) ? s : pick([`(${s} JO 1.0)`, `(${s} BJ 1.5 JB 1.50)`, `((${s} BO 3) JO 3.0)`])); if (k === 0 && !s.includes('.')) said[0] = s + '.0'; }
+      else if (rnd(4)) { vals.push([v, 1n]); said.push(String(v)); } else { const w = BigInt(rnd(50)); vals.push([v + w * 2n, 1n]); said.push(pick([`(${v} BJ (${w} BO 2))`, `(${v} BJ ${w} BO 2)`, `(${w} BO 2 JB (JB ${v}))`, `(${v} BJ (${w} BO 4 BJ 1) JO 2)`])); } }
+    lists.push({ name, count: n, vals }); body.push(`${name} ${said.join(' ')} A`);
   }
+  if (many > 1 && rnd(3)) { // one that comes from the others
+    const [, , , op] = genes[pick(['suma_dos', 'por', 'resta_dos'])], vals = op(lists[0].vals, lists[1].vals); if (vals && vals.every(v => v[1] === 1n)) { lists.push({ name: 'hija', count: n, vals }); body.push(`hija ${vals.map(v => v[0]).join(' ')} A`); } }
   if (texts === 1 && rnd(2)) body.push(body.shift());
-  fs.writeFileSync(file, `# semilla\n${letters.join(' ')} A\n${body.join('\n')}\n`);
-  const pool = poolOf(letters), rows = names.map((x, i) => x.join(' ') || String(i + 1)), seen = new Map(), shape = d => grow(d, letters.length, lists, rows).map(c => `${c.gene}/${c.from?.id}/${c.mate?.id}`).join();
-  let all = 0; if (few) { const s = new Set(), d = Array(pool.length).fill(0); for (;;) { const b = shape(d.map(i => pool[i])); if (b.includes('/0/')) s.add(b); let i = 0; while (i < d.length && ++d[i] === pool.length) d[i++] = 0; if (i === d.length) break; } all = s.size; whole++; }
+  const seedText = `# semilla\n${letters.join(' ')} A\n${body.join('\n')}\n`; fs.writeFileSync(file, seedText);
+  const pool = poolOf(letters), rows = names.map((x, i) => x.join(' ') || String(i + 1)), seen = new Map(), shape = d => grow(d, letters.length, lists, rows, facts).map(c => `${c.gene}/${c.from?.id}/${c.mate?.id}`).join();
+  let all = 0, facts = []; if (few) { facts = factsOf(birth().text, lists); clear(); fs.writeFileSync(file, seedText); const s = new Set(), d = Array(pool.length).fill(0); for (;;) { const b = shape(d.map(i => pool[i])); if (b.includes('/0/')) s.add(b); let i = 0; while (i < d.length && ++d[i] === pool.length) d[i++] = 0; if (i === d.length) break; } all = s.size; whole++; }
   const times = few ? Math.min(all + 3, 30) : 6;
   for (let b = 0; b < times; b++) {
-    const k = birth(), cells = grow(k.dna, letters.length, lists, rows); biggest = Math.max(biggest, cells.length);
+    const k = birth(); facts = factsOf(k.text, lists); learned += facts.length; const cells = grow(k.dna, letters.length, lists, rows, facts); biggest = Math.max(biggest, cells.length);
     if (k.dna.some(g => !pool.includes(g)) || k.dna.length !== pool.length) bad('una secuencia de otra forma', k.dna);
     if (k.cells !== cells.length) bad('dice', k.cells, 'células y son', cells.length, k.child);
     if (seen.has(k.child) !== k.again) bad(k.child, k.again ? 'vuelve sin haber nacido' : 'nace dos veces');
@@ -90,11 +119,26 @@ for (let p = 0; p < N; p++) {
       if (k.of.length) { const [x, y = x] = k.of.map(h => seen.get(`s_${h}.adn`)); if (!x || !y) bad('padres que no existen', k.of); let best = 99;
         for (let cut = 1; cut <= Math.max(1, x.length - 1); cut++) best = Math.min(best, k.dna.filter((g, i) => g !== (i < cut ? x : y)[i]).length); if (best > 2) bad('no se parece a sus padres', k.child); heirs++; }
       seen.set(k.child, k.dna); }
-    const want = speak(cells), got = run(exe, []); if (!got.ok || got.text !== want) bad(k.child, '\nquiero', want, '\ndio', got.text);
+    const want = speak(cells, lists, facts), got = run(exe, []); if (!got.ok || got.text !== want) bad(k.child, '\nquiero', want, '\ndio', got.text);
     const c = run(adn, [path.join(dir, k.child), path.join(dir, 'k.exe')]); if (!c.ok) bad('el hijo solo no compila', c.text);
     if (run(path.join(dir, 'k.exe'), []).text !== want) bad('el hijo solo dice otra cosa', k.child); born++;
   }
 }
+// what is hidden in the numbers, and what is not
+{ const see = (body, ...want) => { clear(); fs.writeFileSync(file, 'BJ A\n' + body); const got = [...birth().text.matchAll(/^# Aprendió: (.*)$/gm)].map(x => x[1]).join('; '); if (got !== want.join('; ')) bad('aprendió', got || 'nada', 'y era', want); };
+  const p = 'precio 1200 1850 9400 5200 A\ncantidad 40 25 6 10 A\n';
+  see(p); see(p + 'importe 48000 46250 56400 52000 A\n', 'importe = por (precio, cantidad)'); see(p + 'importe 48000 46250 56400 52001 A\n');
+  see('lunes 12 7 30 A\nmartes 9 14 22 A\nsuma 21 21 52 A\n', 'suma = suma_dos (lunes, martes)'); see('venta 500 820 310 A\ncosto 320 610 95 A\nganancia 180 210 215 A\n', 'ganancia = resta_dos (venta, costo)');
+  see('lado 3 5 8 11 A\narea 9 25 64 121 A\n', 'area = cuadrado (lado)'); see('nacio 1982 1987 1992 1997 2002 A\n', '5 = cambia (nacio)'); see('poblacion 3 6 12 24 48 96 192 A\n', '2 = crece (poblacion)'); see('poblacion 768 384 192 96 48 24 12 6 3 A\n', '1/2 = crece (poblacion)');
+  see('entra 100 50 75 30 A\ncaja 100 150 225 255 A\n', 'caja = acumula (entra)'); see('kilos 1.5 0.75 2.2 A\nprecio 900 1200 350 A\npago 1350 900 770 A\n', 'pago = por (kilos, precio)');
+  see('precio 12 18 94 52 A\ncantidad 40 25 6 10 A\nimporte 480 450 564 520 A\ncosto 300 210 400 333 A\ngana 180 240 164 187 A\n', 'importe = por (precio, cantidad)', 'gana = resta_dos (importe, costo)');
+  let made = 0; // seeds that hide nothing: one invention in 1500 was measured, so two in 60 are too many
+  for (let i = 0; i < 60; i++) { clear(); const n = 2 + rnd(5), small = i % 2, top = () => small ? 5 + rnd(5) : pick([10, 100, 1000, 100000]); fs.writeFileSync(file, 'BJ A\n' + Array.from({ length: 2 + rnd(3) }, (_, l) => { const most = top(), round = pick([1, 50]); return `l${l} ${Array.from({ length: n }, () => (1 + rnd(most)) * round).join(' ')} A\n`; }).join('')); if (/^# Aprendió/m.test(birth().text)) made++; }
+  if (made > 1) bad('inventó', made, 'veces de 60'); }
+// a body that never stops growing is not written
+{ let big = false;
+  for (let i = 0; i < 12 && !big; i++) { clear(); fs.writeFileSync(file, 'BJ BO JB BO '.repeat(7) + 'A\nprecio 731 212 943 374 565 626 A\ncantidad 5 14 3 22 11 6 A\n'); const c = run(adn, [file, exe]); if (!c.ok) { if (!c.text.includes('el cuerpo pasa de 8 MB')) bad(c.text); if (fs.readdirSync(dir).length > 1) bad('quedó algo escrito'); big = true; } }
+  if (!big) bad('ningún cuerpo pasó de 8 MB en 12 nacimientos'); }
 // strange families: the shape changes, or someone touched the children
 { clear(); const put = shape => fs.writeFileSync(file, shape + ' A\nprecio 3 5 9 A\ncantidad 7 1 4 A\n'), kids = () => fs.readdirSync(dir).filter(f => /^s_.{16}\.adn$/.test(f));
   put('BJ'); for (let i = 0; i < 4; i++) birth(); put('JB BO'); const mine = poolOf(['JB', 'BO']);
@@ -108,5 +152,5 @@ for (let p = 0; p < N; p++) {
 // the genes stay in the compiler: they do not travel inside the programs
 fs.writeFileSync(file, 'M principal\nV 1 A\nTGA\n'); if (!run(adn, [file, exe]).ok || fs.readFileSync(exe).includes('@BJ')) bad('los genes viajan en cada programa');
 fs.rmSync(dir, { recursive: true });
-if (!whole || !heirs && N > 1 || biggest < 9 && N > 5) { console.log('MAL: no se probó todo', whole, heirs, biggest); process.exit(1); }
-console.log(`bien: ${N} semillas, ${born} nacimientos, ${heirs} con padres, ${whole} familias chicas, el mayor de ${biggest} células`);
+if (!whole || !heirs && N > 1 || !learned && N > 20 || biggest < 9 && N > 5) { console.log('MAL: no se probó todo', whole, heirs, biggest); process.exit(1); }
+console.log(`bien: ${N} semillas, ${born} nacimientos, ${heirs} con padres, ${whole} familias chicas, ${learned} veces aprendió algo, el mayor de ${biggest} células`);

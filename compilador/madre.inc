@@ -7,6 +7,9 @@
 ; the lists of numbers. Every cell carries the whole sequence and reads two genes of it, the one in its place and one from the
 ; other half, so it divides in two, and each daughter reads on from there. The body depends on nothing but the sequence.
 ;
+; Before growing she associates: what she learns from the numbers says what can be added, and gives names (asocia.inc). A gene that
+; would leave one of the lists again keeps quiet, and so does one that could divide by zero.
+;
 ; It always ends: a gene ends, each division takes one from the life of the daughters, and there are as many as letters in the
 ; shape. A gene that does not find the other cell it needs, or that repeats another one, keeps quiet.
 ;
@@ -51,7 +54,10 @@ C_KIDS  = 36
 C_USED  = 40
 C_TLEN  = 44                    ; how long is what it says it does
 C_LIST  = 48
-C_SIZE  = 64
+C_VAL   = 56                    ; its values, 0 if she cannot tell
+C_KIND  = 64                    ; what it is made of
+C_NUM   = 72                    ; which list it is
+C_SIZE  = 128
 MOST_CELLS = 200000             ; 8 MB, with 40 bytes for each one
 TRIES   = 1000                  ; without anyone new, one comes back (criterion)
 
@@ -67,16 +73,16 @@ conceive:
         call read_shape
         call read_lists
         call check_lists
-        call check_letters
-        mov ecx, MOST_CELLS*C_SIZE
-        call reserve
-        mov [cells], rax
         call toss
         mov rax, [luck]
         mov rdx, [src]
         mov rcx, [src_len]
         call hash_text
         mov [luck], rax
+        call learn
+        mov ecx, MOST_CELLS*C_SIZE
+        call reserve
+        mov [cells], rax
         call unborn
         mov rax, [child]
         mov [src], rax
@@ -144,7 +150,7 @@ read_genes:                             ; mother_text -> [genes], [ngenes], [las
         jne .end_line
         ret
 
-read_shape:                             ; -> [pool] = the genes of each letter, [npool], [letters], [couple] = a letter that needs two cells
+read_shape:                             ; -> [pool] = the genes of each letter, [npool], [letters]
         mov eax, [tok_line]
         mov [shape_line], eax
         mov rax, [tok_ptr]
@@ -170,29 +176,17 @@ read_shape:                             ; -> [pool] = the genes of each letter, 
         movzx eax, word [rax]
         mov rdx, [genes]
         mov ecx, [ngenes]
-        mov r13d, r12d
-        mov r14d, 1                     ; all of its genes take two cells
         mov r8, [pool]
         xor r9d, r9d
 .gene:  cmp [rdx], ax
         jne .other
         mov [r8+r12*4], r9d
         inc r12d
-        and r14d, [rdx+N_GTWO]
 .other: add rdx, N_GSIZE
         inc r9d
         cmp r9d, ecx
         jb .gene
-        lea rdx, [t_no_gene]
-        cmp r12d, r13d
-        je compile_error
-        test r14d, r14d
-        jz .alone
-        mov rax, [tok_ptr]
-        mov [couple], rax
-        mov eax, [tok_line]
-        mov [couple_line], eax
-.alone: inc ebx
+        inc ebx
         call next_token
         jmp .letter
 .end:   mov [npool], r12d
@@ -507,37 +501,6 @@ check_lists:                            ; the rows, and who can be asked: [able]
         mov eax, [shape_line]
         mov [tok_line], eax
         lea rdx, [t_alone]
-        jmp compile_error
-.end:   ret
-
-check_letters:                          ; a letter whose genes take two cells needs two lists as long as each other
-        cmp [couple], 0
-        je .end
-        mov r8, [able]
-        mov r9d, [nable]
-        mov rbx, [strand]
-        xor ecx, ecx
-.one:   mov eax, [r8+rcx*4]
-        shl rax, 5
-        mov eax, [rbx+rax+D_COUNT]
-        lea edx, [rcx+1]
-.other: cmp edx, r9d
-        jae .next
-        mov r10d, [r8+rdx*4]
-        shl r10, 5
-        cmp eax, [rbx+r10+D_COUNT]
-        je .end
-        inc edx
-        jmp .other
-.next:  inc ecx
-        cmp ecx, r9d
-        jb .one
-        mov rax, [couple]
-        mov [tok_ptr], rax
-        mov [tok_len], 2
-        mov eax, [couple_line]
-        mov [tok_line], eax
-        lea rdx, [t_no_couple]
         jmp compile_error
 .end:   ret
 
@@ -866,40 +829,11 @@ grow:                                   ; [dna] -> [cells], [ncells]
         dec edx
         jnz .unused
         mov [told], 0
-        mov rbx, [cells]
-        xor r12d, r12d
-.list:  mov rax, [able]                 ; the first ones: the lists of numbers
-        mov eax, [rax+r12*4]
-        shl rax, 5
-        add rax, [strand]
-        mov qword [rbx+C_GENE], 0
-        mov dword [rbx+C_MATE], -1
-        mov [rbx+C_LIST], rax
-        mov ecx, [rax+D_LEN]
-        mov [rbx+C_TLEN], ecx
-        mov ecx, [rax+D_COUNT]
-        mov [rbx+C_ROWS], ecx
-        mov eax, [letters]
-        mov [rbx+C_LIFE], eax
-        mov qword [rbx+C_KID], 0
-        mov dword [rbx+C_USED], 0
-        mov eax, r12d
-        imul eax, [ndna]
-        xor edx, edx
-        div [nable]
-        mov [rbx+C_POS], eax
-        mov rax, [cells]                ; the first one with as many rows gives the names
-        xor edx, edx
-.names: cmp [rax+C_ROWS], ecx
-        je .named
-        add rax, C_SIZE
-        inc edx
-        jmp .names
-.named: mov [rbx+C_NAMES], edx
-        add rbx, C_SIZE
-        inc r12d
-        cmp r12d, [nable]
-        jb .list
+        mov rax, [hold_base]
+        mov [held], rax
+        mov r14, [cells]
+        call first_cells
+        mov r12d, [nable]
         mov [ncells], r12d
         mov rbx, [cells]
         xor r12d, r12d
@@ -926,6 +860,80 @@ grow:                                   ; [dna] -> [cells], [ncells]
         pop r15 r14 r13 r12 rbx
         ret
 
+first_cells:                            ; the lists of numbers, in r14
+        push rbx r12 r13
+        mov rbx, r14
+        mov r13, [knows]
+        xor r12d, r12d
+.list:  mov rax, [able]
+        mov eax, [rax+r12*4]
+        shl rax, 5
+        add rax, [strand]
+        mov qword [rbx+C_GENE], 0
+        mov dword [rbx+C_MATE], -1
+        mov [rbx+C_NUM], r12d
+        mov [rbx+C_LIST], rax
+        mov ecx, [rax+D_LEN]
+        mov [rbx+C_TLEN], ecx
+        mov ecx, [rax+D_COUNT]
+        mov [rbx+C_ROWS], ecx
+        mov rax, [r13+K_VAL]
+        mov [rbx+C_VAL], rax
+        mov rax, [r13+K_KIND]
+        mov [rbx+C_KIND], rax
+        mov eax, [letters]
+        mov [rbx+C_LIFE], eax
+        mov qword [rbx+C_KID], 0
+        mov dword [rbx+C_USED], 0
+        mov eax, r12d
+        imul eax, [ndna]
+        xor edx, edx
+        div [nable]
+        mov [rbx+C_POS], eax
+        mov rax, r14                    ; the first one with as many rows gives the names
+        xor edx, edx
+.names: cmp [rax+C_ROWS], ecx
+        je .named
+        add rax, C_SIZE
+        inc edx
+        jmp .names
+.named: mov [rbx+C_NAMES], edx
+        add rbx, C_SIZE
+        add r13, K_SIZE
+        inc r12d
+        cmp r12d, [nable]
+        jb .list
+        pop r13 r12 rbx
+        ret
+
+goes_with:                              ; the cell rax can be the mate of rbx in the gene r14 -> zero flag
+        push rsi rdi rcx rax
+        mov rsi, [rbx+C_KIND]
+        mov rdi, [rax+C_KIND]
+        cmp word [r14+N_GENE], 'BO'
+        je .joins
+        call same_kind
+        je .end
+        cmp word [r14+N_GENE], 'JO'
+        jne .end
+        mov eax, -1                     ; or it leaves something that is there
+        call joined
+        mov rsi, rax
+        call known_kind
+        jmp .end
+.joins: xor ecx, ecx                    ; nothing of one is in the other
+.each:  cmp byte [rsi+rcx], 0
+        je .next
+        cmp byte [rdi+rcx], 0
+        je .next
+        test rsp, rsp
+        jmp .end
+.next:  inc ecx
+        cmp ecx, [nable]
+        jb .each
+.end:   pop rax rcx rdi rsi
+        ret
+
 divide:                                 ; eax = what the cell rbx, number r12, reads
         mov r13d, eax
         mov rcx, [dna]
@@ -945,21 +953,67 @@ divide:                                 ; eax = what the cell rbx, number r12, r
 .in:    cmp r15d, r12d
         je .quiet
         mov eax, r15d
-        shl rax, 6
+        shl rax, 7
         add rax, [cells]
         cmp r8d, [rax+C_NAMES]
         jne .look
         cmp r9d, [rax+C_ROWS]
         jne .look
+        push r8 r9
+        call goes_with
+        pop r9 r8
+        jne .look
 .alone: call has_done
+        je .quiet
+        mov rsi, [rbx+C_VAL]            ; what it would leave
+        mov r8, [rbx+C_KIND]
+        xor edi, edi
+        xor r9d, r9d
+        cmp r15d, -1
+        je .only
+        mov eax, r15d
+        shl rax, 7
+        add rax, [cells]
+        mov rdi, [rax+C_VAL]
+        mov r9, [rax+C_KIND]
+.only:  push r8 r9
+        mov ecx, [rbx+C_ROWS]
+        xchg rbx, r14
+        call compute
+        xchg rbx, r14
+        pop rdi rsi
+        mov [new_val], rax
+        test rax, rax
+        jnz .can
+        mov al, [r14+N_GENE+3]          ; could it be dividing by zero?
+        cmp word [r14+N_GENE], 'JO'
+        jne .not_division
+        cmp al, '1'
+        jne .quiet
+.not_division:
+        cmp word [r14+N_GENE], 'OJ'
+        jne .can
+        cmp al, '='
+        jne .quiet
+        cmp dword [r14+N_GTWO], 0
+        jne .quiet
+.can:   xchg rbx, r14
+        call kind_after
+        xchg rbx, r14
+        mov [new_kind], rax
+        call is_a_list
         je .quiet
         mov eax, [ncells]
         cmp eax, MOST_CELLS
         jae .tumor
         mov edx, eax
-        shl rax, 6
+        shl rax, 7
         add rax, [cells]
         mov [rax+C_GENE], r14
+        mov rcx, [new_val]
+        mov [rax+C_VAL], rcx
+        mov rcx, [new_kind]
+        mov [rax+C_KIND], rcx
         mov [rax+C_FROM], r12d
         mov [rax+C_MATE], r15d
         mov qword [rax+C_KID], 0
@@ -999,7 +1053,7 @@ divide:                                 ; eax = what the cell rbx, number r12, r
         cmp r15d, -1
         je .told
         mov r8d, r15d
-        shl r8, 6
+        shl r8, 7
         add r8, [cells]
         mov dword [r8+C_USED], 1
         add ecx, [r8+C_TLEN]
@@ -1015,11 +1069,44 @@ divide:                                 ; eax = what the cell rbx, number r12, r
 .tumor: lea rdx, [t_tumor]
         jmp plain_error
 
+is_a_list:                              ; the gene r14 of the cell rbx would leave [new_val] and [new_kind] -> zero flag if a list is that
+        mov rsi, [new_val]
+        test rsi, rsi
+        jz .no
+        cmp byte [r14+N_GENE+3], '='
+        jne .no
+        mov rdx, [knows]
+        mov r8, [cells]
+        mov r9d, [nable]
+.list:  mov eax, [r8+C_NAMES]
+        cmp eax, [rbx+C_NAMES]
+        jne .next
+        mov ecx, [rbx+C_ROWS]
+        cmp ecx, [r8+C_ROWS]
+        jne .next
+        mov rdi, [rdx+K_VAL]
+        test rdi, rdi
+        jz .next
+        call equal_values
+        jne .next
+        push rsi
+        mov rsi, [new_kind]
+        mov rdi, [rdx+K_KIND]
+        call same_kind
+        pop rsi
+        je .end
+.next:  add rdx, K_SIZE
+        add r8, C_SIZE
+        dec r9d
+        jnz .list
+.no:    test rsp, rsp
+.end:   ret
+
 has_done:                               ; zero flag if the cell rbx has a daughter by the gene r14 with the cell r15d.
         ; b with a after a with b cannot be: their daughter was born after b, so b finds her first
         mov ecx, [rbx+C_KIDS]
         mov edx, [rbx+C_KID]
-        shl rdx, 6
+        shl rdx, 7
         add rdx, [cells]
 .next:  dec ecx
         js .no
@@ -1113,7 +1200,7 @@ put_child:                              ; -> rdi
         call put_parents
         put 10, 10
         mov [body_at], rdi              ; its name comes from here on
-        mov [child_type], T_INT         ; with one list of decimals, all of them are
+        mov [child_type], T_INT         ; with one list of decimals, or a division, all of them are
         mov rbx, [cells]
         mov r12d, [nable]
 .type:  mov rax, [rbx+C_LIST]
@@ -1123,6 +1210,16 @@ put_child:                              ; -> rdi
 .int:   add rbx, C_SIZE
         dec r12d
         jnz .type
+        mov rbx, [genes]
+        mov r12d, [ngenes]
+.exact: cmp word [rbx+N_GENE], 'JO'
+        jne .whole
+        cmp dword [rbx+N_GUSED], 0
+        je .whole
+        mov [child_type], T_DEC
+.whole: add rbx, N_GSIZE
+        dec r12d
+        jnz .exact
         mov rbx, [genes]                ; the genes it uses, each one once
         mov r12d, [ngenes]
 .used:  mov al, [rbx+N_GENE]
@@ -1161,6 +1258,7 @@ put_child:                              ; -> rdi
         mov eax, [shape_line]
         call put_line
         put 'M principal', 10
+        call put_facts
         mov rbx, [cells]
         xor r12d, r12d
 .cell:  put '# '
@@ -1210,10 +1308,130 @@ put_index:                              ; eax, without the space
         dec rdi
         ret
 
+put_facts:                              ; what she learned: once as it is done, and once to be shown
+        push rbx r12 qword [cells]
+        xor r12d, r12d
+.fact:  cmp r12d, [nfacts]
+        jae .end
+        mov ebx, r12d
+        shl rbx, 4
+        add rbx, [facts]
+        mov rax, [rbx+L_CELLS]
+        mov [cells], rax
+        put '# Aprendió: '
+        cmp dword [rbx+L_WHICH], -1
+        je .always
+        mov eax, [rbx+L_WHICH]
+        call put_told
+        jmp .is
+.always:
+        call .number
+        mov rax, [rax]
+        call put_int
+        call .number
+        mov rax, [rax+8]
+        cmp rax, 1
+        je .is
+        push rax
+        put '/'
+        pop rax
+        call put_int
+.is:    put ' = '
+        mov eax, [rbx+L_CELL]
+        call put_done
+        put 10
+        mov eax, [shape_line]
+        call put_line
+        put 'V "'
+        call put_fact
+        put '"'
+        cmp dword [rbx+L_WHICH], -1
+        jne .shown
+        put ', DEC ('
+        call .number
+        mov rax, [rax]
+        call put_int
+        put ') JO '
+        call .number
+        mov rax, [rax+8]
+        call put_int
+.shown: put ' A', 10
+        inc r12d
+        jmp .fact
+.end:   pop qword [cells] r12 rbx
+        ret
+.number:                                ; -> rax = its first value
+        mov eax, [rbx+L_CELL]
+        shl rax, 7
+        add rax, [rbx+L_CELLS]
+        mov rax, [rax+C_VAL]
+        ret
+
+put_fact:                               ; the fact rbx in words, with [cells] = its cells
+        cmp dword [rbx+L_WHICH], -1
+        je .always
+        mov eax, [rbx+L_WHICH]
+        call put_told
+        put ' es '
+        mov eax, [rbx+L_CELL]
+        jmp put_told
+.always:
+        mov eax, [rbx+L_CELL]
+        call put_told
+        put ': siempre'
+        ret
+
+put_int:                                ; rax, with its sign
+        test rax, rax
+        jns .digits
+        push rax
+        put '-'
+        pop rax
+        neg rax
+.digits:
+        xor edx, edx
+        mov ecx, 10
+        div rcx
+        push rdx
+        test rax, rax
+        jz .last
+        call .digits
+.last:  pop rdx
+        add dl, '0'
+        mov [digit], dl
+        lea rdx, [digit]
+        mov ecx, 1
+        jmp put_text
+
+put_done:                               ; eax = cell: the operation, as it would be written
+        push rbx r12
+        mov ebx, eax
+        shl rbx, 7
+        add rbx, [cells]
+        mov r12, [rbx+C_GENE]
+        test r12, r12
+        jnz .gene
+        call put_told
+        jmp .end
+.gene:  mov rdx, [r12+N_GNAME]
+        mov ecx, [r12+N_GLEN]
+        call put_text
+        put ' ('
+        mov eax, [rbx+C_FROM]
+        call put_done
+        cmp dword [rbx+C_MATE], -1
+        je .alone
+        put ', '
+        mov eax, [rbx+C_MATE]
+        call put_done
+.alone: put ')'
+.end:   pop r12 rbx
+        ret
+
 put_told:                               ; eax = cell: what it does
         push rbx r12 r13
         mov ebx, eax
-        shl rbx, 6
+        shl rbx, 7
         add rbx, [cells]
         mov r12, [rbx+C_GENE]
         test r12, r12
@@ -1234,7 +1452,7 @@ put_told:                               ; eax = cell: what it does
         je .which
         mov eax, [rbx+C_MATE]
 .which: push rax                        ; what is already an operation goes in parentheses
-        shl rax, 6
+        shl rax, 7
         add rax, [cells]
         cmp qword [rax+C_GENE], 0
         pop rax
@@ -1339,7 +1557,7 @@ put_daughter:                           ; the cell rbx, number r12
         call put_text
         put ' (filas'
         mov eax, [rbx+C_FROM]
-        shl rax, 6
+        shl rax, 7
         add rax, [cells]
         mov eax, [rax+C_NAMES]
         call put_index
@@ -1627,5 +1845,45 @@ tell_birth:                             ; once its .exe is written
         call print_z
 .told:  lea rdx, [t_newline]
         call print_z
-        leave
+        xor r12d, r12d                  ; and what she learned
+.fact:  cmp r12d, [nfacts]
+        jae .facts
+        mov ebx, r12d
+        shl rbx, 4
+        add rbx, [facts]
+        mov rax, [rbx+L_CELLS]
+        mov [cells], rax
+        lea rdx, [t_learned]
+        call print_z
+        mov [nest_out], 0
+        xor edi, edi
+        call .say
+        lea rcx, [rdi+16]
+        call reserve
+        mov [nest_out], rax
+        xor edi, edi
+        call .say
+        mov rdx, [nest_out]
+        call print_z
+        lea rdx, [t_newline]
+        call print_z
+        inc r12d
+        jmp .fact
+.facts: leave
 .none:  ret
+.say:   call put_fact
+        cmp dword [rbx+L_WHICH], -1
+        jne .said
+        put ' '
+        call put_facts.number
+        mov rax, [rax]
+        call put_int
+        call put_facts.number
+        mov rax, [rax+8]
+        cmp rax, 1
+        je .said
+        push rax
+        put '/'
+        pop rax
+        jmp put_int
+.said:  ret

@@ -373,7 +373,7 @@ estar. Hay un ejemplo en [venn.adn](../ejemplos/venn.adn).
 ## El ADN madre: un programa que nace distinto cada vez
 
 Idea de Nicolás Astorga. Se escriben dos secuencias, y de una célula madre crece un programa entero. Hay ejemplos en
-[celula.adn](../ejemplos/celula.adn) y [madre.adn](../ejemplos/madre.adn).
+[celula.adn](../ejemplos/celula.adn), [asocia.adn](../ejemplos/asocia.adn) y [madre.adn](../ejemplos/madre.adn).
 
 ```
 BJ JB BO A
@@ -391,7 +391,29 @@ cantidad 40 25 6 10 A
 |---|---|
 | `BJ` | suma vecinos, las puntas, acumula, el total, o suma dos listas |
 | `JB` | resta vecinos o las puntas, cuánto le falta a cada uno para el mayor, o resta dos listas |
-| `BO` | multiplica dos listas |
+| `BO` | multiplica dos listas, o una por sí misma |
+| `JO` | divide dos listas, cuántas veces el anterior es cada uno, qué porcentaje del total, o el promedio |
+| `OJ` | lo que sobra de dividir dos listas, cada uno por el anterior, o de a dos |
+
+**Aprende sola.** No hay que decirle qué es cada lista. Antes de crecer prueba todas las cuentas con todas las listas, y después con lo
+que salió, hasta que una lista resulta ser la cuenta de otras, o algo da siempre lo mismo:
+
+| Si la semilla tiene | Dice |
+|---|---|
+| precio, cantidad e importe | `importe es precio por cantidad` |
+| `lado 3 5 8 11 A` y `area 9 25 64 121 A` | `area es lado por sí mismo` |
+| `nacio 1982 1987 1992 1997 2002 A` | `cuánto cambia nacio: siempre 5` |
+
+- **Para no confundir una casualidad con un hallazgo**, la coincidencia tiene que ser más difícil que todo lo que probó hasta ahí. Por eso
+  con dos o tres números chicos suele callar. Y lo que da siempre lo mismo no vale si a sus mellizos, que tienen números de la suerte,
+  también les pasa.
+- **De ahí sale qué se puede sumar.** Cada lista es una cosa, y sólo se suman o restan cosas iguales: precio con precio, no precio con
+  cantidad. Dos listas son lo mismo si sus nombres empiezan con la misma palabra, `precio_lunes` y `precio_martes`, o si lo aprendió
+  de los números. Multiplicar junta dos cosas distintas, y dividir las separa.
+- Un gen que podría dividir por cero queda callado, y también el que volvería a hacer una lista que ya está.
+- Con un gen de `JO` las cuentas son exactas. Al mostrarlas, lo que no entra en 9 cifras después del punto se corta en 2.
+- Aprende de números de hasta 64 bits. Las listas con números más grandes, o con cuentas de `DEC` o `RZ`, se usan igual, pero no se
+  dividen ni enseñan nada.
 
 **Cómo crece.** Cada lista de números es una célula. Todas llevan la secuencia entera, y cada una lee dos genes en otro lugar: así se
 divide en dos hijas, que hacen algo con lo que ella dejó. Un gen que necesita otra lista toma la de otra célula con las mismas filas.
@@ -415,8 +437,7 @@ demás. Lo que remaron se suma y pasa por el hash del mapa conceptual. No se mir
 - El programa muestra las últimas células, y cada título dice de dónde viene: `total de (precio por cantidad)`. Las del medio están en
   el archivo del hijo.
 - Si hay textos, todas las listas llevan la misma cantidad. Sin textos, las filas se llaman `1`, `2`, `3`.
-- `JO` y `OJ` todavía no tienen genes.
-- La madre hace cuentas correctas, pero no sabe si sirven: suma precios con cantidades sin preguntar. Eso lo decide quien la mira.
+- La madre hace cuentas correctas, pero no sabe si sirven. Eso lo decide quien la mira.
 
 Los genes son funciones escritas en ADN, en [madre.adn](../compilador/madre.adn).
 

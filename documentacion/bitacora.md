@@ -1,5 +1,32 @@
 # Bitácora
 
+## Sin publicar: la madre asocia sola (2026-12-28)
+
+Yui señaló que la madre sumaba precios con cantidades, y que podría aprender que precio por cantidad es importe. Doc propuso que se lo
+dijera la semilla. Nicolás lo cambió: que pruebe distintas asociaciones hasta dar con respuestas sorprendentemente buenas, y que haya que
+decirle sólo lo mínimo.
+
+Medido antes, con 20.000 hijos de una semilla de dos listas: el 65 % tenía alguna mezcla sin sentido, y mezclaba el 36 % de los resultados
+que se mostraban.
+
+**Qué es una respuesta sorprendente** fue lo difícil. El primer boceto encontró todos los secretos, pero también inventaba en uno de cada
+cinco señuelos. Lo que lo arregló, en orden:
+
+1. Un número redondo prueba menos: se cuentan sólo los múltiplos de lo que comparte toda la lista.
+2. Lo que da siempre lo mismo no prueba más que lo que varía en sus mellizos: un resto de a dos es una moneda al aire.
+3. El cero se traga todo: sin esa regla inventó en 106 de 1.600 semillas, y con ella en 2 de 1.707.
+4. Los mismos números hechos de otra manera son la misma célula disfrazada, y no se guardan dos veces.
+
+**Con el compilador de verdad:** en 4.152 semillas sin secreto inventó 2 veces, y encontró los 631 secretos de las que tenían uno: una
+lista que era la suma o el producto de otras dos. Los secretos más hondos, de dos pasos, no se midieron. Con 2 listas nacer tarda 0,13
+segundos, y con 40 listas, 0,55.
+
+Lo que no puede: 1 4 9 16 25 36 le parece poca evidencia y calla. Y si `lunes` y `martes` son ventas, no las suma a menos que otra lista
+o el nombre se lo muestre.
+
+**Pruebas:** `azar_madre.js` rehace por su lado cada cosa que dice haber aprendido, mide los inventos y sigue los números sin límite. Dos
+roturas a propósito no se notaban: una mostró un control que sobraba, y se sacó; la otra, que faltaban señuelos con números redondos.
+
 ## 1.14.0: la célula madre (2026-12-28)
 
 Pedido de Nicolás: mezclar los genes por secuencias, como el ADN real, y construir algo grande a partir de una célula pequeña. Los hijos

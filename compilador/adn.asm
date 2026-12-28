@@ -1781,6 +1781,7 @@ include 'totales.inc'
 include 'cortes.inc'
 include 'comas.inc'
 include 'madre.inc'
+include 'asocia.inc'
 include 'suerte.inc'
 
 ; ---------------------------------------------------------------- names
@@ -3216,12 +3217,16 @@ t_step_up       db 'BJ 1 A ', 0
 t_step_down     db 'JB 1 A ', 0
 ways            db 'H<  H>= H<= H>  '
 t_shape         db 'la forma lleva sólo letras de cuentas, y termina en A', 0
-t_no_gene       db 'la madre todavía no tiene genes para esa letra', 0
 t_alone         db 'esta letra no encontró pareja: falta una lista con dos números o más', 0
-t_no_couple     db 'esta letra no encontró pareja: faltan dos listas de números de la misma cantidad', 0
 t_tumor         db 'Error: el cuerpo pasa de 8 MB: con menos letras en la forma crece menos', 0
 t_cells         db ' células', 0
 t_from          db ', de ', 0
+t_learned       db 'Aprendió: ', 0
+number_one      dq 1, 1
+number_two      dq 2, 1
+number_hundred  dq 100, 1
+number_rows     dq 0, 1
+sure            dq 7.0                  ; SURE, see asocia.inc
 t_other_rows    db 'esa lista no mide lo mismo que la de los textos', 0
 t_mixed         db 'una lista lleva todo del mismo tipo', 0
 t_empty_list    db 'esa lista está vacía', 0
@@ -3442,7 +3447,20 @@ ndna        dd ?
 ncells      dd ?
 family      dd ?
 told        dd ?
-couple_line dd ?
+nfacts      dd ?                ; from here on, see asocia.inc
+tried       dd ?
+old_tried   dd ?
+kept        dd ?
+old_kept    dd ?
+kept_room   dd ?
+new_from    dd ?
+assoc_depth dd ?
+pass        dd ?
+walk_last   dd ?
+walk_loop   dd ?
+walk_free   dd ?
+walk_deep   dd ?
+walk_fix    dd ?
 shape_line  dd ?
 ndata       dd ?
 nable       dd ?
@@ -3455,7 +3473,21 @@ turns       dq ?
 genes       dq ?
 dna         dq ?
 cells       dq ?
-couple      dq ?
+knows       dq ?
+seen        dq ?
+facts       dq ?
+held        dq ?
+held_end    dq ?
+hold_base   dq ?
+new_val     dq ?
+new_kind    dq ?
+whole       rq 2
+two_rows    rq 4
+share_start dq ?
+walk_bits   dq ?
+vary        dq ?
+digit       db ?
+            rb 7
 body_at     dq ?
 parent_size dq ?
 parent_name dq ?
