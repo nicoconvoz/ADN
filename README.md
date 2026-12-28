@@ -34,6 +34,19 @@ También se puede [construir](#construir-y-probar).
 .\ejemplos\suma.exe
 ```
 
+## El ADN madre
+
+Se escriben dos secuencias, la forma y los datos, y la madre arma el programa. Cada vez que se compila nace otro:
+
+```
+BJ JB A
+nombre Ana Luis Eva Tito A
+edad 52 20 35 41 A
+```
+
+El hijo queda escrito en ADN, al lado del `.exe`, para leer qué inventó.
+[Cómo funciona](documentacion/lenguaje.md#el-adn-madre-un-programa-que-nace-distinto-cada-vez).
+
 ## Construir y probar
 
 ```bash
@@ -68,6 +81,7 @@ node pruebas/centinela.js     # el centinela que duerme hasta que un archivo cam
 node pruebas/azar_camarotes.js # remeros y saludos, contra lo mismo sin ellos
 node pruebas/azar_cortes.js    # trabajos grandes que se parten solos, contra lo mismo sin partir
 node pruebas/azar_venn.js     # listas como conjuntos, y en orden
+node pruebas/azar_madre.js    # semillas al azar y todo lo que nace de ellas; con "suerte", qué tan pareja es
 node carrera/correr.js        # los mismos programas en ADN y en Go: tiempo y ciclos (necesita Go)
 ```
 
@@ -102,9 +116,9 @@ Si eso te hace sentido y querés empujar:
 
 ## Citar
 
-Astorga, Nicolás. *ADN: un lenguaje de programación con alfabeto propio*. Versión 1.12.0, 2026.
-[10.5281/zenodo.25727177](https://doi.org/10.5281/zenodo.25727177). El DOI de todas las versiones es
-[10.5281/zenodo.25690170](https://doi.org/10.5281/zenodo.25690170), que lleva siempre a la última.
+Astorga, Nicolás. *ADN: un lenguaje de programación con alfabeto propio*. Versión 1.13.0, 2026.
+El DOI de todas las versiones es [10.5281/zenodo.25690170](https://doi.org/10.5281/zenodo.25690170), que lleva siempre a la
+última.
 
 ## Licencia
 

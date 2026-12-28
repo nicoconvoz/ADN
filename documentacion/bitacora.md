@@ -1,6 +1,6 @@
 # Bitácora
 
-## Sin publicar: el ADN madre (2026-12-28)
+## 1.13.0: el ADN madre (2026-12-28)
 
 Es la idea con la que empezó el lenguaje. Nicolás la definió así: una secuencia mínima con la forma, sin saber qué va a ser, y otra
 aparte con los parámetros. La primera propuesta de Doc era que la misma semilla diera siempre el mismo programa, y él la cambió:
