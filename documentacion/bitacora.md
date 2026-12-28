@@ -1,5 +1,31 @@
 # Bitácora
 
+## Sin publicar: el embrión, sembrado (2026-12-28)
+
+Nicolás pidió ver un gusano de verdad, tejido desde la mínima expresión. La primera versión tenía las reglas ajustadas a mano y él la frenó:
+«¿no tenías que dejar volar las semillas hasta que alguna funcionara?». Se sembró todo de nuevo ([cómo](../pruebas/embrion/LEEME.md)).
+
+- **El cuerpo:** 1.249 embriones de siete genes. El juez miró la mitad de las familias. En esa mitad la nota pasó de 0,58 a 0,77; en la tapada,
+  apenas de 0,69 a 0,70.
+- **Los nervios, y un juez con una rendija:** en la primera siembra también acertaban los mapas mezclados a propósito. Se tapaban pares, y una
+  neurona con muchas conexiones se veía en las dos mitades. Tapando neuronas enteras, los mezclados dieron 0,000 y el verdadero 0,040.
+- **La semilla con mejor nota dio cero en lo tapado:** había aprendido el examen de memoria. Por eso no se eligió a ninguna, sino lo que
+  encontraron todas por separado.
+- **Un solo gen apareció en las dos siembras,** al derecho (7 de 8) y con las mitades cambiadas (8 de 8): atarse a la parienta.
+
+| Regla, tres hilos por neurona | Existen de verdad |
+|---|---|
+| por suerte | 12 % |
+| las más cercanas, en el cuerpo ajustado a mano | 16 a 19 % |
+| las más cercanas, en el cuerpo sembrado | 21 % |
+| **las más parientas** | **25 %** |
+
+- Con los nombres barajados 20.000 veces, ninguna igualó a las parientas.
+- **Lo que eligió una persona:** qué genes había para sortear, quedarse con el único en común, desempatar por cercanía y que sean tres hilos.
+  Esa última tabla usa el mapa entero, también la mitad con que se sembró.
+- **Lo que falta:** los nervios de verdad crecen como cables y se atan donde se cruzan. Acá se atan desde el lugar de la célula.
+- Llega a 3 destellos por segundo, el tope de la casa, y terminado no gasta procesador.
+
 ## 1.17.0: el genoma de un gusano (2026-12-28)
 
 Nicolás pidió meterle a la madre el genoma de un gusanito de genética pequeña. El entero de *C. elegans* tiene 100 millones de letras, así

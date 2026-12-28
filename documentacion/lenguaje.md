@@ -630,3 +630,24 @@ caminara).
 
 Con `int64`, Go no avisa cuando una cuenta se pasa de 64 bits. En estos programas ninguna se pasa; los de números grandes
 usan `math/big`.
+
+## El embrión
+
+[embrion.adn](../ejemplos/embrion.adn) hace crecer un gusano, *C. elegans*, desde su primera célula. Nadie le dice a ninguna dónde ir.
+
+| Qué | De dónde sale |
+|---|---|
+| Quién se parte, hacia dónde y qué será | 263 reglas del árbol real: 671 células nacen, 113 mueren y quedan 558 |
+| Cuándo | 43 horas: la familia de la célula y cuántas divisiones lleva |
+| En qué lugar | de partirse y empujar; siete genes que encontró la suerte entre 1.249 embriones |
+| Los nervios | un solo gen: cada neurona se ata a sus tres parientas más cercanas |
+
+El parentesco es una cuenta corta. Cada célula guarda su camino en un número: al partirse, una hija lleva el doble y la otra, el doble más 1.
+Entre dos células, el número más grande se parte a la mitad hasta que son iguales; los pasos que tardó son el parentesco.
+
+**Cuánto se parece al gusano real:**
+
+- **Las células:** ninguna falta y ninguna sobra. A lo largo, el lugar se parece 0,84 en la parte con que se eligió y 0,65 en la que quedó
+  tapada (1 es idéntico). El lado, izquierda o derecha, sale bien en 86 de cada 100.
+- **Los nervios:** existen de verdad 25 de cada 100 hilos. Por suerte serían 12. Está lejos del mapa real, que tiene seis veces más.
+- **No nada.** El árbol y las horas son observaciones de otros, no salen del genoma.
