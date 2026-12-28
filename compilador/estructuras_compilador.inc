@@ -79,9 +79,8 @@ structure:
         require a, t_struct
         jmp next_token
 
-; A structure about to change -> rax = its variable
+; A structure about to change, whose name is the current token -> rax = its variable
 changed_structure:
-        call next_token
         cmp [tok], K_NAME
         require e, t_need_name
         call find_var
@@ -155,6 +154,8 @@ read_place:                             ; LF name coordinates
         push r13
         mov r13d, [tok_line]
         call next_token
+        call is_label
+        je read_file
         call structure
         call note_read
         mov rbx, rax
@@ -183,6 +184,8 @@ measure:                                ; FH name, or FH (name, dimension)
         push r13
         mov r13d, [tok_line]
         call next_token
+        cmp [tok], K_STR
+        je measure_file
         cmp [tok], K_OPEN
         je .which
         call structure
@@ -191,7 +194,9 @@ measure:                                ; FH name, or FH (name, dimension)
         call emit_structure
         runtime B_LEN
         jmp .end
-.which: call next_token
+.which: call holds_structure
+        jne measure_file
+        call next_token
         call structure
         call note_read
         mov rbx, rax
@@ -214,10 +219,14 @@ measure:                                ; FH name, or FH (name, dimension)
         pop rbx
         ret
 
-s_put:                                  ; FZ name coordinates value A
+s_put:                                  ; FZ name coordinates value A, or FZ label value A
         push rbx
         push r13
         mov r13d, [tok_line]
+        xor ebx, ebx
+        call next_token
+        call is_label
+        je write_file
         call changed_structure
         mov rbx, rax
         cmp dword [rax+V_TYPE], T_MAP
@@ -256,10 +265,14 @@ one_dimension:                          ; rax = variable
         require e, t_one_dim
         ret
 
-s_append:                               ; FB name value A
+s_append:                               ; FB name value A, or FB label value A
         push rbx
         push r13
         mov r13d, [tok_line]
+        mov ebx, 1
+        call next_token
+        call is_label
+        je write_file
         call changed_structure
         mov rbx, rax
         cmp dword [rax+V_TYPE], T_MAP
@@ -289,10 +302,13 @@ s_append:                               ; FB name value A
         pop rbx
         jmp sentence_end
 
-s_drop:                                 ; FJ name A
+s_drop:                                 ; FJ name A, or FJ label A
         push rbx
         push r13
         mov r13d, [tok_line]
+        call next_token
+        call is_label
+        je drop_file
         call changed_structure
         mov rbx, rax
         cmp dword [rax+V_TYPE], T_MAP
@@ -365,6 +381,11 @@ s_struct:
         mov eax, dword [tok_val]
         mov [s_dims], eax
         call next_token
+        cmp [s_dims], DIMS_L
+        jne .named_one
+        call is_label
+        je wait_file
+.named_one:
         cmp [tok], K_NAME
         require e, t_need_name
         call find_var

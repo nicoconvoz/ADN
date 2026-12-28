@@ -75,5 +75,15 @@ B_LOWER_TEXT  = 296
 B_APPEND_TEXT = 300
 B_SET_TEXT    = 304
 B_GRID_TEXT   = 308
+B_WAITS       = 312             ; not a routine: where to say that the program waits for some file
+B_FILE_READ   = 316
+B_FILE_PIECE  = 320
+B_FILE_LIST   = 324
+B_FILE_SIZE   = 328
+B_FILE_DROP   = 332
+B_FILE_OPEN   = 336
+B_FILE_SHUT   = 340
+B_LINES       = 344
+B_FILE_WAIT   = 348
 
 ATOP = 96                       ; first free byte of the arena of big numbers, from rbx

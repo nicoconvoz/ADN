@@ -8,8 +8,24 @@
 - En los bucles, los atajos sólo cuentan vueltas de contadores `INT`.
 - La raíz de una suma de raíces, y leer raíces desde el teclado.
 - Fracciones de más de 12.000 letras, donde Go gana, y sumas de decimales más cerca de las hechas en centavos cuando el total se lee en cada vuelta.
-- `LOGAR`, archivos y el ADN madre.
+- `LOGAR` y el ADN madre.
 - En la ventana: letras, botones, y que no aparezca la consola al lado.
+
+## Sin publicar: archivos y centinela, con la ciencia de Janax (2026-12-28)
+
+- **Pedido de Nicolás:** aplicar en ADN la tecnología de Janax que faltaba. Lo primero, los archivos (`archivos.inc`).
+- **De Janax:** la etiqueta, compartir siempre el archivo, escribir sólo la diferencia, leer desde cualquier lugar y el centinela que
+  duerme sin bucle. También su cuarentena por quietud: 67,803 ms, el percentil 99 de las pausas de quien está escribiendo.
+- **Sin palabras nuevas:** la etiqueta va donde iría el nombre de una lista. Entre paréntesis si sale de una variable, la misma regla
+  de los mapas; así `LF nombre` queda libre para el día en que se lean pedazos de un texto.
+- **Una sola regla para escribir:** al archivo va lo que mostraría `V`. Al leer se quita ese último fin de renglón.
+- **Un aviso anterior no se pierde**, como el saludo de Janax: se recuerda cómo estaba el archivo la última vez que se lo miró. Sólo se
+  anota si el programa tiene algún `FL` de archivos.
+- **`G` y los archivos:** una condición que sólo mira un archivo exige que adentro algo lo cambie o lo espere. Así no compila el bucle
+  que da vueltas preguntando.
+- **Medido** (Pentium G5420): 5.000.000 de renglones a una lista, 0,58 s; 5.000.000 de números, 0,22 s; agregar un renglón abriendo y
+  cerrando, 66 µs. Dormido 3 segundos, 0 ciclos. Desde que alguien termina de escribir hasta que el programa lo muestra, de 78 a 91 ms.
+- **Pruebas:** `azar_archivos.js` compara byte a byte contra un modelo y `centinela.js` escribe desde afuera.
 
 ## Sin publicar: los textos devuelven su memoria (2026-12-28)
 

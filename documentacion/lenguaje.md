@@ -276,6 +276,34 @@ pero no es un certificado: quien sea fotosensible debe tener cuidado igual.
 Hay dos ejemplos: `pizarron.adn`, para dibujar con el mouse, y `cubo.adn`, un cubo que gira hecho sólo con enteros. Con la variable
 de entorno `ADN_SIN_VENTANA` puesta, el programa corre sin abrir ninguna.
 
+## Archivos: una etiqueta es un archivo
+
+Vienen de Janax SO, también de Nicolás. Un archivo se usa con las mismas palabras que una lista; donde iría el nombre va su
+etiqueta, que es un texto: `"notas.txt"`. Si sale de una variable o de una cuenta, va entre paréntesis: `(carpeta OB "/a.txt")`.
+Hay un ejemplo en [notas.adn](../ejemplos/notas.adn).
+
+| Se escribe | Qué hace |
+|---|---|
+| `FZ "notas.txt" valor A` | el archivo pasa a decir eso |
+| `FB "notas.txt" valor A` | lo agrega al final, en otro renglón; si no existía, lo crea |
+| `LF "notas.txt"` | todo lo que dice, como un `TX` |
+| `LF "notas.txt" (TX)` | una lista con sus renglones |
+| `LF "notas.txt" (INT)` | una lista con sus números, separados por espacios o renglones; también `DEC` y `LOG` |
+| `LF "notas.txt" (100, 20)` | 20 bytes desde el 100, o los que haya, sin leer el resto |
+| `FH "notas.txt"` | cuántos bytes tiene; -1 si no existe |
+| `FJ "notas.txt" A` | borra el archivo |
+| `FL "notas.txt" A` | duerme hasta que alguien más lo cambie |
+
+- **Se escribe lo mismo que mostraría `V`**, y lo que se escribe se vuelve a leer igual. Una lista de `TX` va un texto por renglón.
+- **Para muchos renglones**, juntarlos en una lista y agregarla de un tirón: abrir el archivo es lo que más cuesta.
+- **Nadie se estorba:** cada sentencia abre y cierra, y mientras tanto otros programas pueden leer, escribir y borrar.
+- Leer uno que no existe frena el programa, que dice la línea y el nombre. `FH` lo pregunta antes.
+
+**El centinela, `FL`.** No da vueltas mirando: Windows lo llama, y dormido no gasta nada. Avisa cuando el archivo lleva 68 milésimos
+quieto, para no leer uno a medio escribir. Si cambió después de la última vez que el programa lo leyó o lo escribió, sigue
+enseguida: ese aviso no se pierde. También avisa cuando nace o se borra. Un programa que escribe y no cierra avisa recién cuando
+Windows anota el cambio, que puede ser al cerrar.
+
 ## Bucles en una línea
 
 ```
@@ -325,7 +353,7 @@ ella. Mientras los lugares se pueden contar en el procesador, la posición es un
 El compilador reconoce la palabra `LOGAR` y avisa que falta.
 
 - `LOGAR`, el logaritmo.
-- Archivos y el ADN madre, la semilla que hace crecer el programa.
+- El ADN madre, la semilla que hace crecer el programa.
 
 ## Cómo trabaja el compilador
 

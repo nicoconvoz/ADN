@@ -1,0 +1,6 @@
+# error: Error en la línea 5: nada adentro del G cambia su condición: no terminaría nunca
+M principal
+Z i 0 A
+Z i i BJ 1 A
+G FH "z_130i.txt" H< 6 Z i i BJ 1 A TAA
+TGA

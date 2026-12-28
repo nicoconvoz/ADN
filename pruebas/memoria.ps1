@@ -5,6 +5,7 @@ $only = @($args | Select-Object -Skip 1)
 $dir = Join-Path ([IO.Path]::GetTempPath()) ([IO.Path]::GetRandomFileName()); [void](mkdir $dir)
 $start = "M doble`nL m FII INT A`nTAG m BJ m A`nM eco`nL x TX A`nTAG x A`nM principal`nFII a (1 2) (3 4) A`nFII b (5 6) (7 8) A`nFII g (4611686018427387904000 1) (0 1) A`nFII z (1000000000000000000000000000000, 1000000000000000000000000000000) Z 0 A`nFZ z (999999999999999999999999999999, 777777777777777777777777777777) 9 A`nZ y z A`nZ c a A`nF pila RZ 2 0.5 A`nFW m A`nFB m (ana madre luis) A`nFB m (luis vive mendoza) A`nZ w m A`nZ n 0 A`nG n H< VUELTAS`n"
 $cases = [ordered]@{
+  archivos = "I t TX A`nFZ `"z_m.txt`" n OB `" uno`" A`nFB `"z_m.txt`" 100000000000000000000 BJ n A`nZ l LF `"z_m.txt`" (TX) A`nFB l `"mas`" A`nFZ (LF l 3 OB `".txt`") l A`nZ t LF `"mas.txt`" A`nV t, LF `"mas.txt`" (3, n), FH `"mas.txt`" A`nFZ `"mas.txt`" LF l 2 A`nV LF (LF l 3 OB `".txt`") (INT), LF `"mas.txt`" (DEC) A`nFJ `"mas.txt`" A`nFJ `"z_m.txt`" A"
   cuentas  = 'Z c a BJ b BO a JB (a BO 3) BJ MI doble (b) A'
   negada   = 'Z c (JB c) BJ (g JB g) A'
   grandes  = 'Z c g BO g BJ g A'
@@ -37,7 +38,7 @@ $cases = [ordered]@{
 }
 $bad = 0
 foreach ($name in $cases.Keys | Where-Object { -not $only -or $only -contains $_ }) {
-  $peaks = foreach ($turns in 40000, 200000) {
+  $peaks = foreach ($turns in $(if ($name -eq 'archivos') { 2000, 10000 } else { 40000, 200000 })) { # abrir un archivo cuesta mucho más que una cuenta
     $src = "$dir\p.adn"; $exe = "$dir\$name$turns.exe"
     [IO.File]::WriteAllText($src, $start.Replace('VUELTAS', "$turns") + $cases[$name] + "`nZ n n BJ 1 A`nTAA`nTGA`n")
     & $adn $src $exe | Out-Null; if ($LASTEXITCODE) { "MAL ${name}: no compila"; exit 1 }

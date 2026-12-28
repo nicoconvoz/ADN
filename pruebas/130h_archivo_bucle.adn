@@ -1,0 +1,14 @@
+# espera: x
+# espera: x
+# espera: x
+# espera: 6
+M agrega
+FB "z_130h.txt" "x" A
+TAG A
+M principal
+S FH "z_130h.txt" H> 0 T FJ "z_130h.txt" A TAA
+G FH "z_130h.txt" H< 6 MI agrega () A TAA
+V LF "z_130h.txt" A
+V FH "z_130h.txt" A
+FJ "z_130h.txt" A
+TGA

@@ -1,0 +1,9 @@
+# Una libreta en un archivo: guarda lo que se le dice, y muestra todo, con su número.
+M principal
+L nota TX A
+FB "notas.txt" nota A
+Z todas LF "notas.txt" (TX) A
+G i H<= FH todas
+    V i, LF todas i A
+TAA
+TGA

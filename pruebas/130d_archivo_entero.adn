@@ -1,0 +1,5 @@
+# falla: Error en la línea 4: se esperaba un entero
+M principal
+FZ "z_130d.txt" "1 dos 3" A
+Z x LF "z_130d.txt" (INT) A
+TGA

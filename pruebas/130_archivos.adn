@@ -1,0 +1,29 @@
+# espera: -1
+# espera: 11
+# espera: hola mundo
+# espera: hola mundo
+# espera: segunda
+# espera: 3
+# espera: hola mundo / segunda / tercera 1/3
+# espera: hola
+# espera: mundo
+# espera: []
+# espera: -1
+M principal
+Z f "z_130.txt" A
+V FH (f) A
+FZ "z_130.txt" "hola mundo" A
+V FH "z_130.txt" A
+V LF "z_130.txt" A
+FB (f) "segunda" A
+V LF (f) A
+FB "z_130.txt" "tercera 1/3" A
+Z l LF (f) (TX) A
+V FH l A
+V LF l 1 OB " / " OB LF l 2 OB " / " OB LF l 3 A
+V LF (f) (1, 4) A
+V LF "z_130.txt" (6, 5) A
+V "[" OB LF "z_130.txt" (900, 5) OB "]" A
+FJ "z_130.txt" A
+V FH "z_130.txt" A
+TGA

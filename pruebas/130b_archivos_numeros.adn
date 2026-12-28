@@ -1,0 +1,47 @@
+# espera: 1 -2 30 123456789012345678901234567890
+# espera: 4
+# espera: 0.5 3 0.(142857) 0.1(6)
+# espera: si no si
+# espera: 1 2
+# espera: 3 4
+# espera: 10
+# espera: ana
+# espera: 
+# espera: luz
+# espera: 3
+# espera: 0
+# espera: 0
+M principal
+FI x 1 -2 30 123456789012345678901234567890 A
+FZ "z_130b.txt" x A
+Z y LF "z_130b.txt" (INT) A
+V y A
+V FH y A
+FI d 0.5 3 (1.0 JO 7) (1.0 JO 6) A
+FZ "z_130b.txt" d A
+V LF "z_130b.txt" (DEC) A
+FI b si no si A
+FZ "z_130b.txt" b A
+V LF "z_130b.txt" (LOG) A
+FII m (1 2) (3 4) A
+FZ "z_130b.txt" m A
+V LF "z_130b.txt" A
+Z s 0 A
+Z n LF "z_130b.txt" (INT) A
+Z i 1 A
+G i H<= FH n Z s s BJ LF n i A Z i i BJ 1 A TAA
+V s A
+FI t "ana" "" "luz" A
+FZ "z_130b.txt" t A
+Z u LF "z_130b.txt" (TX) A
+V LF u 1 A
+V LF u 2 A
+V LF u 3 A
+V FH u A
+FI w TX A
+FZ "z_130b.txt" w A
+V FH "z_130b.txt" A
+Z u LF "z_130b.txt" (TX) A
+V FH u A
+FJ "z_130b.txt" A
+TGA

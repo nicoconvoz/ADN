@@ -1,0 +1,4 @@
+# falla: Error en la línea 3: no existe el archivo z_no_esta.txt
+M principal
+FJ "z_no_esta.txt" A
+TGA

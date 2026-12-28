@@ -1558,6 +1558,7 @@ value:  mov eax, [tok]
 ; MI name (values). Returns the type of the result.
 call_function:
         mov [never], 1
+        inc [file_writes]               ; it may write some
         push rbx
         push r13
         call next_token
@@ -1624,6 +1625,7 @@ call_function:
         jmp next_token
 
 include 'estructuras_compilador.inc'
+include 'archivos_compilador.inc'
 include 'totales.inc'
 
 ; ---------------------------------------------------------------- names
@@ -2082,12 +2084,27 @@ s_show:                                 ; V value, ... A
         cmp [tok], K_A
         je .end
 .value: call expression
+        call show_value
+.next:  cmp [tok], K_COMMA
+        jne .end
+        mov [space_at], rdi
+        mov ecx, B_SPACE
+        mov edx, B_LINE
+        cmp [shown_rows], 0
+        cmovne ecx, edx
+        call emit_runtime
+        call next_token
+        jmp .value
+.end:   runtime B_LINE
+        jmp sentence_end
+
+show_value:                             ; eax = type of the value in rax
         cmp eax, 0FFh
         ja .list
+        mov [shown_rows], 0
         call base_type
         lea ecx, [B_INT+(rax-T_INT)*4]
-        call emit_runtime
-        jmp .shown
+        jmp emit_runtime
 .list:  mov [shown_rows], 0
         cmp eax, 200h
         jb .row
@@ -2110,24 +2127,12 @@ s_show:                                 ; V value, ... A
         emit 0B9h                       ; mov ecx, type
         emit_d ecx
         runtime B_SHOW
+free_shown:
         cmp [owned], 0
-        je .next
+        je .end
         emit 58h                        ; pop rax: nobody keeps it
         runtime B_FREE
-        jmp .next
-.shown: mov [shown_rows], 0
-.next:  cmp [tok], K_COMMA
-        jne .end
-        mov [space_at], rdi
-        mov ecx, B_SPACE
-        mov edx, B_LINE
-        cmp [shown_rows], 0
-        cmovne ecx, edx
-        call emit_runtime
-        call next_token
-        jmp .value
-.end:   runtime B_LINE
-        jmp sentence_end
+.end:   ret
 
 s_call: call call_function              ; MI name (values) A
         cmp eax, 0FFh
@@ -2338,10 +2343,19 @@ while_loop:
         call forget                     ; it is also reached from the end of the loop
         inc [loops]
         mov r14, rdi
+        mov eax, [file_reads]
+        push rax
         call loop_condition
+        pop rax
+        sub eax, [file_reads]           ; not 0 = the condition looks at some file
+        push rax
         xor ecx, ecx
         call emit_jump_no
+        pop rax
         push rcx
+        push rax
+        mov eax, [file_writes]
+        push rax
         mov eax, [nrefs]
         push rax
         push qword [nwrites]
@@ -2351,8 +2365,15 @@ while_loop:
         require e, t_need_taa
         pop r8                          ; writes made inside start here
         pop r9                          ; reads of the condition: r13d to r9d
+        pop rax
+        pop rcx
         cmp r15d, [exits]
         jne .can_end
+        test ecx, ecx
+        jz .names
+        cmp eax, [file_writes]          ; something here may change a file, or waits for it
+        jne .can_end
+.names:
         mov r10, [refs]
         mov r11, [writes]
         mov r8d, r8d
@@ -2609,6 +2630,10 @@ write_program:
         jmp .pad
 .padded:
         ; Headers
+        mov ecx, dword [base+B_WAITS]
+        mov eax, [file_waits]
+        lea rdx, [base]
+        mov [rdx+rcx-1000h], eax
         lea rbx, [exe_headers]
         lea eax, [r13+1000h+BASE_SIZE]
         mov [rbx+h_entry-exe_headers], eax
@@ -2999,10 +3024,13 @@ loops       dd ?
 nsites      dd ?
 records_seen dd ?
 nloops      dd ?
+file_reads  dd ?                ; how many times some file is looked at, and changed or waited for
+file_writes dd ?
 state_end:
 state_kept rb state_end - state
 state_trial rb state_end - state
 token_peek rb token_end - token_state
+token_label rb token_end - token_state
 align 8
 records     dq ?                ; see relacion.inc
 peek_source dq ?
@@ -3106,6 +3134,7 @@ shown_rows  dd ?
 map_words   dd ?
 map_comma   dd ?
 map_type    dd ?
+file_waits  dd ?                ; 1 = the program waits for some file
 any_structs dd ?                ; 1 = there are lists or matrices in the source
 name_count  dd ?                ; see atajos.inc
 names_done  dd ?

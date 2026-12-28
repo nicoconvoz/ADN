@@ -35,7 +35,11 @@ ALIMIT  = 120
 BIG_DEF = 128                   ; 1 = the grid being made starts with a big number
 NUMEND  = 160                   ; digits are written backwards from here (a 64-bit value needs 20)
 TEXTTO  = 168                   ; not 0 = what is shown does not go out: it is written there, and this moves on
-; 176 is free
+FILEOUT = 176                   ; not 0 = what is shown goes to a file (archivos.inc), and this is where it went before,
+FILECON = 192                   ; if that was a console,
+FILELINE = 200                  ; the line
+FILENAME = 208                  ; and the label
+SEEN    = 216                   ; what is known of each file, for who waits for one
 RESTING = 184                   ; unions that were given back and wait for the next one (uniones.inc)
 OUTBUF  = 256
 OUTCAP  = 65536                 ; criterion, not a measurement
@@ -66,6 +70,8 @@ table:
         dd rt_root_of
         dd rt_image, rt_listen
         dd rt_hold_text, rt_lower_text, rt_append_text, rt_set_text, rt_grid_text
+        dd waits, rt_file_read, rt_file_piece, rt_file_list, rt_file_size, rt_file_drop, rt_file_open, rt_file_shut, rt_lines
+        dd rt_file_wait
 
 align 8
 imports:
@@ -94,7 +100,10 @@ macro api_list [name] {
 align 8
 api_list GetStdHandle, GetFileType, WriteFile, ReadFile, ReadConsoleW, WideCharToMultiByte, \
          GetConsoleOutputCP, SetConsoleOutputCP, GetProcessHeap, HeapAlloc, HeapReAlloc, HeapFree, ExitProcess, \
-         VirtualAlloc, GlobalMemoryStatusEx, LoadLibraryA, GetProcAddress
+         VirtualAlloc, GlobalMemoryStatusEx, LoadLibraryA, GetProcAddress, GetLastError, CreateFileW, CloseHandle, \
+         GetFileSizeEx, SetFilePointerEx, GetFileAttributesExW, DeleteFileW, MultiByteToWideChar, GetFullPathNameW, \
+         FindFirstChangeNotificationW, FindNextChangeNotification, FindCloseChangeNotification, WaitForSingleObject, \
+         GetTickCount64
 kernel_name db 'KERNEL32.DLL', 0
 
 macro message name, text {
@@ -125,6 +134,10 @@ message m_index,    'el índice de una raíz tiene que ser un entero o una fracc
 message m_digits,   'la cantidad de cifras no puede ser negativa'
 message m_window,   'Windows no deja abrir la ventana'
 message m_past,     'el tiempo no puede ser negativo'
+message m_no_file,  'no existe el archivo '
+message m_busy,     'otro programa está usando el archivo '
+message m_file,     'Windows no deja usar el archivo '
+message m_no_room,  'no se pudo escribir en el archivo'
 message m_minus,    '-'
 message m_point,    '.'
 message m_open,     '('
@@ -143,6 +156,7 @@ message m_newline,  10
 align 8
 win dq 0                        ; all that belongs to the window (ventana.inc), 0 = none was needed
 win_told dq 0                   ; 1 = the program knows that it was closed
+waits   dq 0                    ; 1 = the program waits for some file: the compiler writes it here
 t_yes:  dq 2
         db 'si'
 align 8
@@ -213,6 +227,10 @@ rt_flush:
         mov qword [rsp+32], 0
         call [WriteFile]
         mov qword [rbx+OUTLEN], 0
+        cmp qword [rbx+FILEOUT], 0
+        je .end
+        test eax, eax
+        jz file_full
 .end:   leave_api
 
 ; rdx = bytes, rcx = count
@@ -612,6 +630,7 @@ include 'decimales.inc'
 include 'raices.inc'
 include 'capas.inc'
 include 'ventana.inc'
+include 'archivos.inc'
 
 align 16
 image_end:

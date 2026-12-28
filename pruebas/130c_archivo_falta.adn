@@ -1,0 +1,6 @@
+# espera: antes
+# falla: Error en la línea 5: no existe el archivo z_no_esta.txt
+M principal
+V "antes" A
+V LF "z_no_esta.txt" A
+TGA
