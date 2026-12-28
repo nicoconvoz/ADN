@@ -1,0 +1,67 @@
+# espera: 4000000
+# espera: 4499950
+# espera: 1200
+# espera: 1100
+# espera: 5000
+# espera: 46950
+# espera: 0
+M par
+L n INT, c FS INT A
+Z s 0 A
+S n H> 100000 T TAG 7 A TAA
+S n OJ 2 H== 0 T Z s LF c A Y FB c n A TAA
+TAG s A
+M chico
+L n INT A
+TAG n BJ 1 A
+M reparte
+L n INT A
+FR h INT A
+Z i 0 A
+G i H< n FB h MI chico (i) A Z i i BJ 1 A TAA
+Z s 0 A
+Z i 1 A
+G i H<= n Z s s BJ LF h i A Z i i BJ 1 A TAA
+TAG s A
+M antes
+L n INT A
+FR h INT A
+Z i 0 A
+G i H< n S i H== 5000 T TAG LF h 5000 A TAA FB h MI chico (i) A Z i i BJ 1 A TAA
+TAG 0 A
+M principal
+FS c INT A
+FR h INT A
+Z i 0 A
+G i H< 4000 FB h MI par (i, c) A Z i i BJ 1 A TAA
+Z s 0 A
+Z i 1 A
+G i H<= 4000 Z s s BJ LF h i A Z i i BJ 1 A TAA
+V s A
+FR k INT A
+Z i 0 A
+G i H< 300 FB k MI reparte (i) A Z i i BJ 1 A TAA
+Z s 0 A
+Z i 1 A
+G i H<= 300 Z s s BJ LF k i A Z i i BJ 1 A TAA
+V s A
+Z s 0 A
+Z i 0 A
+G i H< 200 FB k MI chico (i) A Z s s BJ MI reparte (3) A Z j 0 A G j H< 3 FB k MI chico (j) A Z j j BJ 1 A TAA Z i i BJ 1 A TAA
+FL k A
+V s A V FH k A
+V MI antes (9000) A
+Z s 0 A
+Z i 0 A
+G i H< 300
+FR p INT A
+Z j 0 A
+G j H< 2 FB p MI par (100001 JB 99999 BO j, c) A Z j j BJ 1 A TAA
+Z s s BJ LF p 1 A
+FB c i A
+Z s s BJ LF p 2 A
+Z i i BJ 1 A
+TAA
+V s A
+V FH c A
+TGA

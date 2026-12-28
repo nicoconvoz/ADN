@@ -1689,6 +1689,7 @@ called_function:
         emit_d eax
         jmp .store
 .stored:
+        call emit_greet
         emit 0E8h
         mov rcx, rdi
         sub rcx, [code]
@@ -2373,6 +2374,12 @@ s_while:                                ; G cond ... TAA
         call save_place
         mov eax, [records_seen]
         mov [r12+56], eax               ; for the trials of the gate
+        call emit_greet
+        mov eax, [turn_depth]
+        push rax
+        mov eax, [depth]
+        inc eax
+        mov [turn_depth], eax
         mov eax, [loop_id]
         push rax
         call split_start
@@ -2407,6 +2414,7 @@ s_while:                                ; G cond ... TAA
         mov r10, [rsp+8]
         call find_gate
 .done:  pop rax
+        mov [r12+52], eax
         mov [loop_id], eax
         pop r10
         pop r9
@@ -2419,8 +2427,12 @@ s_while:                                ; G cond ... TAA
         mov [nvars], r8d
         mov ecx, [r12+60]
         call split_end
+        mov ecx, [r12+52]
+        call emit_greet_of
         pop rax
         mov [loop_id], eax
+        pop rax
+        mov [turn_depth], eax
         add rsp, 64
         pop r12
         ret
@@ -2645,6 +2657,7 @@ s_return:                               ; TAG [value] A
 .release:
         call emit_release
 .registers:
+        call emit_greet
         call emit_return_registers
         emit 0C3h
         call sentence_end
@@ -3230,6 +3243,7 @@ flags_of    dd ?
 alu_op      dd ?
 alu_kind    dd ?
 loop_id     dd ?                ; loop being compiled; 0 = none
+turn_depth  dd ?                ; and depth of its sentences
 mark_slot   dd ?
 nplaces     dd ?
 regs_taken  dd ?

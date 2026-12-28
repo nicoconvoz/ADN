@@ -322,7 +322,10 @@ remero; hay tantos remeros despiertos como procesadores. Hay un ejemplo en [reme
 - **Nada se comparte:** un trabajo recibe copias. Así ninguno puede cambiarle algo a otro por la mitad, y no hacen falta candados.
 - **El programa termina cuando terminan todos.** Si un trabajo falla, el programa entero frena y dice la línea; lo que los otros
   estaban haciendo se corta ahí.
-- Conviene repartir trabajos que lleven más de unos microsegundos: agregar uno y leer su respuesta cuesta cerca de 0,7.
+- **Los trabajos chicos viajan de a varios.** Un remero mide cuánto duran y se lleva tantos como entran en un viaje, así que
+  repartir en un bucle y leer la respuesta cuesta cerca de 0,25 microsegundos por trabajo. No hay nada que ajustar.
+- **Un trabajo grande no se parte solo.** Si un cálculo largo es un único trabajo, lo hace un solo remero: hay que escribirlo en
+  tramos, como en `remeros.adn`.
 - La ventana conviene manejarla desde un solo camarote.
 
 ### Saludos

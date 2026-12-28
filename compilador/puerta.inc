@@ -11,6 +11,7 @@
 ; and at least 1; the limits leave more room than its rounding.
 
 G_POWER = 0                     ; a, or 0 if the loop has no gate
+G_HIRES = 4                     ; 1 = each turn hires somebody (remeros_compilador.inc)
 G_COUNT = 8                     ; the counter, by where its name was written at birth
 C_LOOP  = 0                     ; accumulator of a loop
 C_NAME  = 8

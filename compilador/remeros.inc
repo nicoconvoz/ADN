@@ -12,6 +12,19 @@
 ; wakes somebody up counts it as awake from then on. So when nobody is, nobody will be, and it is known at once.
 ; A work ends after the ones that it hired, so the family of each one is always whole.
 ; Everything here is under one lock, and nobody goes round waiting.
+;
+; The lock is a door, and going through it costs more than a small work. So, an idea of Nicolas Astorga: small works go through
+; it several at a time, until all of them together last what a trip should, TRIP. Nobody has to say how large they are: a rower
+; takes one of a function, measures it, and the next trip carries as many as fit. If a trip is too long, what was not started
+; goes back to the line. If others are on their way, each one has its part of the line, and who is left without work puts in line
+; what another one has in its hand and did not start: that is from Yui, and matters when large works hide behind small ones. Who goes to sleep in the middle of a trip gives back what it has in its hand and hands in what
+; it finished: somebody could be waiting for that.
+; And waking somebody up costs more than many small works, so who hires in each turn of a loop owes a greeting: it wakes a rower
+; up when there is a whole trip in line, and pays what it owes before doing anything else (rt_greet: the compiler writes it where
+; the loop ends, before a call, before another loop and before leaving) or when it goes to sleep. Meanwhile, a rower that finds
+; less than a trip goes to sleep: somebody will greet it. No time is measured for that, and nobody waits awake.
+TRIP    = 100000                ; cycles. Measured from 6.000 to 1.600.000: with the smallest works, shorter ones spend more
+                                ; at the door, and longer ones leave somebody without work
 
 R_JOBS  = 0                     ; a row: its works, in order
 R_COUNT = 8
@@ -133,12 +146,25 @@ let_value:
 
 ; ---------------------------------------------------------------- the crew. All of these with the lock taken
 
-; There is work in line and a processor without rower: somebody gets up, or is hired.
+; How many works in line are worth waking somebody up for -> rcx: one, or a trip while somebody owes a greeting. rax = the
+; function of those works. Keeps the rest.
+crew_worth:
+        mov ecx, 1
+        cmp [crew_owed], 0
+        je .end
+        cmp rax, [crew_code]
+        cmove rcx, [crew_load]
+.end:   ret
+
+; There is work in line and a processor without rower: somebody gets up, or is hired. rcx = works for each one
 crew_call:
         enter_api
-.next:  mov rax, [crew_queued]
-        cmp rax, [crew_called]
-        jbe .end
+        mov [rsp+48], rcx
+.next:  mov rax, [crew_called]
+        inc rax
+        mul qword [rsp+48]
+        cmp [crew_queued], rax
+        jb .end
         mov rax, [crew_awake]
         cmp rax, [crew_most]
         jae .end
@@ -147,6 +173,7 @@ crew_call:
         cmp [crew_idle], 0
         je .hire
         dec [crew_idle]
+        inc [crew_rung]
         bell crew_bell
         jmp .next
 .hire:  xor ecx, ecx
@@ -274,9 +301,67 @@ crew_tell:
         leave_api
 
 crew_asleep:                            ; this one stops computing
+        call hand_in
+        call crew_paid
         dec [crew_awake]
+        mov rax, [crew_first]
+        test rax, rax
+        jnz .line
+        cmp [crew_mates], rax
+        je crew_silence
+        cmp [crew_owed], rax
+        jne .end
+        mov rcx, [crew_awake]
+        cmp rcx, [crew_most]
+        jae .end
+        call share_hand
+        mov rax, [crew_first]
+        test rax, rax
+        jz crew_silence
+.line:
+        mov rax, [rax+J_CODE]
+        call crew_worth
         call crew_call
         jmp crew_silence
+.end:   ret
+
+; The line is empty: what some rower has in its hand and did not start goes there
+share_hand:
+        mov rcx, [crew_mates]
+.next:  test rcx, rcx
+        jz .end
+        xor eax, eax
+        cmp [rcx+HAND], rax
+        je .other
+        xchg [rcx+HAND], rax            ; its owner takes them one by one without the lock
+        test rax, rax
+        jnz hand_back
+.other: mov rcx, [rcx+MATE]
+        jmp .next
+.end:   ret
+
+crew_paid:                              ; this cabin owes nothing
+        cmp qword [rbx+OWES], 0
+        je .none
+        mov qword [rbx+OWES], 0
+        dec [crew_owed]
+.none:  ret
+
+; Who hired in a loop is going to do something else: whatever is in line, others may do it. Keeps rax.
+rt_greet:
+        cmp qword [rbx+OWES], 0
+        je .none
+        push rax
+        call .pay
+        pop rax
+.none:  ret
+.pay:   crew_enter
+        crew_lock
+        call crew_paid
+        mov ecx, 1
+        call crew_call
+        crew_unlock
+        crew_leave
 
 ; rsi = work: goes in line, at the end
 crew_push:
@@ -306,6 +391,138 @@ crew_pull:
 .out:   dec [crew_queued]
         ret
 
+; What this cabin finished is handed in, and what it did not start goes back to the start of the line. With the lock.
+hand_in:
+        cmp [crew_mates], 0
+        je .out
+        lea rcx, [crew_mates-MATE]
+.mate:  mov rax, [rcx+MATE]
+        test rax, rax
+        jz .out
+        cmp rax, rbx
+        je .found
+        mov rcx, rax
+        jmp .mate
+.found: mov rax, [rbx+MATE]
+        mov [rcx+MATE], rax
+.out:   push rsi
+        push rdi
+.done:  mov rsi, [rbx+DONE]
+        test rsi, rsi
+        jz .rest
+        mov rax, [rsi+J_NEXT]
+        mov [rbx+DONE], rax
+        call work_ended
+        jmp .done
+.rest:  pop rdi
+        pop rsi
+        xor eax, eax
+        cmp [rbx+HAND], rax
+        je .none
+        xchg [rbx+HAND], rax
+        test rax, rax
+        jnz hand_back
+.none:  ret
+; rax = works that somebody took and nobody started: to the start of the line
+hand_back:
+        push rsi
+        push rdi
+        mov rsi, rax
+        mov rdi, [crew_first]
+        mov [crew_first], rsi
+        xor eax, eax
+.back:  mov [rsi+J_PREV], rax
+        mov qword [rsi+J_STATE], 0
+        inc [crew_queued]
+        mov rax, rsi
+        mov rsi, [rsi+J_NEXT]
+        test rsi, rsi
+        jnz .back
+        mov [rax+J_NEXT], rdi
+        test rdi, rdi
+        jz .last
+        mov [rdi+J_PREV], rax
+        jmp .end
+.last:  mov [crew_last], rax
+.end:   pop rdi
+        pop rsi
+        ret
+
+; rsi = work that ended: who waits for it, for all its row or for all that it hired, wakes up
+work_ended:
+        enter_api
+        mov [rsp+40], rdi
+        mov rdi, [rsi+J_ROW]
+        dec qword [rdi+R_LEFT]
+        mov rax, [rdi+R_WANTED]
+        test rax, rax
+        jz .all
+        cmp rax, rsi
+        je .wanted
+        inc rax
+        jnz .all
+        cmp qword [rdi+R_LEFT], 0
+        jne .all
+.wanted:
+        mov qword [rdi+R_WANTED], 0
+        inc [crew_awake]
+        bell rdi+R_BELL
+.all:   mov rdi, [rsi+J_PARENT]
+        dec qword [rdi+J_KIDS]
+        jnz .end
+        cmp qword [rdi+J_LEAVING], 0
+        je .end
+        mov qword [rdi+J_LEAVING], 0
+        inc [crew_awake]
+        bell rdi+J_END
+.end:   mov rdi, [rsp+40]
+        leave_api
+
+; The line is not empty: a trip starts -> rsi = the first work, and the rest in the hand
+load_up:
+        mov rsi, [crew_first]
+        mov r8, [rsi+J_CODE]
+        cmp r8, [crew_code]
+        je .known
+        mov [crew_code], r8
+        mov [crew_load], 1
+.known: mov rcx, [crew_load]
+        mov r9, [crew_called]           ; the ones on their way have their part of the line: rounded up, line / (called + 1)
+        test r9, r9
+        jz .mine
+        mov rax, [crew_queued]
+        add rax, r9
+        inc r9
+        xor edx, edx
+        div r9
+        cmp rcx, rax
+        cmova rcx, rax
+.mine:  mov r9, rsi
+.take:  mov qword [rsi+J_STATE], 1
+        dec [crew_queued]
+        mov rax, rsi
+        mov rsi, [rsi+J_NEXT]
+        test rsi, rsi
+        jz .last
+        dec rcx
+        jz .rest
+        cmp r8, [rsi+J_CODE]
+        je .take
+.rest:  mov qword [rax+J_NEXT], 0
+        mov qword [rsi+J_PREV], 0
+        jmp .taken
+.last:  mov [crew_last], rsi
+.taken: mov [crew_first], rsi
+        mov rsi, r9
+        mov rax, [rsi+J_NEXT]
+        mov [rbx+HAND], rax
+        test rax, rax
+        jz .one
+        mov rax, [crew_mates]
+        mov [rbx+MATE], rax
+        mov [crew_mates], rbx
+.one:   ret
+
 ; ---------------------------------------------------------------- a rower
 
 rower:                                  ; rcx = its cabin
@@ -328,12 +545,16 @@ rower:                                  ; rcx = its cabin
         mov rax, [crew_awake]
         cmp rax, [crew_most]
         ja .rest
-        mov rsi, [crew_first]
-        test rsi, rsi
-        jz .rest
-        call crew_pull
-        mov qword [rsi+J_STATE], 1
+        cmp [crew_first], 0
+        je .rest
+        call load_up
         crew_unlock
+        rdtsc
+        shl rdx, 32
+        or rax, rdx
+        mov [rsp+40], rax
+        mov qword [rsp+48], 0           ; how many it does in this trip
+.work:  inc qword [rsp+48]
         mov rdx, [rsi+J_ARGS]
         mov rcx, [rdx]
         shr rcx, 3
@@ -373,43 +594,72 @@ rower:                                  ; rcx = its cabin
 .left:  mov rax, [rbx+ABASE]
         mov [rbx+ATOP], rax
         call rt_flush                   ; what it showed, before anybody knows that it ended
+        cmp qword [rsi+J_KIDS], 0
+        je .alone
         crew_lock
         mov rax, rsi
         call kids_sleep
-        mov qword [rsi+J_STATE], 2
-        mov rdi, [rsi+J_ROW]
-        dec qword [rdi+R_LEFT]
-        mov rax, [rdi+R_WANTED]
-        test rax, rax
-        jz .all
-        cmp rax, rsi
-        je .wanted
-        inc rax
-        jnz .all
-        cmp qword [rdi+R_LEFT], 0
-        jne .all
-.wanted:
-        mov qword [rdi+R_WANTED], 0
-        inc [crew_awake]
-        bell rdi+R_BELL
-.all:   mov rdi, [rsi+J_PARENT]
-        dec qword [rdi+J_KIDS]
-        jnz .next
-        cmp qword [rdi+J_LEAVING], 0
-        je .next
-        mov qword [rdi+J_LEAVING], 0
-        inc [crew_awake]
-        bell rdi+J_END
+        crew_unlock
+.alone: mov rax, [rbx+DONE]
+        mov [rsi+J_NEXT], rax
+        mov [rbx+DONE], rsi
+        mov rdi, [rsi+J_CODE]
+        mov qword [rsi+J_STATE], 2      ; its answer can be read; the rest is told at the end of the trip
+        rdtsc
+        shl rdx, 32
+        or rax, rdx
+        sub rax, [rsp+40]
+        cmp rax, TRIP
+        jae .over
+        xor esi, esi
+        xchg [rbx+HAND], rsi            ; who is left without work may have taken them
+        test rsi, rsi
+        jz .over
+        mov rax, [rsi+J_NEXT]
+        mov [rbx+HAND], rax
+        jmp .work
+.over:  mov [rsp+56], rax
+        mov rcx, rax                    ; how many like these fit in a trip
+        mov eax, TRIP
+        mul qword [rsp+48]
+        div rcx
+        cmp rax, 1
+        adc rax, 0
+        mov rsi, rax
+        crew_lock
+        cmp rdi, [crew_code]            ; others may be with another function
+        jne .end
+        cmp qword [rsp+56], TRIP        ; a short trip was not full, and its first work is always the slowest: it can only
+        jae .full                       ; say that more of them fit
+        cmp rsi, [crew_load]
+        jbe .end
+.full:  mov [crew_load], rsi
+.end:   cmp qword [rbx+HAND], 0
+        je .whole
+        call hand_in
+        mov ecx, 1                      ; for what went back
+        call crew_call
         jmp .next
+.whole: call hand_in
+        mov rax, [crew_first]
+        test rax, rax
+        jz .rest
+        mov rax, [rax+J_CODE]
+        call crew_worth
+        cmp [crew_queued], rcx
+        jae .next                       ; if not, who owes a greeting will greet
 .rest:  inc [crew_idle]
         call crew_asleep
+        cmp [crew_rung], 0              ; it may have been for itself
+        jne .come
 .sleep: lea rcx, [crew_bell]
         lea rdx, [crew_gate]
         mov r8d, -1
         xor r9d, r9d
         call [SleepConditionVariableSRW]
-        cmp [crew_called], 0
+        cmp [crew_rung], 0
         je .sleep
+.come:  dec [crew_rung]
         dec [crew_called]
         jmp .next
 
@@ -485,12 +735,16 @@ row_free:                               ; rax = row or 0: when all have ended, e
 .none:  ret
 
 ; rcx = row, rdx = types and slots of the arguments (as a text), r9 = the function, r8d = line, and the arguments, as rt_give
-; left them, pushed in order: a rower will do it
+; left them, pushed in order: a rower will do it. The first one is for who hires in each turn of a loop: it owes a greeting.
+rt_hire_more:
+        bts r8d, 31
 rt_hire:
         crew_enter
         mov rdi, rcx
         mov r13, rdx
         mov r14, r9
+        mov [rsp+80], r8d
+        btr r8d, 31
         mov r15d, r8d
         cmp qword [rbx+OUTLEN], 0       ; what was shown before goes before what it will show
         je .shown
@@ -540,7 +794,16 @@ rt_hire:
         mov rax, [rsi+J_PARENT]
         inc qword [rax+J_KIDS]
         call crew_push
-        call crew_call
+        mov ecx, 1
+        cmp dword [rsp+80], 0
+        jge .call
+        cmp qword [rbx+OWES], 0
+        jne .owes
+        mov qword [rbx+OWES], 1
+        inc [crew_owed]
+.owes:  mov rax, [rsi+J_CODE]
+        call crew_worth
+.call:  call crew_call
         crew_unlock
         crew_leave
 

@@ -138,7 +138,18 @@ hire:   cmp [tok], K_MI
         sub eax, 4
         emit_d eax
         push qword [r8+F_NARGS]
-        runtime B_HIRE
+        mov ecx, B_HIRE
+        mov eax, [loop_id]
+        test eax, eax
+        jz .now
+        mov edx, [depth]
+        cmp edx, [turn_depth]           ; not inside an S or a U: there could be many turns without hiring
+        jne .now
+        shl rax, 4
+        add rax, [gates]
+        mov dword [rax+G_HIRES], 1
+        mov ecx, B_HIRE_MORE
+.now:   call emit_runtime
         pop rax
         mov eax, eax
         test eax, eax
@@ -149,6 +160,20 @@ hire:   cmp [tok], K_MI
         pop r13
         pop rbx
         jmp sentence_end
+
+; What follows may take long: if the loop where it is written hires in each turn, now it greets. The mark is from the first pass.
+emit_greet:
+        mov ecx, [loop_id]
+emit_greet_of:                          ; ecx = loop
+        test ecx, ecx
+        jz .none
+        shl rcx, 4
+        add rcx, [gates]
+        cmp dword [rcx+G_HIRES], 0
+        je .none
+        runtime B_GREET
+        mov [load_end], 0
+.none:  ret
 
 answer_or_greeting:                     ; LF
         mov rbx, rax

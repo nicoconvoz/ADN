@@ -99,5 +99,7 @@ B_GREETING    = 392
 B_VENN        = 396
 B_ORDER       = 400
 B_SOME        = 404
+B_HIRE_MORE   = 408
+B_GREET       = 412
 
 ATOP = 96                       ; first free byte of the arena of big numbers, from rbx

@@ -1,5 +1,46 @@
 # Bitácora
 
+## Sin publicar: los trabajos chicos viajan de a puñados (2026-12-28)
+
+Repartir un millón de trabajos que sólo suman 1 tardaba más con cuatro remeros que con dos. La cuenta no era el problema: cada
+trabajo pasaba solo por la puerta de la fila, y un remero se acostaba antes de que llegara el siguiente. Con los puñados solos,
+todavía sin el saludo, se contaron entre 317.000 y 467.000 despertares por cada millón con cuatro remeros.
+
+**La idea es de Nicolás Astorga:** dejar pasar a los chicos de a varios hasta que juntos llenen un tamaño, para que el límite sea
+el procesador y no el método. Y cuando se propuso que el remero esperara un rato despierto, con un tope, su respuesta fue "un
+saludo, nada de topes". Quedó así:
+
+- **El puñado se mide solo.** Un remero toma uno, mide cuánto duró y el próximo viaje lleva los que entran en 100.000 ciclos (26
+  microsegundos en esta máquina). Si el viaje se hace largo, lo que no empezó vuelve a la fila.
+- **El que reparte debe un saludo.** Mientras reparte en cada vuelta de un bucle, despierta a alguien sólo cuando hay un viaje
+  entero. Antes de hacer otra cosa (terminar el bucle, llamar a una función, empezar otro bucle, volver o dormirse) paga lo que
+  debe. Eso lo escribe el compilador. Ningún remero mira el reloj para saber si dormirse ni espera despierto.
+- **Mirar a los desocupados, sugerencia de Yui.** Los que vienen en camino tienen su parte de la fila, y el que se queda sin
+  trabajo pone en la fila lo que otro tiene en la mano sin empezar. Importa cuando atrás de muchos chicos hay grandes.
+- **El que se duerme en medio de un viaje** devuelve lo que no empezó y entrega lo que terminó: alguien podría estar esperándolo.
+
+Milisegundos, mediana de 5, y entre paréntesis el procesador usado por todos los hilos (Pentium G5420, 2 núcleos y 4 hilos):
+
+| | remeros | 1.9.0 | ahora | Go |
+|---|---|---|---|---|
+| un millón de trabajos que suman 1 | 1 | 623 (1047) | 251 (234) | 1045 (1047) |
+| | 2 | 368 (641) | 219 (250) | 425 (750) |
+| | 4 | 610 (1828) | 238 (281) | 485 (1312) |
+| trabajos de 100 vueltas | 4 | 206 (594) | 88 (234) | |
+| 40 tandas de 2000 chicos y 8 grandes | 2 | 249 (469) | 257 (453) | |
+| | 4 | 178 (562) | 140 (469) | |
+| ping-pong de saludos (mediana de 11) | 4 | 98 | 103 | 153 |
+
+El tamaño del viaje salió de un barrido de 12.500 a 800.000 ciclos: más corto, los chicos pasan demasiado por la puerta (285 ms
+contra 250); más largo, la mezcla con dos remeros empeora (262 contra 247). En el medio es casi plano.
+
+Lo que no resuelve: con cuatro remeros los chicos no van más rápido que con dos, porque quien reparte es uno solo y ahora el
+límite es él. Y si en un mismo bucle se alternan dos funciones, el viaje se corta en cada cambio.
+
+**Partir los grandes.** Los primos hasta 8 millones tardan 3457 ms como un solo trabajo y 1923 en 16 tramos (una corrida de cada
+uno). Una función cualquiera no se puede cortar por la mitad, pero sí un bucle que sólo suma y avanza de a pasos fijos: los tramos
+no dependen uno del otro. Queda estudiado, sin construir.
+
 ## Pendiente
 
 - Recorrer un mapa sin saber de antes cuántos pasos hay, y pedir varias respuestas como números.

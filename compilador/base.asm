@@ -42,8 +42,12 @@ FILENAME = 208                  ; and the label
 SEEN    = 216                   ; what is known of each file, for who waits for one
 CABIN   = 224                   ; the work that is being done here, and the boxes of greetings that it made (remeros.inc)
 MADE    = 232
+HAND    = 240                   ; the works that a rower took and did not start,
+DONE    = 248                   ; the ones that it finished and did not hand in,
+OWES    = 256                   ; 1 = it hired in a loop and owes a greeting
+MATE    = 264                   ; another cabin that took several in this trip
 RESTING = 184                   ; unions that were given back and wait for the next one (uniones.inc)
-OUTBUF  = 256
+OUTBUF  = 272
 OUTCAP  = 65536                 ; criterion, not a measurement
 INBUF   = OUTBUF + OUTCAP
 INCAP   = 4096
@@ -76,6 +80,7 @@ table:
         dd rt_file_wait
         dd crew_on, rt_give, rt_row, rt_hire, rt_answer, rt_row_count, rt_row_wait, rt_box, rt_say, rt_heard, rt_greeting
         dd rt_venn, rt_order, rt_some
+        dd rt_hire_more, rt_greet
 
 align 8
 imports:
@@ -174,6 +179,11 @@ crew_last dq 0
 crew_queued dq 0
 crew_awake dq 0                 ; who is computing, counting the ones called that did not arrive yet
 crew_called dq 0
+crew_code dq 0                  ; the function of the last works that were taken,
+crew_load dq 0                  ; how many of them fit in a trip,
+crew_owed dq 0                  ; and how many cabins owe a greeting
+crew_mates dq 0                 ; the cabins in a trip with several works
+crew_rung dq 0                  ; of the called ones, those that sleep
 crew_idle dq 0                  ; rowers without work
 crew_most dq 0                  ; how many can be awake
 crew_outside dq 0               ; who waits for something that does not depend on the others

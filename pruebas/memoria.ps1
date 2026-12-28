@@ -8,6 +8,7 @@ $cases = [ordered]@{
   venn = "FI la 100000000000000000000 3 n A`nFB la 100000000000000000001 BJ n A`nFI lb 3 100000000000000000000 A`nZ lc H< (la C lb) A`nZ lc (la NQ lc) C P lb A`nZ lc LF lc (1, 2) A`nV H> lc, FH lc A`nFI ta TX A`nFB ta n OB `"hola`" A`nFB ta `"x`" A`nFI tb `"x`" A`nZ tc H< (ta NQ tb) A`nV tc A"
   camarotes = "FR h TX A`nFB h MI eco (n OB `"hola`") A`nFB h MI eco (`"x`") A`nFR k FII INT A`nFB k MI doble (g) A`nFB k MI doble (a) A`nZ d LF k 1 BJ LF k 2 A`nV d, LF h 1 A`nFR j A`nFL j A"
   saludos = "FS ida TX A`nFS vuelta TX A`nFR h A`nFB h MI repite (ida, vuelta) A`nFB ida n OB `"hola`" A`nFB ida `"x`" A`nV LF vuelta, LF vuelta A`nFB ida n OB `"queda`" A`nFS e FII INT A`nFB e g A`nV LF e A`nFB e g A`nFS i INT A`nFB i 100000000000000000000 BJ n A`nV LF i, FH i A"
+  punados = "FR h TX A`nZ j 0 A`nG j H< 30 FB h MI eco (j OB `"hola`") A Z j j BJ 1 A TAA`nV LF h 30, LF h 1 A"
   archivos = "I t TX A`nFZ `"z_m.txt`" n OB `" uno`" A`nFB `"z_m.txt`" 100000000000000000000 BJ n A`nZ l LF `"z_m.txt`" (TX) A`nFB l `"mas`" A`nFZ (LF l 3 OB `".txt`") l A`nZ t LF `"mas.txt`" A`nV t, LF `"mas.txt`" (3, n), FH `"mas.txt`" A`nFZ `"mas.txt`" LF l 2 A`nV LF (LF l 3 OB `".txt`") (INT), LF `"mas.txt`" (DEC) A`nFJ `"mas.txt`" A`nFJ `"z_m.txt`" A"
   cuentas  = 'Z c a BJ b BO a JB (a BO 3) BJ MI doble (b) A'
   negada   = 'Z c (JB c) BJ (g JB g) A'
