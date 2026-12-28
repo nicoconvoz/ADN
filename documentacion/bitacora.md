@@ -1,6 +1,6 @@
 # Bitácora
 
-## Sin publicar: los contadores con comas, escritos de cualquier manera (2026-12-28)
+## 1.12.0: los contadores con comas, escritos de cualquier manera (2026-12-28)
 
 **Lo encontró Yui** al medir la 1.11.0: el mismo bucle, con la pregunta en la condición, no juntaba los contadores. Miró los
 ejecutables y era así. Pasaba hasta en `ejemplos/remeros.adn`: `G d BO d H<= n C n OJ d P 0 Z d d BJ 1 A TAA`.
