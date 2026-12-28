@@ -178,7 +178,11 @@ hire:   cmp [tok], K_MI
         add rax, [gates]
         mov dword [rax+G_HIRES], 1
         mov ecx, B_HIRE_MORE
-.now:   call emit_runtime
+.now:   cmp r8, [func]                  ; half of what is left of a loop (cortes.inc)
+        jne .whole_work
+        mov ecx, B_HIRE_PART
+.whole_work:
+        call emit_runtime
         pop rax
         mov eax, eax
         test eax, eax

@@ -15,6 +15,8 @@
 # espera: 1.5
 # espera: 45000150000
 # espera: 17997904800
+# espera: 1200001
+# espera: 799998
 M mira
 L n INT A
 S n OJ 20000 H== 0 T V n A TAA
@@ -80,6 +82,17 @@ Z s 0 A
 Z i 0 A
 G i H< n Z j 0 A G j H< 60 Z s s BJ i JB j BO 0 A Z j j BJ 1 A TAA Z i i BJ 2 A TAA
 TAG s A
+M incluida
+L n INT A
+Z s 0 A
+Z i 1 A
+G i H<= n Z s s BJ i BO i OJ 7 A Z i i BJ 1 A TAA
+TAG s A
+M bajada
+L i INT, fin INT A
+Z s 0 A
+G i H>= fin Z s s BJ i BO i OJ 11 A Z i i JB 3 A TAA
+TAG s A
 M principal
 FR a INT A
 FB a MI larga (1000000) A
@@ -101,4 +114,8 @@ FB a MI cruzada (100000) A
 V LF a 5 A
 FB a MI pares (34640) A
 V LF a 6 A
+FB a MI incluida (600000) A
+V LF a 7 A
+FB a MI bajada (600001, 5) A
+V LF a 8 A
 TGA

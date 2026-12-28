@@ -65,7 +65,6 @@ F_NOISY = 28                    ; 1 = it shows, asks, greets... (cortes.inc)
 F_SIZE = 32
 
 include 'base.inc'
-include 'medidas.inc'
 
 section '.text' code readable executable
 
@@ -495,10 +494,10 @@ next_token:
         mov [tok], K_WHOLE
         cmp al, 5
         je .one
-        mov [tok], K_CLOCK              ; cortes.inc: the clock of the processor, and whether somebody has nothing to do
+        mov [tok], K_TAKEN              ; cortes.inc: whether somebody took the last part, and whether there is nothing new
         cmp al, 6
         je .one
-        mov [tok], K_IDLE
+        mov [tok], K_CALM
         cmp al, 7
         je .one
 .not_known:
@@ -1520,20 +1519,17 @@ value:  mov eax, [tok]
         je .nought
         cmp eax, K_CMP
         je in_order
-        cmp eax, K_CLOCK
-        je .clock
-        cmp eax, K_IDLE
-        je .idle
+        cmp eax, K_TAKEN
+        je .taken
+        cmp eax, K_CALM
+        je .calm
         lea rdx, [t_need_value]
         jmp compile_error
-.clock: emit 0Fh, 31h, 48h, 0C1h, 0E2h, 20h     ; rdtsc / shl rdx,32
-        emit 48h, 09h, 0D0h, 48h, 0C1h, 0E0h, 02h       ; or rax,rdx / shl rax,2
-        mov [never], 1
-        mov eax, T_INT
-        jmp .free
-.idle:  runtime B_IDLE
-        mov eax, T_LOG
-.free:  mov [value_now], 0
+.taken: runtime B_TAKEN
+        jmp .look
+.calm:  runtime B_CALM
+.look:  mov eax, T_LOG
+        mov [value_now], 0
         mov [load_end], 0
         jmp next_token
 .nought:                                ; name: 0, or a matrix like that one with 0 everywhere
@@ -3032,8 +3028,8 @@ ROW_DIMS = 200000h
 BOX_DIMS = 100000h
 T_ROW = ROW_DIMS shl 8
 T_BOX = BOX_DIMS shl 8
-K_CLOCK = K_WORD+48              ; both only written by cortes.inc
-K_IDLE = K_WORD+49
+K_TAKEN = K_WORD+48              ; both only written by cortes.inc
+K_CALM = K_WORD+49
 K_EXACT = K_WORD+42             ; the JO of the decimals, inside the compiler
 
 align 8
@@ -3047,7 +3043,7 @@ words:
 noisy_routines:
         dw B_EXIT, B_INT, B_TEXT, B_LOG, B_SPACE, B_LINE, B_READ_INT, B_READ_TEXT, B_READ_LOG, B_SHOW, B_READ_DEC, B_TEXT_DEC
         dw B_DIGITS, B_IMAGE, B_LISTEN, B_FILE_READ, B_FILE_PIECE, B_FILE_LIST, B_FILE_SIZE, B_FILE_DROP, B_FILE_OPEN
-        dw B_FILE_SHUT, B_LINES, B_FILE_WAIT, B_GIVE, B_ROW, B_HIRE, B_HIRE_MORE, B_ANSWER, B_ROW_COUNT, B_ROW_WAIT, B_BOX, B_SAY
+        dw B_FILE_SHUT, B_LINES, B_FILE_WAIT, B_GIVE, B_ROW, B_HIRE, B_HIRE_MORE, B_HIRE_PART, B_ANSWER, B_ROW_COUNT, B_ROW_WAIT, B_BOX, B_SAY
         dw B_HEARD, B_GREETING, 0
 handlers:
         dd s_let - handlers, s_const - handlers, s_inner - handlers, s_show - handlers

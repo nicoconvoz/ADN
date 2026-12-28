@@ -1,9 +1,11 @@
 ; Large works, cut by themselves: the other half of the idea of Nicolas Astorga for the small ones (remeros.inc). A function that
 ; some rower will do, if it has a loop that only adds:
 ;       G i H< n ... Z t t BJ something A ... Z i i BJ 1 A TAA
-; does it in stretches that last what a trip does, and after each one looks whether some processor has nothing to do and nothing
-; is in line. If so, somebody else gets half of what is left, which will be cut in the same way. Nobody says in how many parts,
-; and with everybody busy it is never cut. Less than two stretches are not worth it.
+; looks from time to time whether some processor has nothing to do and nothing is in line. If so, somebody else gets half of what
+; is left, which will be cut in the same way. Nobody says in how many parts, and with everybody busy it is never cut.
+; No clock is read. Who gave a part goes on, and the turns that it does until somebody takes it are what a door costs, in turns of
+; this loop and in this processor: less than two doors are not worth it. And it looks again after a share of the turns that it did
+; since the last news: often at the start, and almost never in a long one.
 ;
 ; The turns of such a loop do not depend on each other: from outside it only moves its number, once in each turn and always the
 ; same, and totals of integers that nobody reads there. It shows, asks, writes and greets nothing, not even in the functions that
@@ -11,23 +13,26 @@
 ;
 ; When the first pass finds one, the function is written again with one more before it, which does the loop from a number to
 ; another and gives its totals:
-;       M part L i INT, end INT, what it reads... A   Z t 0 A   FR parts INT A   Z n 1 A
+;       M part L i INT, end INT, door INT, what it reads... A   Z t 0 A   FR parts INT A   Z s i A
 ;       G i H< end
-;           Z m i BJ n BO step A   S m H> end T Z m end A TAA   Z s clock A
+;           Z m i BJ (first look BJ (i JB s) JO (step BO LOOK_SHARE)) BO step A   S m H> end T Z m end A TAA
 ;           G i H< m ... TAA
-;           Z s clock JB s A   S s H< half a trip T Z n n BO 2 A KR s H> a trip T Z n (n BJ 1) JO 2 A TAA
-;           S idle C end JB i H> n BO 2 BO step T
-;               Z m i BJ ((end JB i) JO 2 BO step) BO step A   FB parts MI part (m, end, ...) A   Z end m A
+;           S the last part was taken T   door is at least (i JB s) JO step
+;           KR there is nothing new T
+;           KR end JB i H> door BO 2 BO step T
+;               Z m i BJ ((end JB i) JO 2 BO step) BO step A   FB parts MI part (m, end, door, ...) A   Z end m A   Z s i A
+;           DE G i H< end ... TAA
 ;           TAA
 ;       TAA
 ;       and adds what the parts answer
-; In its place, the function does the loop as always until it has lasted a whole trip, or FIRST_TURNS, and calls that one if there
-; is something left: small works do not pay for any of this.
+; In its place, the function does the loop as always until there is news, or FIRST_TURNS, and calls that one if there is something
+; left: small works do not pay for any of this, and the ones that fit several times in a door never look (rt_calm).
 ; Lists are not copied for the parts: this function waits for them and nobody writes there meanwhile.
 
 FIRST_TURNS = 16384             ; the ones done before all that, if the turns are short: no loops and no calls inside. Measured
                                 ; from 64 to 16384: getting ready to cut costs about 1 microsecond, and with this many it is
                                 ; at most a 5 %. At 100 cycles each, what is never cut lasts less than half a millisecond.
+LOOK_SHARE = 16                 ; it looks again after a 16th of what it did since the last news, so nobody waits for longer than that
 
 U_VAR   = 0                     ; a variable from outside: where it is in vars,
 U_READS = 4                     ; times that it is written there without being a sum,
@@ -101,7 +106,7 @@ cut_prepare:
         shl eax, 4
         cmp [tok], K_G
         jne .word_room
-        add eax, 2048                   ; what is written for each loop
+        add eax, 4096                   ; what is written for each loop
 .word_room:
         add [cut_room], rax
 .past:  call next_token
@@ -632,6 +637,59 @@ put_nothing:
         mov [cut_total], rax
         ret
 
+put_part_end:
+        hidden 'e'
+        ret
+put_first_look:                         ; turns: one, or if they are short, the ones that pay for looking
+        mov eax, FIRST_TURNS
+        cmp [cut_heavy], 0
+        mov ecx, 1
+        cmovne eax, ecx
+        jmp put_number
+; Some turns without looking, up to the end that r15 writes
+put_stretch:
+        say 'Z '
+        hidden 'm'
+        call put_cut_counter
+        call put_onward
+        say '('
+        call put_first_look
+        say 'BJ '
+        call put_since
+        say 'JO '
+        mov eax, [cut_step]
+        imul eax, eax, LOOK_SHARE
+        call put_number
+        say ') BO '
+        call put_cut_step
+        say 'A S '
+        hidden 'm'
+        call put_beyond
+        call r15
+        say 'T Z '
+        hidden 'm'
+        call r15
+        xor edx, edx
+        call put_included
+        say 'A TAA G '
+        call put_cut_counter
+        call put_before
+        hidden 'm'
+        jmp put_body
+put_since:                              ; how far it went since the last news
+        say '('
+        test [cut_way], 1
+        jnz .down
+        call put_cut_counter
+        call put_minus
+        hidden 's'
+        jmp .end
+.down:  hidden 's'
+        call put_minus
+        call put_cut_counter
+.end:   say ') '
+        ret
+
 ; From what find_cut read: the function, at the end of the ones before, and what goes in the place of the loop
 write_cut:
         cmp [cut_helpers], 0
@@ -661,6 +719,8 @@ write_cut:
         call put_cut_counter
         say 'INT, '
         hidden 'e'
+        say 'INT, '
+        hidden 'g'
         say 'INT'
         each_read put_input
         say ' A '
@@ -672,77 +732,33 @@ write_cut:
         say 'FI '
 .single:
         say 'INT A Z '
-        hidden 'n'
-        mov eax, FIRST_TURNS
-        cmp [cut_heavy], 0
-        mov ecx, 1
-        cmovne eax, ecx
-        call put_number
+        hidden 's'
+        call put_cut_counter
         say 'A G '
         call put_cut_counter
         call put_way
         hidden 'e'
-        say 'Z '
-        hidden 'm'
-        call put_cut_counter
-        call put_onward
-        hidden 'n'
-        say 'BO '
+        lea r15, [put_part_end]
+        call put_stretch
+        say 'S ', 6, ' T Z '
+        hidden 'd'
+        call put_since
+        say 'JO '
         call put_cut_step
         say 'A S '
-        hidden 'm'
-        call put_beyond
-        hidden 'e'
-        say 'T Z '
-        hidden 'm'
-        hidden 'e'
-        xor edx, edx
-        call put_included
-        say 'A TAA Z '
-        hidden 's'
-        say 6, ' A G '
-        call put_cut_counter
-        call put_before
-        hidden 'm'
-        call put_body
-        say 'Z '
-        hidden 's'
-        say 6, ' JB '
-        hidden 's'
-        say 'A S '
-        hidden 's'
-        say 'H< '
-        mov eax, TRIP / 2
-        call put_number
-        say 'T Z '
-        hidden 'n'
-        hidden 'n'
-        cmp [cut_heavy], 0
-        jne .twice
-        say 'BO '                       ; without loops nor calls, all the turns are alike
-        mov eax, TRIP
-        call put_number
-        say 'JO ('
-        hidden 's'
-        say 'BJ 1) A KR '
-        jmp .shorter
-.twice: say 'BO 2 A KR '
-.shorter:
-        hidden 's'
+        hidden 'd'
         say 'H> '
-        mov eax, TRIP
-        call put_number
+        hidden 'g'
         say 'T Z '
-        hidden 'n'
-        say '('
-        hidden 'n'
-        say 'BJ 1) JO 2 A DE Z '
-        hidden 'n'
-        hidden 'n'
-        say 'A TAA S ', 7, ' C '
+        hidden 'g'
+        hidden 'd'
+        say 'A TAA KR ', 7, ' T Z '
+        hidden 's'
+        hidden 's'
+        say 'A KR '
         call put_left
         say 'H> '
-        hidden 'n'
+        hidden 'g'
         say 'BO '
         mov eax, [cut_step]
         add eax, eax
@@ -767,13 +783,23 @@ write_cut:
         hidden 'm'
         say ', '
         hidden 'e'
+        say ', '
+        hidden 'g'
         each_read put_argument
         say ') A Z '
         hidden 'e'
         hidden 'm'
         mov edx, 1
         call put_included
-        say 'A TAA TAA Z '
+        say 'A Z '
+        hidden 's'
+        call put_cut_counter
+        say 'A DE G '                   ; what is left does not pay for a door
+        call put_cut_counter
+        call put_way
+        hidden 'e'
+        call put_body
+        say 'TAA TAA Z '
         hidden 'i'
         say '1 A G '
         hidden 'i'
@@ -789,7 +815,11 @@ write_cut:
         say 'Z '
         hidden 'i'
         hidden 'i'
-        say 'BJ 1 A TAA '
+        say 'BJ 1 A TAA S '
+        say 6, ' T Z '                  ; nobody takes parts of this one any more
+        hidden 's'
+        hidden 's'
+        say 'A TAA '
         cmp [cut_totals], 1
         je .one
         say 'FI '
@@ -812,20 +842,19 @@ write_cut:
         mov ebx, edi
         cmp [cut_heavy], 0
         je .light
-        say 'Z '                        ; as always until it has lasted a whole trip: a small work does not pay for this
+        say 'Z '                        ; as always until somebody has nothing to do
         hidden 's'
-        say 6, ' A G '
+        call put_cut_counter
+        say 'A G '
         call put_cut_counter
         call put_way
         call put_cut_limit
-        say 'C ', 6, ' JB '
-        hidden 's'
-        say 'H< '
-        mov eax, TRIP
-        call put_number
-        call put_body
+        say 'C ', 7, ' '
+        lea r15, [put_cut_limit]
+        call put_stretch
+        say 'TAA '
         jmp .large
-.light: say 'Z '                        ; short turns: the clock would cost more than them, so it is a number of turns
+.light: say 'Z '                        ; short turns: looking would cost more than them
         hidden 'm'
         call put_cut_counter
         call put_onward
@@ -858,6 +887,8 @@ write_cut:
         call put_cut_counter
         say ', '
         call put_cut_limit
+        say ', '
+        call put_first_look
         each_read put_argument
         say ') A '
         each_total put_gather

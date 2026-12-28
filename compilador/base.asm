@@ -27,7 +27,6 @@ INPOS   = 64
 INEND   = 72
 MOVED   = 80
 LINE    = 88
-include 'medidas.inc'
 ATOP    = 96                    ; arena of big numbers (grandes.inc): first free byte
 AEND    = 104                   ; end of the usable part
 ABASE   = 112
@@ -48,7 +47,9 @@ DONE    = 248                   ; the ones that it finished and did not hand in,
 OWES    = 256                   ; 1 = it hired in a loop and owes a greeting
 MATE    = 264                   ; another cabin that took several in this trip
 RESTING = 184                   ; unions that were given back and wait for the next one (uniones.inc)
-OUTBUF  = 272
+TALLY   = 272                   ; how many works it did
+GAVE    = 280                   ; the last part of a loop that it gave, until somebody takes it (cortes.inc)
+OUTBUF  = 288
 OUTCAP  = 65536                 ; criterion, not a measurement
 INBUF   = OUTBUF + OUTCAP
 INCAP   = 4096
@@ -81,7 +82,7 @@ table:
         dd rt_file_wait
         dd crew_on, rt_give, rt_row, rt_hire, rt_answer, rt_row_count, rt_row_wait, rt_box, rt_say, rt_heard, rt_greeting
         dd rt_venn, rt_order, rt_some
-        dd rt_hire_more, rt_greet, rt_idle
+        dd rt_hire_more, rt_greet, rt_calm, rt_taken, rt_hire_part
 
 align 8
 imports:
@@ -180,9 +181,16 @@ crew_last dq 0
 crew_queued dq 0
 crew_awake dq 0                 ; who is computing, counting the ones called that did not arrive yet
 crew_called dq 0
+crew_owed dq 0                  ; how many cabins owe a greeting
+crew_seen dq 0                  ; the cabin that started the last trip and still computes
+door_bell dq 0                  ; a door that is opening, for who sleeps by this bell: meanwhile,
+door_who dq 0                   ; this cabin works,
+door_from dq 0                  ; and it had done these works
+        rb 64                   ; the rowers read these after each work: nothing that changes often is next to them
 crew_code dq 0                  ; the function of the last works that were taken,
-crew_load dq 0                  ; how many of them fit in a trip,
-crew_owed dq 0                  ; and how many cabins owe a greeting
+crew_load dq 0                  ; how many of them go in a trip,
+crew_fit dq 0                   ; and how many were done while a door opened
+        rb 64
 crew_mates dq 0                 ; the cabins in a trip with several works
 crew_rung dq 0                  ; of the called ones, those that sleep
 crew_idle dq 0                  ; rowers without work
