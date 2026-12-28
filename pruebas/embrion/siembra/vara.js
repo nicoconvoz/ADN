@@ -1,0 +1,3 @@
+// the gene to beat, on the same halves: relatives alone
+const {ground}=require('./cables.js');const {judge}=require('./telar.js');const {body}=require('./cuerpo.js');const f=ground(body({empuje:685,sesgo:78,paso:239,vueltas:4,separa:806,casca:224,junta:18}).c),n=f.n;
+for(const k of [1,2,3,5,8,12]){const E=new Map();for(let i=0;i<n;i++)[...Array(n).keys()].filter(j=>j!==i).map(j=>[f.kin[i*n+j]*1e6+f.F[0][i*n+j],j]).sort((a,b)=>a[0]-b[0]).slice(0,k).forEach(e=>E.set(Math.min(i,e[1])+','+Math.max(i,e[1]),[Math.min(i,e[1]),Math.max(i,e[1])]));console.log('parientas',k,judge(f,[...E.values()]).map(o=>`${o.nota.toFixed(3)} (${(100*o.acierto).toFixed(1)}% de ${o.hilos}, azar ${(100*o.azar).toFixed(1)}%)`).join(' | otra mitad '))}

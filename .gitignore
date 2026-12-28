@@ -6,3 +6,4 @@
 pruebas/z_*
 pruebas/embrion/datos/
 pruebas/embrion/siembra/*.json
+pruebas/embrion/siembra/*.txt
