@@ -1,6 +1,6 @@
 # Bitácora
 
-## Sin publicar: la célula madre (2026-12-28)
+## 1.14.0: la célula madre (2026-12-28)
 
 Pedido de Nicolás: mezclar los genes por secuencias, como el ADN real, y construir algo grande a partir de una célula pequeña. Los hijos
 de la 1.13.0 eran hasta tres cuentas en fila. Ahora cada lista es una célula que se divide, los genes son funciones que se escriben una
