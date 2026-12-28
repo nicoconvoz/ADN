@@ -9,7 +9,7 @@ En vez de agregar esa escritura, se buscó qué tienen en común: **si `d` no di
 esté. Ahora entran la pregunta en la condición o en un `S`, con `H== 0`, `P 0`, `H> 0` o `P n OJ d H== 0`; el paso después del `S`,
 en su `Y` o en su `T`; un `TAG` adentro; y el bucle que no dice dónde termina, como `G n OJ d P 0 Z d d BJ 1 A TAA`.
 
-Con la condición original y 4 remeros, promedio de 8 posiciones de memoria (4 en el trabajo único), en milisegundos:
+Con la condición original y 4 remeros, promedio de 8 posiciones de memoria, en milisegundos:
 
 | | 1.11.0 | ahora | Go de 32 |
 |---|---|---|---|
