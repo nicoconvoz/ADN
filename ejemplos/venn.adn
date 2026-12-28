@@ -1,0 +1,11 @@
+# Dos listas como dos círculos: qué comparten y qué tiene sólo cada una
+M principal
+FI ayer "ana" "luis" "zoe" "eva" A
+FI hoy "eva" "beto" "ana" A
+V "Vinieron los dos días:", ayer C hoy A
+V "Faltaron hoy:", ayer C P hoy A
+V "Son nuevos:", P ayer C hoy A
+V "Todos, en orden:", H< (ayer NQ hoy) A
+Z todos H< (ayer NQ hoy) A
+V "Los dos primeros:", LF todos (1, 2) A
+TGA

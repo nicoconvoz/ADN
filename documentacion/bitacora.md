@@ -11,6 +11,39 @@
 - `LOGAR` y el ADN madre.
 - En la ventana: letras, botones, y que no aparezca la consola al lado.
 
+## Sin publicar: remeros, saludos y el Venn, con la ciencia de Janax (2026-12-28)
+
+- **De Janax:** los camarotes con memoria propia, un remero por procesador, el buzón donde un saludo anterior no se pierde, dormir
+  sin gastar, y el Venn con sus regiones, su mirada, su orden y su cantidad. El criterio de Janax acá es el valor del elemento.
+- **Palabras nuevas:** `FR` y `FS`; lo demás usa `FB`, `LF`, `FH` y `FL` como las listas. El Venn no agrega ninguna: `C`, `NQ`, `P`,
+  `H<` y `H>` valen también para listas. Son propuestas y Nicolás las puede cambiar.
+- **Cuándo ya nadie puede saludar:** quien despierta a otro lo cuenta como despierto desde ese momento. Si no hay nadie despierto, ni
+  en la fila, ni esperando algo de afuera, no lo va a haber. La primera versión avisaba a la caja con menos dueños y cortaba una
+  cadena por el final. Ahora se avisa a quien nadie más podría saludar, sin contar a quienes esperan que él termine; si se esperan en
+  círculo, al que se durmió primero.
+- **Medido contra Go 1.27.4** (Pentium G5420, 2 núcleos y 4 hilos, tiempo total con el arranque):
+
+  | | ADN | Go |
+  |---|---:|---:|
+  | 200.000 idas y vueltas entre dos camarotes | 143 ms | 240 ms |
+  | 2.000.000 de saludos a uno solo | 185 ms | 203 ms |
+  | un millón de trabajos que sólo suman 1 | 664 ms | 570 ms |
+  | primos hasta 8.000.000, en 16 trabajos | 2.937 ms | 2.125 ms |
+  | común y unión de dos listas de un millón, 5 veces | 1.232 ms | 1.956 ms |
+  | ordenar un millón de enteros, 5 veces (mediana de 3) | 472 ms | 538 ms |
+
+  Las cuatro primeras son una corrida y el Venn dos: sirven para el orden de magnitud. La caja de Go tenía 1.024 lugares; la de ADN
+  crece sola. Los mapas de Go se crearon con su tamaño.
+- Los mismos primos con un remero tardan 7.934 ms, con dos 4.600 y con cuatro 2.937: 2,7 veces más rápido en 2 núcleos.
+- Ordenar enteros elige sin saltos: adivinar mal la mitad de las veces costaba casi el doble (825 ms).
+- Dormidos los dos camarotes, 0 ms de procesador en 5 segundos. La memoria no crece en 200.000 vueltas de cada cosa.
+- **Contra la 1.8.0**, de 26 programas de la carrera, los que parecían más lentos se midieron 21 veces: `matriz_suma` gasta 3,1 % más,
+  sin causa encontrada; los demás, entre -0,5 y +1,3 %.
+- **Pruebas:** `azar_camarotes.js` compara cada programa contra el mismo sin remeros, con 1, 2, 4 y 9; `azar_venn.js`, contra un
+  modelo. Los dos pasan también con la memoria devuelta llena de basura. `ventana.ps1` falló una vez con la máquina ocupada: no había
+  llegado a sacar las fotos que pide para contar destellos. Con seis programas cargando el procesador, ocho mediciones dieron 2
+  destellos por segundo; ahora, si faltan fotos, lo dice y mide otra vez.
+
 ## Sin publicar: archivos y centinela, con la ciencia de Janax (2026-12-28)
 
 - **Pedido de Nicolás:** aplicar en ADN la tecnología de Janax que faltaba. Lo primero, los archivos (`archivos.inc`).

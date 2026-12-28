@@ -91,6 +91,7 @@ $all = "Z i 1 A`nZ j 1 A`nG i H<= 12, j H<= 16`nFZ p (i, j) {0} A`nTAA`n"
 foreach ($c in @('blanco a 15 ms', (($all -f '(n OJ 2) BO 16777215') + 'FV p A'), 15), @('blanco a 70 ms', (($all -f '(n OJ 2) BO 16777215') + 'FV p A'), 70), @('blanco a 160 ms', (($all -f '(n OJ 2) BO 16777215') + 'FV p A'), 160), @('rojo a 90 ms', (($all -f '(n OJ 2) BO 16711680') + 'FV p A'), 90),
                @('verde y rojo a 90 ms', (($all -f '(65280 BJ (n OJ 2) BO 16646400)') + 'FV p A'), 90), @('dos tamaños', (($all -f '16777215') + 'S n OJ 2 H== 0 T FV p A Y FV q A TAA'), 160)) {
   Launch 'destello' ($try -f $c[1], $c[2]); $f = [Win]::Flashes($w, 4000, 8, 6)
+  if ($f -match "^\d+ False") { "     pocas fotos, con la máquina ocupada: se mide otra vez"; $f = [Win]::Flashes($w, 4000, 8, 6) }
   Check "a lo sumo 3 destellos por segundo: $($c[0]) ($f)" ($f -match '^[0-3] True True$') 'True'; Close-It; [void](Finish)
 }
 

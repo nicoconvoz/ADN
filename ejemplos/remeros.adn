@@ -1,0 +1,24 @@
+# Cuatro camarotes cuentan primos a la vez, y saludan cuando terminan un tramo
+M cuenta
+L desde INT, hasta INT, avisos FS TX A
+Z total 0 A
+Z n desde A
+G n H< hasta
+    Z d 2 A
+    G d BO d H<= n C n OJ d P 0 Z d d BJ 1 A TAA
+    S d BO d H> n T Z total total BJ 1 A TAA
+    Z n n BJ 1 A
+TAA
+FB avisos "Listo hasta " OB hasta A
+TAG total A
+
+M principal
+FS avisos TX A
+FR partes INT A
+FB partes MI cuenta (2, 50000, avisos) A
+FB partes MI cuenta (50000, 100000, avisos) A
+FB partes MI cuenta (100000, 150000, avisos) A
+FB partes MI cuenta (150000, 200000, avisos) A
+G FH avisos V LF avisos A TAA
+V LF partes 1 BJ LF partes 2 BJ LF partes 3 BJ LF partes 4, "primos" A
+TGA

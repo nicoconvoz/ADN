@@ -304,6 +304,63 @@ quieto, para no leer uno a medio escribir. Si cambió después de la última vez
 enseguida: ese aviso no se pierde. También avisa cuando nace o se borra. Un programa que escribe y no cierra avisa recién cuando
 Windows anota el cambio, que puede ser al cerrar.
 
+## Remeros: funciones que corren a la vez
+
+Vienen de Janax SO, también de Nicolás. Cada trabajo corre en su propio camarote, con sus propias variables, y lo lleva un
+remero; hay tantos remeros despiertos como procesadores. Hay un ejemplo en [remeros.adn](../ejemplos/remeros.adn).
+
+| Se escribe | Qué hace |
+|---|---|
+| `FR partes INT A` | declara una fila de trabajos que responden un `INT`; sin tipo, no responden nada |
+| `FB partes MI cuenta (1, 100) A` | agrega un trabajo, y el programa sigue sin esperarlo |
+| `LF partes 1` | la respuesta del primero; si todavía no está, duerme hasta que esté |
+| `FH partes` | cuántos trabajos se agregaron |
+| `FL partes A` | duerme hasta que terminen todos |
+
+- **Las respuestas van en el orden en que se pidieron**, no en el que terminan. Lo que cada uno muestra con `V` sale por renglones
+  enteros, en el orden en que ocurre.
+- **Nada se comparte:** un trabajo recibe copias. Así ninguno puede cambiarle algo a otro por la mitad, y no hacen falta candados.
+- **El programa termina cuando terminan todos.** Si un trabajo falla, el programa entero frena y dice la línea; lo que los otros
+  estaban haciendo se corta ahí.
+- Conviene repartir trabajos que lleven más de unos microsegundos: agregar uno y leer su respuesta cuesta cerca de 0,7.
+- La ventana conviene manejarla desde un solo camarote.
+
+### Saludos
+
+Una caja de saludos lleva valores de un camarote a otro.
+
+| Se escribe | Qué hace |
+|---|---|
+| `FS avisos TX A` | declara una caja de saludos con textos |
+| `L avisos FS TX A` | así la pide una función |
+| `FB avisos valor A` | saluda, y sigue sin esperar |
+| `LF avisos` | toma el saludo más viejo; si no hay, duerme hasta que llegue |
+| `FH avisos` | cuántos hay; si no hay, duerme hasta que llegue uno, y da 0 cuando ya nadie puede mandar otro |
+
+`G FH avisos V LF avisos A TAA` atiende todos los saludos y termina solo. Un saludo no se pierde ni llega dos veces, y dormido no
+gasta nada. Cuando todos duermen y ya nadie puede saludar, se avisa primero a quien nadie más podría despertar, así una cadena
+termina desde su comienzo. Un `LF` que se queda sin quien le salude frena el programa y dice la línea.
+
+## Dos listas como dos círculos
+
+Es el Venn de Janax SO. Las palabras de las condiciones, entre listas de una dimensión, dicen de cada elemento en cuál tiene que
+estar. Hay un ejemplo en [venn.adn](../ejemplos/venn.adn).
+
+| Se escribe | Da |
+|---|---|
+| `a C b` | lo que tienen las dos |
+| `a C P b` | lo que sólo tiene `a` |
+| `P a C b` | lo que sólo tiene `b` |
+| `a NQ b` | todo: primero lo de `a`, después lo que agrega `b` |
+| `H< a` | `a` en orden, de menor a mayor |
+| `H> a` | de mayor a menor |
+| `LF a (3, 10)` | diez elementos desde el tercero, o los que haya |
+
+- El resultado es una lista nueva: se guarda con `Z` o se muestra con `V`. Se combinan: `Z c H< (a NQ b) A`.
+- Con `C` y `NQ` cada elemento sale una sola vez, en el orden de la primera lista. `a NQ a` quita los repetidos.
+- `H<` y `H>` conservan los repetidos. Los textos van por sus bytes: las mayúsculas antes que las minúsculas, y la ñ y las
+  letras con tilde después de la z.
+
 ## Bucles en una línea
 
 ```
