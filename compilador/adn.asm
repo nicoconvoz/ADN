@@ -174,6 +174,7 @@ start:
         mov rcx, rbx
         call [CloseHandle]
 
+        call conceive
         call expand_loops
         call cut_prepare
         push [src_len]
@@ -281,6 +282,7 @@ start:
         cmp [tok], K_EOF
         require e, t_extra
         call write_program
+        call tell_birth
         xor ecx, ecx
         jmp quit
 
@@ -1778,6 +1780,8 @@ include 'venn_compilador.inc'
 include 'totales.inc'
 include 'cortes.inc'
 include 'comas.inc'
+include 'madre.inc'
+include 'suerte.inc'
 
 ; ---------------------------------------------------------------- names
 
@@ -3211,6 +3215,21 @@ t_if_not        db 'S P ', 0
 t_step_up       db 'BJ 1 A ', 0
 t_step_down     db 'JB 1 A ', 0
 ways            db 'H<  H>= H<= H>  '
+t_shape         db 'la forma lleva sólo letras de cuentas, y termina en A', 0
+t_no_gene       db 'la madre todavía no tiene genes para esa letra', 0
+t_alone         db 'esta letra no encontró pareja: falta una lista con dos números o más', 0
+t_other_rows    db 'esa lista no mide lo mismo que la de los textos', 0
+t_mixed         db 'una lista lleva todo del mismo tipo', 0
+t_empty_list    db 'esa lista está vacía', 0
+t_capitals      db 'un texto todo en MAYÚSCULA va entre comillas', 0
+t_item          db 'ahí va un número, un texto o una cuenta entre paréntesis', 0
+t_sum           db 'en una cuenta de la semilla van sólo números, BJ JB BO JO OJ, RZ y DEC', 0
+t_no_child      db 'No se puede escribir el programa que nació', 0
+t_luck          db 'Suerte: ', 0
+t_turns         db ' vueltas entre ', 0
+t_racers        db ' remeros', 10, 0
+t_born          db 'Nació ', 0
+t_again         db 'Ya nacieron todos.', 10, 'Vuelve ', 0
 t_deep          db 'demasiados bloques o paréntesis uno adentro de otro', 0
 
 align 8
@@ -3256,6 +3275,11 @@ exe_headers_end:
 
 align 8
 base:   file 'base.bin'
+mother_text: file 'madre.adn'
+MOTHER_SIZE = $ - mother_text
+        db 0
+new_rows: db 'FI nombre@b TX A', 10, 'FI valor@b @t A', 10
+new_rows_end:
 BASE_SIZE = $ - base
 
 align 8
@@ -3407,6 +3431,37 @@ nest_out    dq ?                ; see nidos.inc
 skipped_end dq ?
 key_link    dq ?
 nested      dd ?
+race_gate   dd ?                ; see suerte.inc
+racers      dd ?
+ngenes      dd ?                ; from here on, see madre.inc
+npool       dd ?
+most        dd ?                ; genes a child can have
+shape_line  dd ?
+ndata       dd ?
+nable       dd ?
+way_list    dd ?
+first_list  dd ?
+again       dd ?
+child_type  dd ?
+name_len    dd ?
+align 8
+luck        dq ?
+turns       dq ?
+genes       dq ?
+last_gene   dq ?
+pool        dq ?
+shape_ptr   dq ?
+strand      dq ?
+items       dq ?
+able        dq ?
+way         dq ?
+first       dq ?
+child       dq ?
+child_len   dq ?
+child_room  dq ?
+plain       dq ?
+plain_len   dq ?
+child_name  dq ?
 nests       dd ?
 nest_ids    dd ?
 zero_word   dd ?                ; always 0
@@ -3533,7 +3588,8 @@ macro imports_of table, [name] {
     db `name, 0 }
 align 8
 imports_of kernel_table, GetStdHandle, WriteFile, ReadFile, CreateFileW, CloseHandle, GetFileSizeEx, \
-           VirtualAlloc, GetConsoleOutputCP, SetConsoleOutputCP, GetCommandLineW, ExitProcess
+           VirtualAlloc, GetConsoleOutputCP, SetConsoleOutputCP, GetCommandLineW, ExitProcess, \
+           CreateThread, WaitForSingleObject, GetActiveProcessorCount, GetFileAttributesW, WideCharToMultiByte
 align 8
 imports_of shell_table, CommandLineToArgvW
 kernel_name db 'KERNEL32.DLL', 0

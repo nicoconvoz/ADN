@@ -1,0 +1,78 @@
+# Los genes de la madre (ver madre.inc). Una idea de Nicolás Astorga.
+#
+# Cada gen toma las filas que le llegan, un nombre y un valor cada una, y deja otras. Empieza con @, la letra que lo pide, cuántas
+# filas quedan (- una menos, / la mitad, = las mismas, 1 una sola) y su nombre. En lo que sigue, @a es el número de las filas que
+# llegan, @b el de las que deja, que ya están vacías, y @t su tipo, INT o DEC. Necesita dos filas o más, y tiene que terminar siempre.
+
+@BJ - vecinos
+Z i 1 A
+G i H< FH valor@a
+    Z j i BJ 1 A
+    FB nombre@b "(" OB LF nombre@a i OB "+" OB LF nombre@a j OB ")" A
+    FB valor@b LF valor@a i BJ LF valor@a j A
+    Z i i BJ 1 A
+TAA
+@BJ / espejo
+Z i 1 A
+Z j FH valor@a A
+G i H< j
+    FB nombre@b "(" OB LF nombre@a i OB "+" OB LF nombre@a j OB ")" A
+    FB valor@b LF valor@a i BJ LF valor@a j A
+    Z i i BJ 1 A
+    Z j j JB 1 A
+TAA
+@BJ = escalera
+I suma@b @t A
+Z i 1 A
+G i H<= FH valor@a
+    Z suma@b suma@b BJ LF valor@a i A
+    FB nombre@b "hasta " OB LF nombre@a i A
+    FB valor@b suma@b A
+    Z i i BJ 1 A
+TAA
+@BJ 1 todo
+I suma@b @t A
+Z i 1 A
+G i H<= FH valor@a
+    Z suma@b suma@b BJ LF valor@a i A
+    Z i i BJ 1 A
+TAA
+FB nombre@b "todo" A
+FB valor@b suma@b A
+@JB - vecinos
+Z i 1 A
+G i H< FH valor@a
+    Z j i BJ 1 A
+    FB nombre@b "(" OB LF nombre@a j OB "-" OB LF nombre@a i OB ")" A
+    FB valor@b LF valor@a j JB LF valor@a i A
+    Z i i BJ 1 A
+TAA
+@JB / espejo
+Z i 1 A
+Z j FH valor@a A
+G i H< j
+    FB nombre@b "(" OB LF nombre@a j OB "-" OB LF nombre@a i OB ")" A
+    FB valor@b LF valor@a j JB LF valor@a i A
+    Z i i BJ 1 A
+    Z j j JB 1 A
+TAA
+@JB = hasta el mayor
+Z mayor@b LF valor@a 1 A
+Z i 2 A
+G i H<= FH valor@a
+    S LF valor@a i H> mayor@b T Z mayor@b LF valor@a i A TAA
+    Z i i BJ 1 A
+TAA
+Z i 1 A
+G i H<= FH valor@a
+    FB nombre@b "a " OB LF nombre@a i OB " le falta" A
+    FB valor@b mayor@b JB LF valor@a i A
+    Z i i BJ 1 A
+TAA
+@V   final
+Z i 1 A
+G i H<= FH valor@a
+    V LF nombre@a i OB ":", LF valor@a i A
+    Z i i BJ 1 A
+TAA
+TGA

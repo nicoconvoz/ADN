@@ -1,4 +1,6 @@
 *.exe
 *.bin
+# los hijos de una semilla
+*_[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f].adn
 .atl/
 pruebas/z_*

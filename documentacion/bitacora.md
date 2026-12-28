@@ -1,5 +1,33 @@
 # Bitácora
 
+## Sin publicar: el ADN madre (2026-12-28)
+
+Es la idea con la que empezó el lenguaje. Nicolás la definió así: una secuencia mínima con la forma, sin saber qué va a ser, y otra
+aparte con los parámetros. La primera propuesta de Doc era que la misma semilla diera siempre el mismo programa, y él la cambió:
+dos corridas tienen que dar programas distintos, para sorprenderse con lo que inventa el lenguaje.
+
+**La suerte también es suya:** la compuerta del `G`, un número entre todos los remeros, sumado y pasado por un hash. Se midió antes de
+usarla, con 80 corridas de 8 carreras cada una, en el Pentium G5420:
+
+| Vueltas hasta la meta | Sumas distintas, 4 remeros | Con un solo procesador |
+|---|---|---|
+| 1.000 | 1 de 640 | 1 de 640 |
+| 10.000 | 21 | 47 |
+| 100.000 | 608 | 580 |
+| 1.000.000 | 640 | 598 |
+
+Con pocas vueltas no hay suerte: cada remero termina antes de que el otro se despierte, y la suma da siempre 1003. Se eligió un
+millón, que cuesta 0,6 ms por carrera, y ocho carreras por nacimiento. En 210 nacimientos hubo 210 sumas distintas y los siete genes
+salieron parejos (chi cuadrado 4,9 con 6 grados de libertad); con un solo procesador, 140 de 140 y 4,6.
+
+El hash es el que ya usaba el mapa conceptual. El nombre del hijo es el hash de su texto, y por eso alcanza con mirar si el archivo
+existe para saber si ya nació.
+
+**Pruebas:** `azar_madre.js` arma semillas al azar, lee qué genes dice tener cada hijo, hace la cuenta por su lado y la compara. También
+compila al hijo solo y, en familias chicas, comprueba que nazcan todos una vez antes de que vuelva alguno.
+`azar_madre.js suerte` mide si la suerte es pareja. Las cinco roturas hechas a propósito se notan; una, recién después de agregar el
+caso de la forma larga. Una sexta no se notaba porque ese código sobraba, y se sacó.
+
 ## 1.12.0: los contadores con comas, escritos de cualquier manera (2026-12-28)
 
 **Lo encontró Yui** al medir la 1.11.0: el mismo bucle, con la pregunta en la condición, no juntaba los contadores. Miró los

@@ -370,6 +370,43 @@ estar. Hay un ejemplo en [venn.adn](../ejemplos/venn.adn).
 - `H<` y `H>` conservan los repetidos. Los textos van por sus bytes: las mayúsculas antes que las minúsculas, y la ñ y las
   letras con tilde después de la z.
 
+## El ADN madre: un programa que nace distinto cada vez
+
+Idea de Nicolás Astorga. Se escriben dos secuencias, y la madre arma el programa. Hay un ejemplo en
+[madre.adn](../ejemplos/madre.adn).
+
+```
+BJ JB A
+nombre Ana Luis Eva Tito A
+edad 52 20 35 41 A
+```
+
+- **La forma** va primero: las letras de las cuentas con que se puede armar. No dice qué va a ser.
+- **Los parámetros** son listas. Los textos ponen los nombres de las filas y no hace falta escribirles comillas, salvo que lleven
+  espacios o estén todos en MAYÚSCULA. Un número puede ser una cuenta entre paréntesis: `(30 BJ 5)`.
+
+Al compilar, cada letra ofrece sus genes. La suerte elige una lista, qué genes y en qué orden, y lo que deja uno lo toma el que
+sigue. Compilada tres veces, esa semilla dio la suma de todas las edades; las sumas espejadas, Ana con Tito y Luis con Eva; y esas
+mismas sumas, en escalera y después juntas.
+
+| Letra | Genes |
+|---|---|
+| `BJ` | suma vecinos, espejados, en escalera o todo |
+| `JB` | resta vecinos o espejados, o cuánto le falta a cada uno para el mayor |
+
+- **La suerte sale de los remeros.** Corren todos, cada uno cuenta sus vueltas, y el primero que llega le cierra la compuerta a los
+  demás. Lo que remaron se suma y pasa por el hash del mapa conceptual. No se mira ningún reloj.
+- **El hijo queda escrito** al lado del `.exe`, en ADN, con el hash de su propio texto como nombre: `madre_7f75b4b0343b2d5b.adn`. Si
+  gusta, se compila ese archivo y vuelve a ser el mismo.
+- **Nadie nace dos veces** mientras su archivo siga ahí. Cuando ya nacieron todos, vuelve uno y lo avisa. Nunca se pisa un archivo.
+- **Siempre termina.** Cada gen termina, y un hijo lleva hasta tres, o tantos como letras tenga la forma si son más. Ese tres es
+  criterio, no medición. Repetir una letra le da más oportunidades.
+- Si hay textos, todas las listas llevan la misma cantidad. Sin textos, las filas se llaman `edad 1`, `edad 2`.
+- `BO`, `JO` y `OJ` todavía no tienen genes, y cada hijo usa una sola lista de números.
+- La madre hace cuentas correctas, pero no sabe si sirven: eso lo decide quien la mira.
+
+Los genes están escritos en ADN, en [madre.adn](../compilador/madre.adn).
+
 ## Bucles en una línea
 
 ```
@@ -422,7 +459,6 @@ ella. Mientras los lugares se pueden contar en el procesador, la posición es un
 El compilador reconoce la palabra `LOGAR` y avisa que falta.
 
 - `LOGAR`, el logaritmo.
-- El ADN madre, la semilla que hace crecer el programa.
 
 ## Cómo trabaja el compilador
 
