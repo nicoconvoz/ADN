@@ -1,5 +1,28 @@
 # Bitácora
 
+## Sin publicar: la madre dibuja y escribe (2026-12-28)
+
+Nicolás pidió llevarla a los gráficos, a ver qué dibuja, y que escriba lo que le venga en mente. Con cuatro temperaturas y cinco genes que
+nadie le ordenó, hizo un triángulo de flores hecho de triángulos de flores.
+
+**Un dibujo es otra clase de célula,** hecha de trazos: fila y columna donde empieza, donde termina, y color. Por eso los genes que lo
+giran o lo repiten se encadenan solos. Las letras también son trazos.
+
+Lo que hubo que resolver:
+
+1. **Nacían flacos.** Una célula de dibujo que leía un gen de sumar se quedaba muda. Ahora cada una lee sólo los genes de su tipo, como en
+   un cuerpo.
+2. **Se tapaban solos.** Sacar un trazo de cada tantos no servía: en una lista de tres, uno de cada tres es siempre el mismo. Ahora se
+   cuenta la tinta. Y se aclara antes de copiar, porque después se rompía la simetría.
+3. **ADN no podía leer las letras de un texto.** `Z letras LF t A` lo abre en una lista. Antes eso era un error que avisaba si faltaban los
+   paréntesis de una etiqueta guardada, `LF (f)`; ese aviso ya no está.
+
+**Medido:** 2.377 dibujos de semillas al azar, con sus trazos, colores y tinta en regla, y cada frase rehecha por otro programa. La forma
+de los trazos se miró a ojo, no contra otro cálculo. En la ventana, pasando dibujos cada 300 milésimos, hubo a lo sumo 2 destellos por
+segundo, y el tope es 3. Dormida, 0 milésimos de procesador en 2 segundos.
+
+Lo que no puede: saber si un dibujo es lindo. Eso lo decide quien borra o guarda al hijo.
+
 ## 1.15.0: la madre asocia sola (2026-12-28)
 
 Yui señaló que la madre sumaba precios con cantidades, y que podría aprender que precio por cantidad es importe. Doc propuso que se lo

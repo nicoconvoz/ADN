@@ -1,5 +1,8 @@
-# error: Error en la línea 4: eso no es una lista ni una matriz
+# espera: a . t x t
+# espera: -1
+# Sin paréntesis, un texto guardado no es una etiqueta: LF lo abre en letras
 M principal
 Z f "a.txt" A
 V LF f A
+V FH (f) A
 TGA

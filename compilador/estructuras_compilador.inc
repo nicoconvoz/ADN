@@ -160,6 +160,8 @@ read_place:                             ; LF name coordinates
         je read_file
         call is_crew
         je answer_or_greeting
+        call names_text
+        je read_letters
         call structure
         call note_read
         mov rbx, rax
@@ -179,6 +181,29 @@ read_place:                             ; LF name coordinates
         call emit_runtime
         mov [value_now], 0
         movzx eax, byte [rbx+V_TYPE]
+        pop r13
+        pop rbx
+        ret
+
+names_text:                             ; zero flag set if the current token is a variable with a text
+        cmp [tok], K_NAME
+        jne .end
+        call find_var
+        test rax, rax
+        jz .no
+        cmp dword [rax+V_TYPE], T_TX
+.end:   ret
+.no:    test rsp, rsp
+        ret
+
+read_letters:                           ; LF name, of a text: a new list with its letters
+        call value
+        mov ecx, r13d
+        call emit_line
+        runtime B_LETTERS
+        mov [value_now], 0
+        mov [owned], 1
+        mov eax, 100h + T_TX
         pop r13
         pop rbx
         ret

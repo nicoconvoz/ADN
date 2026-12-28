@@ -34,6 +34,17 @@ const genes = {
   suma_vecinos: ['BJ', '-', t => `${t}, de a dos vecinos`, near(add)], sobra_vecinos: ['OJ', '-', t => `lo que sobra de ${t} dividido el anterior`, near(mod)],
   suma_espejo: ['BJ', '/', t => `${t}, juntando las puntas`, ends(add)], puntas: ['JB', '/', t => `diferencia entre las puntas de ${t}`, ends(sub)],
   total: ['BJ', '1', t => `total de ${t}`, x => { const s = sum(x); return s && [s]; }], promedio: ['JO', '1', t => `promedio de ${t}`, x => { const s = sum(x), p = s && div(s, [BigInt(x.length), 1n]); return p && [p]; }] };
+// the ones that draw and the ones that write. A sentence takes the rows with their names, and what it is about
+const best = (x, f) => x.reduce((g, v, i) => f(v[0] * x[g][1] - x[g][0] * v[1]) ? i : g, 0), sign = v => v[0] > 0n ? 1 : v[0] < 0n ? -1 : 0, diffs = x => near(sub)(x).map(sign), letter = s => [...s];
+const draws = (told, two) => ['FV', 'd', told, null, two], again = (told, two) => ['FV', 'D', told, null, two], says = (told, op, two) => ['V', 't', told, op, two];
+Object.assign(genes, { camino: draws(t => `camino que avanza y dobla con ${t}`), camino_dos: draws((t, u) => `camino que avanza con ${t} y dobla con ${u}`, 2), flor: draws(t => `flor de ${t}`), anillos: draws(t => `anillos de ${t}`),
+  telar: draws(t => `telar de ${t}`), lazos: draws((t, u) => `lazos entre ${t} y ${u}`, 2), ciudad: draws(t => `ciudad de ${t}`), gira_tres: again(t => `${t}, tres veces en ronda`), gira_cinco: again(t => `${t}, cinco veces en ronda`),
+  gira_ocho: again(t => `${t}, ocho veces en ronda`), espejo: again(t => `${t}, con su espejo`), adentro: again(t => `${t}, una adentro de otra`), ramas: again(t => `${t}, en tres ramas`), juntos: again((t, u) => `${t} encima de ${u}`, 2),
+  gana: says(t => t, (t, n, x) => `Nadie le gana a ${n[best(x, d => d > 0n)]} en ${t}.`), ultimo: says(t => t, (t, n, x) => `En ${t}, nadie es más chico que ${n[best(x, d => d < 0n)]}, y no le importa.`),
+  baile: says(t => t, (t, n, x) => { const w = diffs(x).map(s => ['baja', 'descansa', 'sube'][s + 1]), z = w.pop(); return `${t}: ${w.length ? w.join(', ') + ' y ' : ''}${z}.`; }),
+  solo: says(t => t, (t, n, x) => { const g = best(x, d => d > 0n), s = sign(sub(add(x[g], x[g]), sum(x))); return `En ${t}, ` + (s > 0 ? `${n[g]} solo pasa a los demás juntos.` : s ? `los demás juntos pasan a ${n[g]}.` : `${n[g]} vale igual que los demás juntos.`); }),
+  cruza: says(t => t, (t, n, x) => { const a = letter(n[best(x, d => d > 0n)]), b = letter(n[best(x, d => d <= 0n)]); return `Si se cruzan ${a.join('')} y ${b.join('')}, nace ${a.slice(0, a.length + 1 >> 1).join('')}${b.slice(b.length >> 1).join('')}.`; }),
+  a_la_par: says(t => t, (t, n, x, u, y) => { const a = diffs(x), b = diffs(y); return `${t} y ${u} van para el mismo lado ${a.filter((s, i) => s === b[i]).length} de ${a.length} veces.`; }, 2) });
 const poolOf = letters => letters.flatMap(l => Object.keys(genes).filter(g => genes[g][0] === l));
 const show = v => { let [n, d] = v, x = n < 0n ? -n : n, i = x / d, r = x % d, f = '', k = 0; for (; r && k < 9; k++) { r *= 10n; f += r / d; r %= d; } if (r) f = f.slice(0, 2); f = f.replace(/0+$/, ''); return (n < 0n && (i || f) ? '-' : '') + i + (f && '.' + f); };
 const held = c => c.gene ? `(${c.title})` : c.title, same = (x, y) => x && y && x.length === y.length && x.every((v, i) => v[0] === y[i][0] && v[1] === y[i][1]);
@@ -51,10 +62,13 @@ const grow = (dna, life, lists, names, facts) => { // -> cells
   const kinds = kindsOf(lists, facts), known = kinds.map(key);
   const cells = lists.map((l, i) => ({ id: i, title: l.name, n: l.count, v: l.vals, w: l.vals, k: kinds[i], rows: lists.findIndex(x => x.count === l.count), names, life, pos: Math.floor(i * dna.length / lists.length), kids: [] }));
   for (let q = 0; q < cells.length; q++) { const c = cells[q]; if (!c.life || c.n < 2) continue;
-    for (const pos of [c.pos, (c.pos + (dna.length >> 1) + q) % dna.length]) { const g = dna[pos], [letter, how, tell, op, two] = genes[g]; let mate = null;
-      const fits = x => letter === 'BO' ? !Object.keys(c.k).some(y => c.k[y] && x.k[y]) : key(c.k) === key(x.k) || letter === 'JO' && known.includes(key(join(c.k, x.k, -1)));
+    for (let pos of [c.pos, (c.pos + (dna.length >> 1) + q) % dna.length]) { const hers = p => (genes[dna[p]][1] === 'D') === !!c.drawing; let left = dna.length; while (left && !hers(pos)) { pos = (pos + 1) % dna.length; left--; } if (!left) continue; // the first one that is for her
+      const g = dna[pos], [letter, how, tell, op, two] = genes[g], other = 'dDt'.includes(how); let mate = null;
+      const fits = x => other || (letter === 'BO' ? !Object.keys(c.k).some(y => c.k[y] && x.k[y]) : key(c.k) === key(x.k) || letter === 'JO' && known.includes(key(join(c.k, x.k, -1))));
       if (two) { for (let k = 1; k < cells.length && !mate; k++) { const x = cells[(q + k) % cells.length]; if (x.rows === c.rows && x.n === c.n && fits(x)) mate = x; } if (!mate) continue; }
       if (c.kids.some(k => k.gene === g && k.from === c && k.mate === mate)) continue;
+      if (other) { const kid = { id: cells.length, gene: g, from: c, mate, title: how === 'D' ? tell(c.title, mate?.title) : tell(held(c), mate && held(mate)), n: how === 't' ? 1 : 2, k: c.k, life: c.life - 1, pos: (pos + 1) % dna.length, kids: [], rows: how === 't' ? -2 : -1, names: [], drawing: how !== 't' };
+        if (how === 't') { wide = true; kid.says = op(c.title, c.names, c.w, mate?.title, mate?.w); wide = false; } cells.push(kid); c.kids.push(kid); if (mate) mate.used = true; continue; }
       const v = c.v && (!two || mate.v) ? op(c.v, mate?.v) : null, k = after(g, c.k, mate?.k);
       if (!v && ['JO', 'OJ'].includes(letter) && g !== 'promedio' && g !== 'de_a_dos') continue; // she cannot tell whether it divides by zero
       if (v && how === '=' && lists.some((l, i) => cells[i].rows === c.rows && key(k) === known[i] && same(v, l.vals))) continue; // that is already a list
@@ -64,7 +78,7 @@ const grow = (dna, life, lists, names, facts) => { // -> cells
       cells.push(kid); c.kids.push(kid); if (mate) mate.used = true; } }
   return cells; };
 const speak = (cells, lists, facts) => [...facts.map(f => f.list !== undefined ? `${lists[f.list].name} es ${spell(f.is, lists)}` : `${spell(f.is, lists)}: siempre ${show(f.always)}`),
-  ...cells.filter(c => !c.kids.length && !c.used).map(c => `${c.title}:\n` + c.w.map((v, i) => '    ' + (c.w.length === c.names.length ? `${c.names[i]}: ` : '') + show(v)).join('\n'))].join('\n');
+  ...cells.filter(c => !c.kids.length && !c.used && c.w).map(c => `${c.title}:\n` + c.w.map((v, i) => '    ' + (c.w.length === c.names.length ? `${c.names[i]}: ` : '') + show(v)).join('\n')), ...cells.filter(c => c.says).map(c => c.says)].join('\n');
 // what she says she learned: it has to be true
 const factsOf = (text, lists) => [...text.matchAll(/^# Aprendió: (\S+) = (.*)$/gm)].map(([, a, b]) => { const is = parse(b, lists), v = value(is, lists), list = lists.findIndex(l => l.name === a);
   if (list >= 0) { if (!same(v, lists[list].vals)) bad('aprendió mal', a, b); return { list, is }; }
@@ -87,10 +101,11 @@ if (lucky) {
   if (chi > 31.8 || turns.size < N * 0.9) { console.log('MAL: la suerte está cargada'); process.exit(1); } // 31.8 = one in 10,000 with 8 degrees
   process.exit(0);
 }
-let learned = 0, born = 0, whole = 0, heirs = 0, biggest = 0;
+process.env.ADN_SIN_VENTANA = '1'; let drawn = 0, strokes = 0, learned = 0, born = 0, whole = 0, heirs = 0, biggest = 0;
 for (let p = 0; p < N; p++) {
   clear();
   const few = p % 4 === 0, n = 2 + rnd(few ? 1 : 7), letters = few ? [pick(['BJ', 'JB', 'OJ'])] : Array.from({ length: 1 + rnd(5) }, () => pick(['BJ', 'JB', 'BO', 'JO', 'OJ']));
+  if (p % 4 === 1 || p % 4 === 2) letters.push('V'); if (p % 4 > 1) letters.splice(rnd(letters.length + 1), 0, 'FV');
   const texts = rnd(3), words = ['Ana', 'Luis', 'eva', 'Ñandú', 'Tito_2', 'MARÍA', 'x', 'Mendoza', 'A1'], names = Array.from({ length: n }, () => []), lists = [], body = [];
   for (let t = 0; t < texts; t++) body.push(`texto${t} ` + names.map(x => { const w = pick(words), q = rnd(3); x.push(q ? w : w + ' B'); return q ? w : `"${w} B"`; }).join(pick([' ', '\n  ', ' # nada A 5\n'])) + ' A');
   if (!rnd(4)) body.push('casado ' + names.map(() => pick(['si', 'no'])).join(' ') + ' A');
@@ -119,6 +134,16 @@ for (let p = 0; p < N; p++) {
       if (k.of.length) { const [x, y = x] = k.of.map(h => seen.get(`s_${h}.adn`)); if (!x || !y) bad('padres que no existen', k.of); let best = 99;
         for (let cut = 1; cut <= Math.max(1, x.length - 1); cut++) best = Math.min(best, k.dna.filter((g, i) => g !== (i < cut ? x : y)[i]).length); if (best > 2) bad('no se parece a sus padres', k.child); heirs++; }
       seen.set(k.child, k.dna); }
+    // every drawing: strokes of five numbers, with colours, and never so much ink that it hides itself
+    const shown = cells.filter(c => c.drawing && !c.kids.length && !c.used); if (shown.length) { const src = k.text.split('\n'), calls = src.filter(l => l.startsWith('MI dibujar'));
+      if (calls.join('\n') !== shown.map((c, i) => `MI dibujar ("${c.title}", celula${c.id}, frases, ${i + 1}, ${shown.length}) A`).join('\n')) bad(k.child, 'muestra otros dibujos', calls.join('\n'));
+      const out = path.join(dir, 'trazos.txt'), test = path.join(dir, 't.adn'); fs.writeFileSync(test, src.map(l => { const m = l.match(/^MI dibujar \(".*", (celula\d+),/); return m ? `FB "${out.replace(/\\/g, '/')}" ${m[1]} A` : l; }).join('\n')); fs.rmSync(out, { force: true });
+      if (!run(adn, [test, path.join(dir, 't.exe')]).ok) bad('no compila para mirar los trazos', k.child); const r = run(path.join(dir, 't.exe'), []); if (!r.ok) bad(k.child, r.text);
+      const lines = fs.readFileSync(out, 'utf8').trim().split('\n'); if (lines.length !== shown.length) bad(k.child, lines.length, 'dibujos y son', shown.length);
+      lines.forEach((l, i) => { const n = l.trim().split(/\s+/).map(Number), t = shown[i].title; if (n.length % 5 || n.length < 5 || !n.every(Number.isInteger)) bad(k.child, t, 'no son trazos', l.slice(0, 200)); let ink = 0, lo = [1e9, 1e9], hi = [-1e9, -1e9];
+        for (let j = 0; j < n.length; j += 5) { if (n[j + 4] <= 0 || n[j + 4] > 0xffffff) bad(k.child, t, 'color', n[j + 4]); for (const e of [0, 1]) { lo[e] = Math.min(lo[e], n[j + e], n[j + e + 2]); hi[e] = Math.max(hi[e], n[j + e], n[j + e + 2]); } }
+        const side = Math.max(hi[0] - lo[0], hi[1] - lo[1], 1); for (let j = 0; j < n.length; j += 5) ink += Math.max(Math.abs(n[j] - n[j + 2]), Math.abs(n[j + 1] - n[j + 3])) * 320 / side;
+        if (genes[shown[i].gene][1] === 'D' && ink > 320 * 320) bad(k.child, t, 'se tapa solo', ink); strokes += n.length / 5; }); drawn += shown.length; }
     const want = speak(cells, lists, facts), got = run(exe, []); if (!got.ok || got.text !== want) bad(k.child, '\nquiero', want, '\ndio', got.text);
     const c = run(adn, [path.join(dir, k.child), path.join(dir, 'k.exe')]); if (!c.ok) bad('el hijo solo no compila', c.text);
     if (run(path.join(dir, 'k.exe'), []).text !== want) bad('el hijo solo dice otra cosa', k.child); born++;
@@ -152,5 +177,5 @@ for (let p = 0; p < N; p++) {
 // the genes stay in the compiler: they do not travel inside the programs
 fs.writeFileSync(file, 'M principal\nV 1 A\nTGA\n'); if (!run(adn, [file, exe]).ok || fs.readFileSync(exe).includes('@BJ')) bad('los genes viajan en cada programa');
 fs.rmSync(dir, { recursive: true });
-if (!whole || !heirs && N > 1 || !learned && N > 20 || biggest < 9 && N > 5) { console.log('MAL: no se probó todo', whole, heirs, biggest); process.exit(1); }
-console.log(`bien: ${N} semillas, ${born} nacimientos, ${heirs} con padres, ${whole} familias chicas, ${learned} veces aprendió algo, el mayor de ${biggest} células`);
+if (!whole || !heirs && N > 1 || !drawn && N > 5 || !learned && N > 20 || biggest < 9 && N > 5) { console.log('MAL: no se probó todo', whole, heirs, biggest); process.exit(1); }
+console.log(`bien: ${N} semillas, ${born} nacimientos, ${heirs} con padres, ${whole} familias chicas, ${learned} veces aprendió algo, el mayor de ${biggest} células, ${drawn} dibujos con ${strokes} trazos`);

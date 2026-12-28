@@ -82,7 +82,7 @@ table:
         dd rt_file_wait
         dd crew_on, rt_give, rt_row, rt_hire, rt_answer, rt_row_count, rt_row_wait, rt_box, rt_say, rt_heard, rt_greeting
         dd rt_venn, rt_order, rt_some
-        dd rt_hire_more, rt_greet, rt_calm, rt_taken, rt_hire_part, crew_room
+        dd rt_hire_more, rt_greet, rt_calm, rt_taken, rt_hire_part, crew_room, rt_letters
 
 align 8
 imports:

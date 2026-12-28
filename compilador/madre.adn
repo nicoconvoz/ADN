@@ -4,7 +4,12 @@
 # (- una menos, / la mitad, = las mismas, 1 una sola) y su nombre. Cada letra tiene uno solo de cada clase, y otro que toma dos células;
 # así la madre sabe qué cuenta hace cada uno (ver compute en asocia.inc). El orden es el orden en que prueba al asociar. El renglón que sigue dice en castellano qué hizo: @x es lo que
 # hacía la célula, y si aparece @y, el gen toma además las filas de otra célula, y. @t es el tipo de los números, INT o DEC.
-# Recibe dos filas o más y tiene que terminar siempre. Los N dan los nombres de las filas nuevas, y V muestra una célula.
+# Recibe dos filas o más y tiene que terminar siempre. Los N dan los nombres de las filas nuevas, y M muestra una célula.
+#
+# Los de FV dibujan y los de V escriben. Un dibujo es una célula hecha de trazos, y cada trazo son cinco números: fila y columna donde
+# empieza, fila y columna donde termina, y color. En vez de las filas que quedan, d hace un dibujo con números, D hace un dibujo con otro,
+# y t hace una frase. La frase recibe además cómo se llama lo que mira, y las filas. Los de letra D ayudan a los de FV.
+# Los que copian empiezan por aclarar, para que un dibujo no se tape solo ni crezca sin fin.
 
 @BJ = suma_dos
 @x más @y
@@ -224,7 +229,7 @@ G i H<= FH n JO 2
     Z i i BJ 1 A
 TAA
 TAG r A
-@V  = mostrar
+@M  = mostrar
 -
 L titulo TX, n FI TX, x FI @t A
 V titulo OB ":" A
@@ -235,5 +240,616 @@ G i H<= FH x
     S corto P v T Z corto DEC (v, 2) A TAA
     S FH n H== FH x T V "   ", LF n i OB ":", corto A Y V "   ", corto A TAA
     Z i i BJ 1 A
+TAA
+TAG A
+@D  + seno
+-
+L grados INT A
+# parábola de Bhaskara: el seno por 10000
+Z g (grados OJ 360 BJ 360) OJ 360 A
+Z signo 1 A
+S g H> 180 T
+    Z g g JB 180 A
+    Z signo JB 1 A
+TAA
+Z m g BO (180 JB g) A
+TAG signo BO 40000 BO m JO (40500 JB m) A
+@D  + tinta
+-
+L k INT A
+# de azul, 0, a rojo, 1000
+Z h 960 JB k BO 960 JO 1000 A
+Z d h OJ 240 BO 185 JO 240 A
+S h H< 240 T TAG 16711750 BJ (70 BJ d) BO 256 A TAA
+S h H< 480 T TAG (255 JB d) BO 65536 BJ 65350 A TAA
+S h H< 720 T TAG 4652800 BJ 70 BJ d A TAA
+S h H< 960 T TAG 4587775 BJ (255 JB d) BO 256 A TAA
+TAG 4605695 A
+@D  + partes
+-
+L x FI @t A
+# el tamaño de cada uno, si el mayor mide 1000
+FI r INT A
+I mayor @t A
+Z i 1 A
+G i H<= FH x
+    Z v LF x i A
+    S v H< 0 T Z v JB v A TAA
+    S v H> mayor T Z mayor v A TAA
+    Z i i BJ 1 A
+TAA
+Z i 1 A
+G i H<= FH x
+    Z v LF x i A
+    S v H< 0 T Z v JB v A TAA
+    S mayor H== 0 T FB r 0 A Y FB r INT (v BO 1000 JO mayor) A TAA
+    Z i i BJ 1 A
+TAA
+TAG r A
+@D  + giros
+-
+L x FI @t A
+FI r INT A
+Z i 1 A
+G i H<= FH x
+    FB r INT (LF x i) OJ 360 A
+    Z i i BJ 1 A
+TAA
+TAG r A
+@D  + andar
+-
+L largo FI INT, giro FI INT A
+FI r INT A
+Z hacia 0 A
+Z f 0 A
+Z c 0 A
+Z sigue si A
+G sigue
+    Z i 1 A
+    G i H<= FH largo
+        FB r f A
+        FB r c A
+        Z f f JB LF largo i BO MI seno (hacia BJ 90) JO 10000 A
+        Z c c BJ LF largo i BO MI seno (hacia) JO 10000 A
+        FB r f A
+        FB r c A
+        FB r MI tinta (LF largo i) A
+        Z hacia (hacia BJ LF giro i) OJ 360 A
+        Z i i BJ 1 A
+    TAA
+    Z sigue hacia P 0 A
+TAA
+TAG r A
+@D  + aclarar
+-
+L x FI INT, veces INT A
+# Antes de gastar en copias la tinta de x tantas milésimas de veces: si cubriría más de la mitad del cuadro, quedan menos trazos.
+# Se hace antes de copiar para que las copias sean iguales. La mitad es un criterio, no una medición.
+# El cuadro mide 320 puntos: ningún trazo gasta menos de uno.
+Z f1 LF x 1 A
+Z f2 f1 A
+Z c1 LF x 2 A
+Z c2 c1 A
+Z i 1 A
+G i H< FH x
+    Z f LF x i A
+    Z c LF x (i BJ 1) A
+    S f H< f1 T Z f1 f A TAA
+    S f H> f2 T Z f2 f A TAA
+    S c H< c1 T Z c1 c A TAA
+    S c H> c2 T Z c2 c A TAA
+    Z i i BJ 5 A
+TAA
+Z lado f2 JB f1 BJ 1 A
+S c2 JB c1 H> lado T Z lado c2 JB c1 A TAA
+FI tinta INT A
+Z gasto 0 A
+Z i 0 A
+G i H< FH x
+    Z f LF x (i BJ 1) JB LF x (i BJ 3) A
+    Z c LF x (i BJ 2) JB LF x (i BJ 4) A
+    S f H< 0 T Z f JB f A TAA
+    S c H< 0 T Z c JB c A TAA
+    S c H> f T Z f c A TAA
+    Z f f BO 320 A
+    S f H< lado T Z f lado A TAA
+    FB tinta f A
+    Z gasto gasto BJ f A
+    Z i i BJ 5 A
+TAA
+Z gasto gasto BO veces A
+Z entra lado BO 51200000 A
+S gasto H<= entra T TAG x A TAA
+# cada trazo trae su parte de la tinta que entra, y se dibuja cuando alcanza para él
+FI r INT A
+Z queda 0 A
+Z i 0 A
+G i H< FH x
+    Z f LF tinta (i JO 5 BJ 1) A
+    Z queda queda BJ f BO entra A
+    S queda H> 0 T
+        Z queda queda JB f BO gasto A
+        Z k 1 A
+        G k H<= 5
+            FB r LF x (i BJ k) A
+            Z k k BJ 1 A
+        TAA
+    TAA
+    Z i i BJ 5 A
+TAA
+TAG r A
+@D  + girar
+-
+L todo FI INT, veces INT A
+Z x MI aclarar (todo, veces BO 1000) A
+FI r INT A
+Z k 0 A
+G k H< veces
+    Z s MI seno (k BO 360 JO veces) A
+    Z c MI seno (k BO 360 JO veces BJ 90) A
+    Z i 0 A
+    G i H< FH x
+        FB r (LF x (i BJ 1) BO c JB LF x (i BJ 2) BO s) JO 10000 A
+        FB r (LF x (i BJ 1) BO s BJ LF x (i BJ 2) BO c) JO 10000 A
+        FB r (LF x (i BJ 3) BO c JB LF x (i BJ 4) BO s) JO 10000 A
+        FB r (LF x (i BJ 3) BO s BJ LF x (i BJ 4) BO c) JO 10000 A
+        FB r LF x (i BJ 5) A
+        Z i i BJ 5 A
+    TAA
+    Z k k BJ 1 A
+TAA
+TAG r A
+@FV d camino
+camino que avanza y dobla con @x
+L x FI @t A
+Z largo MI partes (x) A
+Z giro MI giros (x) A
+TAG MI andar (largo, giro) A
+@FV d camino_dos
+camino que avanza con @x y dobla con @y
+L x FI @t, y FI @t A
+Z largo MI partes (x) A
+Z giro MI giros (y) A
+TAG MI andar (largo, giro) A
+@FV d flor
+flor de @x
+L x FI @t A
+Z p MI partes (x) A
+Z n FH x A
+FI r INT A
+Z i 1 A
+G i H<= n
+    Z f 0 A
+    Z c 0 A
+    Z t 1 A
+    G t H<= 24
+        Z radio (LF p i) BO MI seno (t BO 180 JO 24) JO 10000 A
+        Z a (360 BO 24 BO i BJ 360 BO t) JO (24 BO n) A
+        FB r f A
+        FB r c A
+        Z f JB radio BO MI seno (a BJ 90) JO 10000 A
+        Z c radio BO MI seno (a) JO 10000 A
+        FB r f A
+        FB r c A
+        FB r MI tinta (LF p i) A
+        Z t t BJ 1 A
+    TAA
+    Z i i BJ 1 A
+TAA
+TAG r A
+@FV d anillos
+anillos de @x
+L x FI @t A
+Z p MI partes (x) A
+FI r INT A
+Z i 1 A
+G i H<= FH x
+    Z a 0 A
+    G a H< 360
+        FB r LF p i BO MI seno (a BJ 90) JO 10000 A
+        FB r LF p i BO MI seno (a) JO 10000 A
+        FB r LF p i BO MI seno (a BJ 95) JO 10000 A
+        FB r LF p i BO MI seno (a BJ 5) JO 10000 A
+        FB r MI tinta (LF p i) A
+        Z a a BJ 5 A
+    TAA
+    Z i i BJ 1 A
+TAA
+TAG r A
+@FV d telar
+telar de @x
+L x FI @t A
+Z p MI partes (x) A
+Z g MI giros (x) A
+FI r INT A
+Z i 1 A
+G i H<= FH x
+    Z a 0 A
+    G a H< 360
+        Z b a BO LF g i OJ 360 A
+        FB r 10 BO MI seno (a BJ 90) JO 100 A
+        FB r 10 BO MI seno (a) JO 100 A
+        FB r 10 BO MI seno (b BJ 90) JO 100 A
+        FB r 10 BO MI seno (b) JO 100 A
+        FB r MI tinta (LF p i) A
+        Z a a BJ 5 A
+    TAA
+    Z i i BJ 1 A
+TAA
+TAG r A
+@FV d lazos
+lazos entre @x y @y
+L x FI @t, y FI @t A
+Z p MI partes (x) A
+Z g MI giros (x) A
+Z h MI giros (y) A
+FI r INT A
+Z i 1 A
+G i H<= FH x
+    Z u LF g i OJ 7 BJ 8 A
+    Z v LF h i OJ 7 BJ 8 A
+    Z a 0 A
+    G a H< 360
+        FB r MI seno (a BO u BJ 90) JO 10 A
+        FB r MI seno (a BO v) JO 10 A
+        FB r MI seno ((a BJ 2) BO u BJ 90) JO 10 A
+        FB r MI seno ((a BJ 2) BO v) JO 10 A
+        FB r MI tinta (LF p i) A
+        Z a a BJ 2 A
+    TAA
+    Z i i BJ 1 A
+TAA
+TAG r A
+@FV d ciudad
+ciudad de @x
+L x FI @t A
+Z p MI partes (x) A
+Z ancho 2000 JO FH x A
+FI r INT A
+Z i 1 A
+G i H<= FH x
+    Z c (i JB 1) BO ancho JB 1000 A
+    Z d c BJ ancho BO 4 JO 5 A
+    Z f 1000 JB LF p i A
+    Z t MI tinta (LF p i) A
+    FI s 1000 c f c t f c f d t f d 1000 d t 1000 d 1000 c t A
+    Z k 1 A
+    G k H<= 20
+        FB r LF s k A
+        Z k k BJ 1 A
+    TAA
+    Z i i BJ 1 A
+TAA
+TAG r A
+@FV D gira_tres
+@x, tres veces en ronda
+L x FI INT A
+TAG MI girar (x, 3) A
+@FV D gira_cinco
+@x, cinco veces en ronda
+L x FI INT A
+TAG MI girar (x, 5) A
+@FV D gira_ocho
+@x, ocho veces en ronda
+L x FI INT A
+TAG MI girar (x, 8) A
+@FV D espejo
+@x, con su espejo
+L todo FI INT A
+Z x MI aclarar (todo, 2000) A
+Z r x A
+Z i 0 A
+G i H< FH x
+    FB r LF x (i BJ 1) A
+    FB r JB LF x (i BJ 2) A
+    FB r LF x (i BJ 3) A
+    FB r JB LF x (i BJ 4) A
+    FB r LF x (i BJ 5) A
+    Z i i BJ 5 A
+TAA
+TAG r A
+@FV D adentro
+@x, una adentro de otra
+L todo FI INT A
+Z x MI aclarar (todo, 3500) A
+Z r x A
+Z k 1000 A
+Z i 0 A
+G k H> 200
+    Z k k BO 3 JO 4 A
+    Z i 0 A
+    G i H< FH x
+        FB r LF x (i BJ 1) BO k JO 1000 A
+        FB r LF x (i BJ 2) BO k JO 1000 A
+        FB r LF x (i BJ 3) BO k JO 1000 A
+        FB r LF x (i BJ 4) BO k JO 1000 A
+        FB r LF x (i BJ 5) A
+        Z i i BJ 5 A
+    TAA
+TAA
+TAG r A
+@FV D ramas
+@x, en tres ramas
+L todo FI INT A
+Z x MI aclarar (todo, 1500) A
+# cada copia mide la mitad, y se corre la mitad de lo que mide el dibujo desde su centro
+Z m 1 A
+Z i 1 A
+G i H<= FH x
+    S i OJ 5 P 0 T
+        S LF x i H> m T Z m LF x i A TAA
+        S JB LF x i H> m T Z m JB LF x i A TAA
+    TAA
+    Z i i BJ 1 A
+TAA
+FI r INT A
+FI f (JB m JO 2) (m JO 2) (m JO 2) A
+FI c 0 (JB m JO 2) (m JO 2) A
+Z k 1 A
+G k H<= 3
+    Z i 0 A
+    G i H< FH x
+        FB r LF x (i BJ 1) JO 2 BJ LF f k A
+        FB r LF x (i BJ 2) JO 2 BJ LF c k A
+        FB r LF x (i BJ 3) JO 2 BJ LF f k A
+        FB r LF x (i BJ 4) JO 2 BJ LF c k A
+        FB r LF x (i BJ 5) A
+        Z i i BJ 5 A
+    TAA
+    Z k k BJ 1 A
+TAA
+TAG r A
+@FV D juntos
+@x encima de @y
+L uno FI INT, otro FI INT A
+Z x MI aclarar (uno, 2000) A
+Z r MI aclarar (otro, 2000) A
+Z i 1 A
+G i H<= FH x
+    FB r LF x i A
+    Z i i BJ 1 A
+TAA
+TAG r A
+@V  t gana
+quién gana en @x
+L titulo TX, n FI TX, x FI @t A
+Z g 1 A
+Z i 2 A
+G i H<= FH x
+    S LF x i H> LF x (g) T Z g i A TAA
+    Z i i BJ 1 A
+TAA
+TAG "Nadie le gana a " OB LF n g OB " en " OB titulo OB "." A
+@V  t ultimo
+quién es el más chico en @x
+L titulo TX, n FI TX, x FI @t A
+Z g 1 A
+Z i 2 A
+G i H<= FH x
+    S LF x i H< LF x (g) T Z g i A TAA
+    Z i i BJ 1 A
+TAA
+TAG "En " OB titulo OB ", nadie es más chico que " OB LF n g OB ", y no le importa." A
+@V  t baile
+el baile de @x
+L titulo TX, n FI TX, x FI @t A
+Z t titulo OB ": " A
+Z i 2 A
+G i H<= FH x
+    S i H> 2 T S i H== FH x T Z t t OB " y " A Y Z t t OB ", " A TAA TAA
+    S LF x i H> LF x (i JB 1) T Z t t OB "sube" A
+    KR LF x i H< LF x (i JB 1) T Z t t OB "baja" A
+    DE Z t t OB "descansa" A TAA
+    Z i i BJ 1 A
+TAA
+TAG t OB "." A
+@V  t solo
+si uno solo pasa a los demás en @x
+L titulo TX, n FI TX, x FI @t A
+Z g 1 A
+Z suma LF x 1 A
+Z i 2 A
+G i H<= FH x
+    Z suma suma BJ LF x i A
+    S LF x i H> LF x (g) T Z g i A TAA
+    Z i i BJ 1 A
+TAA
+S LF x g BO 2 H> suma T TAG "En " OB titulo OB ", " OB LF n g OB " solo pasa a los demás juntos." A TAA
+S LF x g BO 2 H== suma T TAG "En " OB titulo OB ", " OB LF n g OB " vale igual que los demás juntos." A TAA
+TAG "En " OB titulo OB ", los demás juntos pasan a " OB LF n g OB "." A
+@V  t cruza
+el hijo de dos en @x
+L titulo TX, n FI TX, x FI @t A
+Z g 1 A
+Z h 1 A
+Z i 2 A
+G i H<= FH x
+    S LF x i H> LF x (g) T Z g i A TAA
+    S LF x i H<= LF x (h) T Z h i A TAA
+    Z i i BJ 1 A
+TAA
+Z padre LF n g A
+Z madre LF n h A
+Z a LF padre A
+Z b LF madre A
+Z t "" A
+Z i 1 A
+G i H<= (FH a BJ 1) JO 2
+    Z t t OB LF a i A
+    Z i i BJ 1 A
+TAA
+Z i FH b JO 2 BJ 1 A
+G i H<= FH b
+    Z t t OB LF b i A
+    Z i i BJ 1 A
+TAA
+TAG "Si se cruzan " OB padre OB " y " OB madre OB ", nace " OB t OB "." A
+@V  t a_la_par
+@x y @y, a la par
+L titulo TX, otro TX, n FI TX, x FI @t, y FI @t A
+Z igual 0 A
+Z i 2 A
+G i H<= FH x
+    Z a LF x i JB LF x (i JB 1) A
+    Z b LF y i JB LF y (i JB 1) A
+    S a BO b H> 0 NQ (a H== 0 C b H== 0) T Z igual igual BJ 1 A TAA
+    Z i i BJ 1 A
+TAA
+TAG titulo OB " y " OB otro OB " van para el mismo lado " OB igual OB " de " OB (FH x JB 1) OB " veces." A
+@D  + escribir
+-
+L t TX, desde INT, color INT A
+# cada letra son trazos en una grilla de 5 por 9: columna y fila, 99 levanta la tiza y 100 termina la letra
+Z todas "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ.,:;()-/%_+?!¿¡áéóúíñüÁÉÍÓÚÑ" A
+Z abc LF todas A
+FI puntos 10 30 41 45 36 16 5 1 10 99 32 14 100 11 20 26 99 16 36 100 1 10 30 41 42 6 46 100 0 40 23 33 44 45 36 16 5 100 36 30 4 44 100 40 0 2 32 43 45 36 6 100 30 10 1 5 16 36 45 44 33 3 100 0 40 16 100 13 2 1 10 30 41 42 33 13 4 5 16 36 45 44 33 100 43 13 2 1 10 30 41 45 36 16 100 12 32 43 46 16 5 14 44 100 0 6 36 45 43 32 2 100 42 12 3 5 16 46 100 40 46 16 5 3 12 42 100 4 44 43 32 12 3 5 16 36 100 40 20 11 16 99 3 33 100 46 16 5 3 12 42 47 38 8 100 0 6 99 3 12 32 43 46 100 22 26 99 20 20 100 32 37 28 8 99 30 30 100 0 6 99 42 4 99 14 46 100 20 25 36 100 2 6 99 3 12 23 26 99 23 32 43 46 100 2 6 99 3 12 32 43 46 100 12 32 43 45 36 16 5 3 12 100 8 2 32 43 45 36 6 100 48 42 12 3 5 16 46 100 2 6 99 4 22 42 100 42 12 3 14 34 45 36 6 100 10 15 26 36 99 2 32 100 2 5 16 36 45 99 42 46 100 2 26 42 100 2 16 24 36 42 100 2 46 99 42 6 100 2 5 16 46 99 42 47 38 8 100 2 42 6 46 100 6 2 20 42 46 99 4 44 100 0 6 36 45 44 33 3 99 0 30 41 42 33 100 41 30 10 1 5 16 36 45 100 0 6 26 44 42 20 0 100 40 0 6 46 99 3 33 100 40 0 6 99 3 33 100 41 30 10 1 5 16 36 45 43 23 100 0 6 99 40 46 99 3 43 100 10 30 99 20 26 99 16 36 100 40 45 36 16 5 100 0 6 99 40 3 46 100 0 6 46 100 6 0 23 40 46 100 6 0 46 40 100 10 30 41 45 36 16 5 1 10 100 6 0 30 41 42 33 3 100 10 30 41 45 36 16 5 1 10 99 24 46 100 6 0 30 41 42 33 3 99 23 46 100 41 30 10 1 2 13 33 44 45 36 16 5 100 0 40 99 20 26 100 0 5 16 36 45 40 100 0 26 40 100 0 16 23 36 40 100 0 46 99 40 6 100 0 23 40 99 23 26 100 0 40 6 46 100 26 26 100 25 17 100 23 23 99 26 26 100 23 23 99 25 17 100 30 21 25 36 100 10 21 25 16 100 13 33 100 40 6 100 40 6 99 0 0 99 46 46 100 6 46 100 22 26 99 4 44 100 1 10 30 41 23 24 99 26 26 100 20 24 99 26 26 100 20 20 99 22 23 5 16 36 45 100 20 20 99 22 26 100 12 32 43 46 16 5 14 44 99 30 21 100 4 44 43 32 12 3 5 16 36 99 30 21 100 12 32 43 45 36 16 5 3 12 99 30 21 100 2 5 16 36 45 99 42 46 99 30 21 100 22 26 99 30 21 100 2 6 99 3 12 32 43 46 99 1 10 31 40 100 2 5 16 36 45 99 42 46 99 10 10 99 30 30 100 6 4 22 44 46 99 5 45 99 30 21 100 42 2 6 46 99 4 34 99 30 21 100 12 32 99 22 26 99 16 36 99 30 21 100 12 32 43 45 36 16 5 3 12 99 30 21 100 2 5 16 36 45 42 99 30 21 100 6 2 46 42 99 1 10 31 40 100 A
+FI empieza 1 A
+Z i 1 A
+G i H< FH puntos
+    S LF puntos i H== 100 T FB empieza i BJ 1 A TAA
+    Z i i BJ 1 A
+TAA
+FI r INT A
+Z l LF t A
+Z f desde A
+Z c 6 A
+Z i 1 A
+G i H<= FH l
+    Z letra LF l i A
+    S letra H== " " T
+        # si la palabra que sigue no entra, va al otro renglón
+        Z j i BJ 1 A
+        G j H<= FH l C LF l j P " "
+            Z j j BJ 1 A
+        TAA
+        Z c c BJ 6 A
+        S c BJ (j JB i) BO 6 H> 594 T
+            Z c 6 A
+            Z f f BJ 12 A
+        TAA
+    Y
+        Z k 1 A
+        G k H< FH abc C LF abc k P letra
+            Z k k BJ 1 A
+        TAA
+        S c H> 594 T
+            Z c 6 A
+            Z f f BJ 12 A
+        TAA
+        Z k LF empieza k A
+        Z antes 99 A
+        G LF puntos k H< 100
+            Z q LF puntos k A
+            S q P 99 C antes P 99 T
+                FB r f BJ antes OJ 10 A
+                FB r c BJ antes JO 10 A
+                FB r f BJ q OJ 10 A
+                FB r c BJ q JO 10 A
+                FB r color A
+            TAA
+            Z antes q A
+            Z k k BJ 1 A
+        TAA
+        Z c c BJ 6 A
+    TAA
+    Z i i BJ 1 A
+TAA
+TAG r A
+@D  + dibujar
+-
+L titulo TX, d FI INT, frases FI TX, cual INT, cuantos INT A
+# entra justo en 320 por 580, sin deformarse
+FI s INT A
+S FH d H> 0 T
+    Z f1 LF d 1 A
+    Z f2 f1 A
+    Z c1 LF d 2 A
+    Z c2 c1 A
+    Z i 0 A
+    G i H< FH d
+        Z k 1 A
+        G k H< 4
+            Z f LF d (i BJ k) A
+            Z c LF d (i BJ k BJ 1) A
+            S f H< f1 T Z f1 f A TAA
+            S f H> f2 T Z f2 f A TAA
+            S c H< c1 T Z c1 c A TAA
+            S c H> c2 T Z c2 c A TAA
+            Z k k BJ 2 A
+        TAA
+        Z i i BJ 5 A
+    TAA
+    Z alto f2 JB f1 BJ 1 A
+    Z ancho c2 JB c1 BJ 1 A
+    # por una fracción: arriba sobre abajo
+    Z arriba 320 A
+    Z abajo alto A
+    S ancho BO 320 H> alto BO 580 T
+        Z arriba 580 A
+        Z abajo ancho A
+    TAA
+    Z i 0 A
+    G i H< FH d
+        FB s 170 BJ (LF d (i BJ 1) BO 2 JB f1 JB f2) BO arriba JO (abajo BO 2) A
+        FB s 300 BJ (LF d (i BJ 2) BO 2 JB c1 JB c2) BO arriba JO (abajo BO 2) A
+        FB s 170 BJ (LF d (i BJ 3) BO 2 JB f1 JB f2) BO arriba JO (abajo BO 2) A
+        FB s 300 BJ (LF d (i BJ 4) BO 2 JB c1 JB c2) BO arriba JO (abajo BO 2) A
+        FB s LF d (i BJ 5) A
+        Z i i BJ 5 A
+    TAA
+TAA
+Z fila 340 A
+S FH frases H> 0 T
+    Z e MI escribir (LF frases ((cual JB 1) OJ FH frases BJ 1), fila, 16777215) A
+    Z i 1 A
+    G i H<= FH e
+        S i OJ 5 H== 1 C LF e i H> fila T Z fila LF e i A TAA
+        FB s LF e i A
+        Z i i BJ 1 A
+    TAA
+    Z fila 340 BJ (fila JB 340) JO 12 BO 12 BJ 16 A
+TAA
+Z e MI escribir (cual OB " de " OB cuantos OB ": " OB titulo, fila, 10526880) A
+Z i 1 A
+G i H<= FH e
+    FB s LF e i A
+    Z i i BJ 1 A
+TAA
+# crece trazo por trazo, en unos tres segundos
+FII p (400, 600) Z 0 A
+FI paso INT A
+Z juntos (FH s JO 450 BJ 1) BO 5 A
+Z hasta 0 A
+Z i 0 A
+Z sigue si A
+G sigue
+    S i H< FH s T
+        Z hasta hasta BJ juntos A
+        S hasta H> FH s T Z hasta FH s A TAA
+        G i H< hasta
+            Z f LF s (i BJ 1) A
+            Z c LF s (i BJ 2) A
+            Z df LF s (i BJ 3) JB f A
+            Z dc LF s (i BJ 4) JB c A
+            Z color LF s (i BJ 5) A
+            Z n 1 A
+            S df H> n T Z n df A TAA
+            S JB df H> n T Z n JB df A TAA
+            S dc H> n T Z n dc A TAA
+            S JB dc H> n T Z n JB dc A TAA
+            Z k 0 A
+            G k H<= n
+                Z ff f BJ df BO k JO n A
+                Z cc c BJ dc BO k JO n A
+                S ff H> 0 C ff H<= 400 C cc H> 0 C cc H<= 600 T FZ p (ff, cc) color A TAA
+                Z k k BJ 1 A
+            TAA
+            Z i i BJ 5 A
+        TAA
+        FV p A
+    TAA
+    S i H< FH s T FL paso 33 A Y FL paso A TAA
+    # un clic o una tecla pasa al que sigue
+    S (LF paso 1 H== 2 NQ LF paso 1 H== 7) C cual H< cuantos T Z sigue no A TAA
 TAA
 TAG A

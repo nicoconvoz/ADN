@@ -106,6 +106,7 @@ cubo, `FX` diez dimensiones. Los lugares se cuentan desde 1. Hay un ejemplo en [
 | `FZ x 2 valor A` / `FZ m (2, 3) valor A` | cambia un lugar |
 | `FB x valor A` / `FJ x A` | agrega al final; saca el último |
 | `FH x` / `FH (m, 2)` | largo; tamaño de esa dimensión |
+| `Z letras LF t A` | si `t` es un texto guardado, la lista de sus letras |
 | `Z b a A` | copia: después, cambiar una no toca la otra |
 
 Una función recibe y devuelve listas y matrices (`L x FI INT A`). Lo que entra por `L` se presta para leer; para
@@ -411,6 +412,23 @@ que salió, hasta que una lista resulta ser la cuenta de otras, o algo da siempr
   cantidad. Dos listas son lo mismo si sus nombres empiezan con la misma palabra, `precio_lunes` y `precio_martes`, o si lo aprendió
   de los números. Multiplicar junta dos cosas distintas, y dividir las separa.
 - Un gen que podría dividir por cero queda callado, y también el que volvería a hacer una lista que ya está.
+**Dibuja y escribe.** Dos letras más en la forma, y se ve en [dibuja.adn](../ejemplos/dibuja.adn):
+
+| Letra | Genes que pide |
+|---|---|
+| `FV` | hace con una lista un camino, una flor, anillos, un telar, lazos o una ciudad; y con un dibujo, lo repite en ronda, le agrega su espejo, lo mete adentro de sí mismo, lo abre en tres ramas o lo pone encima de otro |
+| `V` | escribe una frase cierta sobre una lista: quién gana, quién es el más chico, cómo sube y baja, si uno solo pasa a los demás, si dos listas van para el mismo lado, y qué nombre nacería al cruzar dos |
+
+- **Un dibujo también es una célula,** hecha de trazos, así que crece como las cuentas. Cada célula lee sólo los genes de su tipo: si el
+  que le toca no es para ella, lee el que sigue.
+- **Los números mandan:** el valor da el tamaño y el color, del azul al rojo, y en un camino dice cuántos grados dobla.
+- Los dibujos se muestran de a uno y crecen trazo por trazo, con una frase y su nombre abajo, escritos a mano. Un clic o una tecla de
+  letra pasa al que sigue. Las frases salen también por la consola.
+- Si las copias fueran a tapar más de la mitad del cuadro, el dibujo pierde trazos antes de copiarse. La mitad es un criterio.
+- Van con la protección de brillo de la ventana, y cuando el dibujo termina de crecer el programa duerme.
+
+**De las cuentas:**
+
 - Con un gen de `JO` las cuentas son exactas. Al mostrarlas, lo que no entra en 9 cifras después del punto se corta en 2.
 - Aprende de números de hasta 64 bits. Las listas con números más grandes, o con cuentas de `DEC` o `RZ`, se usan igual, pero no se
   dividen ni enseñan nada.

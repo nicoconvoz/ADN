@@ -1031,10 +1031,13 @@ associate:                              ; every gene, with the first [kept] cell
         mov rbx, [genes]
         mov r15d, [ngenes]
 .gene:  mov al, [rbx+N_GENE]
-        cmp al, 'N'
-        je .next_gene
-        cmp al, 'V'
-        je .next_gene
+        cmp al, 'B'                     ; only the ones that count
+        je .counts
+        cmp al, 'J'
+        je .counts
+        cmp al, 'O'
+        jne .next_gene
+.counts:
         xor r12d, r12d
 .cell:  mov eax, r12d
         shl rax, 7

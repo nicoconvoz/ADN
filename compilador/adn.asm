@@ -3216,7 +3216,7 @@ t_if_not        db 'S P ', 0
 t_step_up       db 'BJ 1 A ', 0
 t_step_down     db 'JB 1 A ', 0
 ways            db 'H<  H>= H<= H>  '
-t_shape         db 'la forma lleva sólo letras de cuentas, y termina en A', 0
+t_shape         db 'la forma lleva sólo letras de cuentas, FV o V, y termina en A', 0
 t_alone         db 'esta letra no encontró pareja: falta una lista con dos números o más', 0
 t_tumor         db 'Error: el cuerpo pasa de 8 MB: con menos letras en la forma crece menos', 0
 t_cells         db ' células', 0
@@ -3447,6 +3447,7 @@ ndna        dd ?
 ncells      dd ?
 family      dd ?
 told        dd ?
+drawings    dd ?                ; how many the child shows
 nfacts      dd ?                ; from here on, see asocia.inc
 tried       dd ?
 old_tried   dd ?

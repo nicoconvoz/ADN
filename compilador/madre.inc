@@ -5,10 +5,13 @@
 ;       cantidad 40 25 6 A
 ; Each letter asks for genes (madre.adn). A sequence is a row of genes, as long as all of them together. The first cells are
 ; the lists of numbers. Every cell carries the whole sequence and reads two genes of it, the one in its place and one from the
-; other half, so it divides in two, and each daughter reads on from there. The body depends on nothing but the sequence.
+; other half, or the first ones after them that are for a cell like her, so it divides in two, and each daughter reads on from there. The body depends on nothing but the sequence.
 ;
 ; Before growing she associates: what she learns from the numbers says what can be added, and gives names (asocia.inc). A gene that
 ; would leave one of the lists again keeps quiet, and so does one that could divide by zero.
+;
+; FV and V in the shape ask for genes that draw and that write. A drawing is a cell too, made of strokes, so other genes turn it,
+; mirror it or put it inside itself, and it grows like the numbers do. A sentence is the end of its branch.
 ;
 ; It always ends: a gene ends, each division takes one from the life of the daughters, and there are as many as letters in the
 ; shape. A gene that does not find the other cell it needs, or that repeats another one, keeps quiet.
@@ -57,16 +60,27 @@ C_LIST  = 48
 C_VAL   = 56                    ; its values, 0 if she cannot tell
 C_KIND  = 64                    ; what it is made of
 C_NUM   = 72                    ; which list it is
+C_WHAT  = 80                    ; W_NUMBERS, W_DRAWING or W_TEXT
+W_NUMBERS = 0
+W_DRAWING = 1
+W_TEXT    = 2
 C_SIZE  = 128
 MOST_CELLS = 200000             ; 8 MB, with 40 bytes for each one
 TRIES   = 1000                  ; without anyone new, one comes back (criterion)
 
 conceive:
         call rewind
-        cmp [tok], K_BJ
-        jb .none
+        call shape_letter
+        jne .none
         cmp [tok], K_OJ
-        ja .none
+        jbe .seed                       ; no program starts like that. With FV or V, only if it goes on as a shape
+.shape: call next_token
+        call shape_letter
+        je .shape
+        cmp [tok], K_A
+        jne .none
+        call rewind
+.seed:
         push rsi
         call read_genes
         pop rsi
@@ -90,6 +104,26 @@ conceive:
         mov [src_len], rax
         mov [nested], 1
 .none:  ret
+
+shape_letter:                           ; zero flag if the current token can be in a shape -> ax = its two letters
+        mov rax, [tok_ptr]
+        movzx eax, word [rax]
+        cmp [tok], K_V
+        jne .not_v
+        mov eax, 'V '
+        ret
+.not_v: cmp [tok], K_F
+        jne .count
+        cmp [tok_len], 2
+        jne .end
+        cmp eax, 'FV'
+.end:   ret
+.count: cmp [tok], K_BJ
+        jb .end
+        cmp [tok], K_OJ
+        ja .end
+        cmp eax, eax
+        ret
 
 ; ---------------------------------------------------------------- the genes, and the two sequences
 
@@ -167,13 +201,8 @@ read_shape:                             ; -> [pool] = the genes of each letter, 
         mov eax, [tok]
         cmp eax, K_A
         je .end
-        lea rdx, [t_shape]
-        cmp eax, K_BJ
-        jb compile_error
-        cmp eax, K_OJ
-        ja compile_error
-        mov rax, [tok_ptr]
-        movzx eax, word [rax]
+        call shape_letter
+        require e, t_shape
         mov rdx, [genes]
         mov ecx, [ngenes]
         mov r8, [pool]
@@ -885,6 +914,7 @@ first_cells:                            ; the lists of numbers, in r14
         mov [rbx+C_LIFE], eax
         mov qword [rbx+C_KID], 0
         mov dword [rbx+C_USED], 0
+        mov dword [rbx+C_WHAT], W_NUMBERS
         mov eax, r12d
         imul eax, [ndna]
         xor edx, edx
@@ -908,6 +938,13 @@ first_cells:                            ; the lists of numbers, in r14
 
 goes_with:                              ; the cell rax can be the mate of rbx in the gene r14 -> zero flag
         push rsi rdi rcx rax
+        mov cl, [r14+N_GENE+3]          ; any can be drawn with another one, or compared
+        cmp cl, 'd'
+        je .end
+        cmp cl, 'D'
+        je .end
+        cmp cl, 't'
+        je .end
         mov rsi, [rbx+C_KIND]
         mov rdi, [rax+C_KIND]
         cmp word [r14+N_GENE], 'BO'
@@ -936,10 +973,24 @@ goes_with:                              ; the cell rax can be the mate of rbx in
 
 divide:                                 ; eax = what the cell rbx, number r12, reads
         mov r13d, eax
-        mov rcx, [dna]
-        mov r14d, [rcx+rax*4]
+        mov r8d, [ndna]
+.read:  mov rcx, [dna]
+        mov r14d, [rcx+r13*4]
         shl r14, 6
         add r14, [genes]
+        xor ecx, ecx                    ; W_NUMBERS: what has to read this gene
+        cmp byte [r14+N_GENE+3], 'D'
+        sete cl
+        cmp [rbx+C_WHAT], ecx
+        je .hers
+        inc r13d                        ; it is not for a cell like this one: she reads the next one
+        cmp r13d, [ndna]
+        jb .there
+        xor r13d, r13d
+.there: dec r8d
+        jnz .read
+        ret
+.hers:
         mov r15d, -1
         cmp dword [r14+N_GTWO], 0
         je .alone
@@ -965,6 +1016,16 @@ divide:                                 ; eax = what the cell rbx, number r12, r
         jne .look
 .alone: call has_done
         je .quiet
+        mov [new_val], 0
+        mov rax, [rbx+C_KIND]
+        mov [new_kind], rax
+        mov al, [r14+N_GENE+3]
+        cmp al, 'd'
+        je .born
+        cmp al, 'D'
+        je .born
+        cmp al, 't'
+        je .born
         mov rsi, [rbx+C_VAL]            ; what it would leave
         mov r8, [rbx+C_KIND]
         xor edi, edi
@@ -1003,7 +1064,7 @@ divide:                                 ; eax = what the cell rbx, number r12, r
         mov [new_kind], rax
         call is_a_list
         je .quiet
-        mov eax, [ncells]
+.born:  mov eax, [ncells]
         cmp eax, MOST_CELLS
         jae .tumor
         mov edx, eax
@@ -1026,11 +1087,18 @@ divide:                                 ; eax = what the cell rbx, number r12, r
         jb .pos
         xor ecx, ecx
 .pos:   mov [rax+C_POS], ecx
+        mov dword [rax+C_WHAT], W_NUMBERS
         mov ecx, [rbx+C_ROWS]
         mov r8d, [rbx+C_NAMES]
         mov r9b, [r14+N_GENE+3]
         cmp r9b, '='
         je .rows
+        cmp r9b, 't'
+        je .text
+        cmp r9b, 'd'
+        je .drawing
+        cmp r9b, 'D'
+        je .drawing
         cmp r9b, '1'
         je .one
         mov r8d, edx                    ; it has new names
@@ -1040,7 +1108,14 @@ divide:                                 ; eax = what the cell rbx, number r12, r
         jmp .rows
 .less:  dec ecx
         jmp .rows
+.text:  mov dword [rax+C_WHAT], W_TEXT
+        mov r8d, -2                     ; nobody can be its mate, and with one row it does not divide
 .one:   mov ecx, 1
+        jmp .rows
+.drawing:
+        mov dword [rax+C_WHAT], W_DRAWING
+        mov r8d, -1                     ; any other drawing can be its mate
+        mov ecx, 2
 .rows:  mov [rax+C_ROWS], ecx
         mov [rax+C_NAMES], r8d
         cmp dword [rbx+C_KIDS], 0
@@ -1220,14 +1295,33 @@ put_child:                              ; -> rdi
 .whole: add rbx, N_GSIZE
         dec r12d
         jnz .exact
+        mov [drawings], 0
+        mov rbx, [cells]
+        mov r12d, [ncells]
+.drawing:
+        cmp dword [rbx+C_WHAT], W_DRAWING
+        jne .not_drawing
+        mov eax, [rbx+C_KIDS]
+        or eax, [rbx+C_USED]
+        jnz .not_drawing
+        inc [drawings]                  ; the ones that are shown
+.not_drawing:
+        add rbx, C_SIZE
+        dec r12d
+        jnz .drawing
         mov rbx, [genes]                ; the genes it uses, each one once
         mov r12d, [ngenes]
 .used:  mov al, [rbx+N_GENE]
-        cmp al, 'V'
+        cmp al, 'M'
         je .put
+        cmp al, 'D'
+        je .drawn
         cmp al, 'N'
         je .names
         cmp dword [rbx+N_GUSED], 0
+        jne .put
+        jmp .unused
+.drawn: cmp [drawings], 0
         jne .put
         jmp .unused
 .names: mov rcx, [genes]                ; if some gene leaves its rows like that
@@ -1279,6 +1373,7 @@ put_child:                              ; -> rdi
         xor r12d, r12d
 .tip:   mov eax, [rbx+C_KIDS]
         or eax, [rbx+C_USED]
+        or eax, [rbx+C_WHAT]
         jnz .inside
         mov eax, [shape_line]
         call put_line
@@ -1297,9 +1392,72 @@ put_child:                              ; -> rdi
         inc r12d
         cmp r12d, [ncells]
         jb .tip
+        call put_blackboard
         mov eax, [shape_line]
         call put_line
         put 'TGA', 10
+        pop r13 r12 rbx
+        ret
+
+put_blackboard:                         ; the sentences, and then the drawings, each one with one of them
+        push rbx r12 r13
+        cmp [drawings], 0
+        je .say
+        mov eax, [shape_line]
+        call put_line
+        put 'FI frases TX A', 10
+.say:   mov rbx, [cells]
+        xor r12d, r12d
+.text:  cmp dword [rbx+C_WHAT], W_TEXT
+        jne .no_text
+        mov eax, [shape_line]
+        call put_line
+        put 'V celula'
+        mov eax, r12d
+        call put_number
+        put 'A', 10
+        cmp [drawings], 0
+        je .no_text
+        mov eax, [shape_line]
+        call put_line
+        put 'FB frases celula'
+        mov eax, r12d
+        call put_number
+        put 'A', 10
+.no_text:
+        add rbx, C_SIZE
+        inc r12d
+        cmp r12d, [ncells]
+        jb .text
+        mov rbx, [cells]
+        xor r12d, r12d
+        xor r13d, r13d                  ; how many drawings so far
+.drawing:
+        cmp dword [rbx+C_WHAT], W_DRAWING
+        jne .next
+        mov eax, [rbx+C_KIDS]
+        or eax, [rbx+C_USED]
+        jnz .next
+        inc r13d
+        mov eax, [shape_line]
+        call put_line
+        put 'MI dibujar ("'
+        mov eax, r12d
+        call put_told
+        put '", celula'
+        mov eax, r12d
+        call put_index
+        put ', frases, '
+        mov eax, r13d
+        call put_index
+        put ', '
+        mov eax, [drawings]
+        call put_index
+        put ') A', 10
+.next:  add rbx, C_SIZE
+        inc r12d
+        cmp r12d, [ncells]
+        jb .drawing
         pop r13 r12 rbx
         ret
 
@@ -1451,7 +1609,10 @@ put_told:                               ; eax = cell: what it does
         cmp byte [r12+1], 'x'
         je .which
         mov eax, [rbx+C_MATE]
-.which: push rax                        ; what is already an operation goes in parentheses
+.which: mov rcx, [rbx+C_GENE]           ; what is already an operation goes in parentheses, but not a drawing in another
+        cmp byte [rcx+N_GENE+3], 'D'
+        je .plain
+        push rax
         shl rax, 7
         add rax, [cells]
         cmp qword [rax+C_GENE], 0
@@ -1527,7 +1688,26 @@ put_daughter:                           ; the cell rbx, number r12
         mov rdx, [r13+N_GNAME]
         mov ecx, [r13+N_GLEN]
         call put_text
-        put ' (celula'
+        put ' ('
+        cmp dword [rbx+C_WHAT], W_TEXT
+        jne .numbers
+        put '"'                         ; a sentence says what it is about
+        mov eax, [rbx+C_FROM]
+        call put_told
+        cmp dword [rbx+C_MATE], -1
+        je .rows
+        put '", "'
+        mov eax, [rbx+C_MATE]
+        call put_told
+.rows:  put '", filas'
+        mov eax, [rbx+C_FROM]
+        shl rax, 7
+        add rax, [cells]
+        mov eax, [rax+C_NAMES]
+        call put_index
+        put ', '
+.numbers:
+        put 'celula'
         mov eax, [rbx+C_FROM]
         call put_index
         cmp dword [rbx+C_MATE], -1

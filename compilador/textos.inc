@@ -255,3 +255,49 @@ own_texts:
         pop rdi
         pop rsi
         ret
+
+; rax = text, r8d = line -> rax = a new list with its letters, each one a text
+rt_letters:
+        push rsi rdi r13 r14 r15
+        sub rsp, 32                     ; a letter: its length and its bytes; then the list
+        mov r15d, r8d
+        lea r14, [rax+8]
+        mov r13, r14
+        add r13, [rax]                  ; where it ends
+        mov qword [rsp+16], 0
+        lea rdx, [rsp+16]
+        call rt_list
+.next:  cmp r14, r13
+        jae .end
+        xor eax, eax
+        xor ecx, ecx
+        mov rsi, r14
+.byte:  movzx edx, byte [rsi]           ; its first byte, and the ones that go on with it: 10xxxxxx
+        shl rdx, cl
+        or rax, rdx
+        add ecx, 8
+        inc rsi
+        cmp rsi, r13
+        jae .whole
+        mov dl, [rsi]
+        and dl, 0C0h
+        cmp dl, 80h
+        jne .whole
+        cmp ecx, 32
+        jb .byte
+.whole: mov [rsp+8], rax
+        mov rcx, rsi
+        sub rcx, r14
+        mov [rsp], rcx
+        mov r14, rsi
+        mov rsi, rsp
+        call text_new
+        mov rcx, [rsp+16]
+        bts qword [rcx+D_BIGS], TEXTS
+        mov r8d, r15d
+        call rt_append
+        jmp .next
+.end:   mov rax, [rsp+16]
+        add rsp, 32
+        pop r15 r14 r13 rdi rsi
+        ret

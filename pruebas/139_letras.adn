@@ -1,0 +1,52 @@
+# espera: 9 a ñ ?
+# espera: é € 𝄞
+# espera: 0
+# espera: ognitohc
+# espera: 3 ab
+# espera: 400000 ñ
+# espera: a-b-c-
+M reves
+L t TX A
+Z l LF t A
+Z r "" A
+Z i FH l A
+G i
+    Z r r OB LF l i A
+    Z i i JB 1 A
+TAA
+TAG r A
+
+M principal
+Z t "año ¿qué?" A
+Z l LF t A
+V FH l, LF l 1, LF l 2, LF l 9 A
+Z raras "é€𝄞" A
+Z l LF raras A
+V LF l 1, LF l 2, LF l 3 A
+Z nada "" A
+Z l LF nada A
+V FH l A
+V MI reves ("chotingo") A
+Z corta "ab" A
+Z l LF corta A
+FB l "c" A
+V FH l, corta A
+Z larga "ñandú" A
+Z i 0 A
+Z total 0 A
+G i H< 80000
+    Z l LF larga A
+    Z total total BJ FH l A
+    Z i i BJ 1 A
+TAA
+V total, LF l 1 A
+Z abc "abc" A
+Z s "" A
+Z l LF abc A
+Z i 1 A
+G i H<= FH l
+    Z s s OB LF l i OB "-" A
+    Z i i BJ 1 A
+TAA
+V s A
+TGA
