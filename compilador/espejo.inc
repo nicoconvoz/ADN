@@ -315,6 +315,8 @@ store_variable:                         ; rax = variable; its value is the one j
 .value: mov [rax+V_VALUE], rcx
         cmp dword [rax+V_TYPE], T_DEC
         je .open
+        cmp dword [rax+V_TYPE], T_TX
+        je .text
         cmp dword [rax+V_TYPE], T_INT
         jne .small
         cmp [bounding], 0
@@ -348,6 +350,17 @@ store_variable:                         ; rax = variable; its value is the one j
         call emit_store_at
         pop rax
         ret
+.text:  push rax                        ; even one written there: it lets go of the one before (textos.inc)
+        mov ecx, [prev_line]
+        call emit_line
+        mov rax, [rsp]
+        mov edx, [rax+V_SLOT]
+        add edx, 8
+        emit 48h, 8Dh, 93h              ; lea rdx,[rbx+slot]
+        emit_d edx
+        runtime B_HOLD_TEXT
+        pop rax
+        jmp .small
 
 ; Right operand waiting in [right_kind], [right_val]: 0 = variable in memory, 1 = number of 32 bits, 3 = register,
 ; 4 = already in rcx.

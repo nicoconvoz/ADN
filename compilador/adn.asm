@@ -2513,12 +2513,21 @@ s_return:                               ; TAG [value] A
         require e, t_type
 .first: mov [rdx+F_RET], eax
         call base_type
+        cmp eax, T_TX
+        je .text
         cmp eax, T_INT
         jne .release
         mov edx, SITE_RETURN
         call emit_small
         call emit_release
         call emit_site_end
+        jmp .registers
+.text:  mov ecx, [prev_line]
+        call emit_line
+        mov edx, [mark_slot]
+        emit 48h, 8Bh, 8Bh              ; mov rcx,[rbx+slot]
+        emit_d edx
+        runtime B_LOWER_TEXT
         jmp .registers
 .release:
         call emit_release

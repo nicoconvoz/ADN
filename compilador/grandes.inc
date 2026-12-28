@@ -783,7 +783,9 @@ drop_value:
         dec qword [rdx+D_BIGS]
         dec rax
         jmp free_text
-.end:   ret
+.end:   bt qword [rdx+D_BIGS], TEXTS
+        jc drop_text
+        ret
 
 ; rax = structure with big numbers: gives them back, except what it shares with D_DEF. Keeps rax.
 free_bigs:
@@ -801,10 +803,17 @@ free_bigs:
         call drop_value
         jmp .next
 .default:
-        mov rax, [rsp]
-        mov rax, [rax+D_DEF]
+        mov rdx, [rsp]
+        mov rax, [rdx+D_DEF]
         test al, 1
+        jnz .digits
+        bt qword [rdx+D_BIGS], TEXTS
+        jnc .end
+        test rax, rax
         jz .end
+        call text_drop
+        jmp .end
+.digits:
         dec rax
         call free_text
 .end:   pop rax
@@ -831,6 +840,8 @@ each_place:
 
 ; rax = structure just copied from another: it gets its own big numbers. Keeps rax.
 own_bigs:
+        bt qword [rax+D_BIGS], TEXTS
+        jc own_texts
         push rsi
         push rdi
         push r13

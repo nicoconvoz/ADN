@@ -13,7 +13,7 @@
 ; A word is a name or a value: 52 is an object like any other, so "ana edad 52" is a relation and is read from both sides.
 ; Each word says what it is in its two lowest bits: the numbers have them already (grandes.inc), and the rest use the two
 ; combinations left.
-;   00 small number   01 big number, and the word owns its digits   10 text   11 si or no
+;   00 small number   01 big number, and the word owns its digits   10 text, and it is one of its owners   11 si or no
 ;
 ; It shares the header of the lists and grids (estructuras.inc): D_PTR = row of relations, D_CAP = its room, D_USED =
 ; relations alive, D_MODE = MAP. What is only its own starts where that header ends, because rt_free looks at all of it:
@@ -285,80 +285,49 @@ word_of:                                ; rax = value -> rdi = its word, new if 
         pop rax
         mov ecx, eax
         and ecx, 3
-        cmp ecx, 1
-        jne .put
         mov r8, [rbp-P_LINE]
+        cmp ecx, 1
+        jb .put
+        ja .text
         call big_clone
 .put:   mov [rdi+W_VALUE], rax
         mov rax, [rbp-P_HASH]
         mov [rdi+X_HASH], rax
         jmp table_put
+.text:  cmp ecx, 2
+        jne .put
+        sub rax, 2
+        call text_own
+        add rax, 2
+        jmp .put
 .end:   ret
 
-free_digits:                            ; rax = word, about to go: its digits first. Keeps rax.
+free_digits:                            ; rax = word, about to go: its digits or its text first. Keeps rax.
         push rax
         mov rax, [rax+W_VALUE]
         mov ecx, eax
         and ecx, 3
         cmp ecx, 1
-        jne .end
+        jb .end
+        ja .text
         dec rax
         call free_text
+        jmp .end
+.text:  cmp ecx, 2
+        jne .end
+        sub rax, 2
+        call text_drop
 .end:   pop rax
         ret
 
-; rax = number, r8d = line -> rax = its text. Texts are never given back, so there is one for each number that was asked
-; for as a text, in a hidden map that only has words.
+; rax = number, r8d = line -> rax = its text, in the arena
 number_text:
-        push qword [rbx+ATOP]
-        push r8
         call letters_of
         call aside_start
         push rcx
-        mov r8, [rsp+8]
         call rt_int
         pop rcx
-        call aside_end
-        pop r8
-        call kept_text
-        pop qword [rbx+ATOP]
-        ret
-
-; rax = text that is about to disappear, r8d = line -> rax = an equal one that stays, only one for each different text
-kept_text:
-        call hidden_map
-        map_enter
-        add rax, 2
-        call find_word
-        jnz .end
-        lea r13, [rax-2]
-        mov rcx, [r13]
-        add rcx, 8
-        push rcx
-        mov r8, [rbp-P_LINE]
-        call take
-        pop rcx
-        mov rsi, r13
-        mov rdi, rax
-        rep movsb
-        add rax, 2
-        call word_of
-.end:   mov rax, [rdi+W_VALUE]
-        sub rax, 2
-        map_leave
-
-hidden_map:                             ; -> rdx = the map with the texts that stay. Keeps rax, r8.
-        mov rdx, [rbx+NUMTEXTS]
-        test rdx, rdx
-        jnz .end
-        push rax
-        push r8
-        call empty_map
-        mov [rbx+NUMTEXTS], rax
-        mov rdx, rax
-        pop r8
-        pop rax
-.end:   ret
+        jmp aside_end
 
 ; rax = value of a word, r8d = line -> rax = its text
 value_text:
@@ -1100,12 +1069,21 @@ rt_map_ask:
         mov r13, [rcx+D_USED]
         cmp qword [rbp-P_WANT], 0
         jne .only
+        push qword [rbx+ATOP]
 .text:  dec r13                         ; from words to their texts
         js .end
         mov rax, [rsi+r13*8]
         mov rax, [rax+W_VALUE]
         mov r8, [rbp-P_LINE]
         call value_text
+        if_written .written
+        mov r8, [rbp-P_LINE]
+        call text_own
+        mov rcx, [rbp-P_LIST]
+        bts qword [rcx+D_BIGS], TEXTS
+        mov rcx, [rsp]
+        mov [rbx+ATOP], rcx
+.written:
         mov [rsi+r13*8], rax
         jmp .text
 .only:  mov r8, [rbp-P_LINE]

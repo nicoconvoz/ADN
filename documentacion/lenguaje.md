@@ -201,8 +201,7 @@ Hay un ejemplo en [datos.adn](../ejemplos/datos.adn).
 - Las respuestas no se repiten: si dos hijos tienen 20, `LF casa (ana madre edad)` contesta un solo `20`. Para contar hijos se
   pregunta por ellos, no por sus edades.
 - El número `52` y el texto `"52"` son dos palabras distintas; también `si` y `"si"`. En la 1.2.0, `si` suelto era un texto.
-- Los números no tienen tope, como los demás. Cuando un número se pide como texto, ese texto queda en memoria hasta que termina el
-  programa, una sola vez por cada número distinto. Con `INT` no pasa.
+- Los números no tienen tope, como los demás.
 
 Medido: cambiar un dato tarda entre 0,2 y 0,4 millonésimos de segundo, y alrededor de 1 si el objeto tiene 20.000 relaciones.
 
@@ -226,7 +225,6 @@ termina y qué era. Hay un ejemplo en [union.adn](../ejemplos/union.adn).
   mapa, `U`, `W` o una variable que ya es `TX`. Entre dos uniones, en cambio, se comparan los pedazos: `1 OB 2` y `12 OB ""` muestran
   lo mismo y son distintas.
 - Para agregar muchas veces conviene `FB t x A`; `Z t t OB x A` copia todo cada vez.
-- El texto que sale de una unión, salvo para compararlo, queda en memoria hasta que termina el programa, una sola vez por cada texto distinto.
 
 **Cómo vuelve cada uno a su forma** (Nicolás). Los números no tienen un largo fijo: 5 y 3 pegados dan los mismos bits que 2 y 7.
 Entonces se guarda antes el largo, con cada bit al lado de su inverso. Un bit y su inverso nunca son iguales, así que el primer
@@ -305,7 +303,8 @@ Un `INT` crece solo hasta donde alcance la memoria; no hay que declarar nada. Ha
 [factorial.adn](../ejemplos/factorial.adn). Mientras el número entra en 62 bits vive en el procesador. Cuando una cuenta
 no entra, el programa la hace en memoria, y si después el resultado vuelve a ser chico, regresa solo.
 
-La memoria se devuelve sin recolector: cada función entrega lo que tomó al terminar, y cada bucle, en cada vuelta.
+La memoria se devuelve sin recolector: cada función entrega lo que tomó al terminar, y cada bucle, en cada vuelta. Un texto
+guardado en varios lugares está una sola vez y cuenta cuántos lo tienen: cuando el último lo suelta, se devuelve.
 Medido: 300.000 vueltas con números de hasta 77 cifras, más el factorial de 5000, ocupan 620 KB en total.
 
 El producto y la división usan el método de lápiz y papel, con cifras de 64 bits: el doble de cifras cuesta cuatro veces más.

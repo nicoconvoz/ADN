@@ -1,4 +1,4 @@
-﻿# Matrices que nadie guarda: cinco veces más vueltas no pueden pedir más memoria.
+﻿# Lo que nadie guarda: cinco veces más vueltas no pueden pedir más memoria.
 #   powershell -File pruebas/memoria.ps1 [compilador] [casos...]
 $adn = if ($args[0]) { $args[0] } else { Join-Path $PSScriptRoot '..\compilador\adn.exe' }
 $only = @($args | Select-Object -Skip 1)
@@ -20,6 +20,11 @@ $cases = [ordered]@{
   datos    = "FZ m (ana edad) n A`nFZ m (ana saldo) n BO 100000000000000000000 A`nFZ m (ana saldo) LF m (ana saldo INT) BJ LF m (ana edad INT) A`nFZ m (ana viva) n H> 5 A`nV LF m (ana saldo INT), LF m (ana viva LOG), LF m (ana vive) A`nZ n LF m (ana edad INT) BO 1 A`nFZ z (1, 1) LF m (ana saldo INT) A"
   uniones  = "Z u n OB `"hola`" OB si OB (n BO 100000000000000000000) A`nZ u u OB (1 OB u) A`nFB u u OB n A`nV u H== (u OB 1), (u OB 1) P u, LF u (1 INT), LF u (2 TX), LF u (4 INT), u OB 2 A"
   textos   = "Z k 5 OB `"b`" A`nZ u n OB `"hola`" A`nV u H== `"hola`", (u OB 1) H== `"hola`", `"hola`" P (u OB `"x`"), MI eco (1 OB `"a`"), MI eco (k) A`nZ k 5 OB `"b`" A"
+  variables_tx = "I t TX A`nI s TX A`nZ t `"hola, `" OB n A`nZ s t A`nZ t t OB t A`nZ s MI eco (t) A`nZ s MI eco (s OB n) A`nU t OB 1`nX s, `"a`"`nV 1 A`nDE`nZ t `"`" A`nTAA"
+  listas_tx = "I t TX A`nZ t n OB `"!`" A`nF lt t A`nFB lt n OB `"?`" A`nFB lt t A`nFZ lt 1 n OB `"z`" A`nFZ lt 2 LF lt 1 A`nZ lu lt A`nFJ lt A`nFB lu LF lt 1 A`nV lt, lu A"
+  matrices_tx = "I t TX A`nZ t n OB `"!`" A`nFII g2 (3, 3) Z t A`nFZ g2 (1, 1) n OB `"?`" A`nZ g3 g2 A`nFZ g2 (1, 1) t A`nFZ g3 (2, 2) t A`nFZ g3 (1, 1) n OB `"x`" A`nFII g4 (50, 50) Z `"`" A`nFZ g4 (7, 7) t A`nFZ g4 (7, 7) `"`" A`nFZ g4 (8, 8) t A`nV LF g3 (1, 1) A"
+  mapas_tx = "I t TX A`nZ t n OB `"!`" A`nFW q A`nFB q ((t) vive (n OB `"?`")) A`nFZ q (ana (t)) t A`nZ w q A`nFJ q ((t)) A`nFZ m (ana nombre) t A`nZ t LF m (ana nombre TX) A`nFB m (cuenta es (t)) A`nZ lt LF m (cuenta es) A`nV LF m (es (t)), LF w (ana (n OB `"!`") TX), lt A`nFJ m (cuenta) A"
+  pedazos_tx = "I t TX A`nZ u n OB `"hola`" OB (n OB `"x`") A`nZ t LF u (2 TX) OB LF u (4 TX) A`nF lt LF u (4 TX) A`nV MI eco (LF u (4 TX)) H== t, MI eco (u) A"
   decimales = "Z d n JO 7.0 BJ DEC 1 JO 3 BJ 100000000000000000000.5 A`nZ d (d JB 0.25) JO d BO (d OJ 1.5) A`nF l d 0.5 A`nFB l d BO d A`nFZ l 2 d JB 1 A`nZ u d OB `"x`" OB 0.5 A`nFZ m (ana saldo) d A`nV d, l, u, LF u (1 DEC) H== d, LF m (ana saldo DEC) H< d, INT (d BO 1000) A`nFJ m (ana saldo) A"
   raices = "Z r RZ (n OJ 97 BJ 2) BJ RZ 3 BJ 0.5 A`nZ r r BO r JO (r JB 1) A`nF l DEC A`nFB l r A`nFZ l 1 r BJ RZ 5 A`nZ u r OB `"x`" OB RZ 100000000000000000000000000 A`nZ r r BJ RZ (n OJ 7 BJ 2, 3) A`nZ q RZ (12, 5) BO RZ (n OJ 5 BJ 1, 3) JO (1 BJ RZ (2, 3)) A`nFB l q A`nZ v q OB r A`nV q, v, q H< r, DEC (q, 20) A`nFZ m (ana saldo) r A`nV r, l, u, LF u (1 DEC) H== r, LF m (ana saldo DEC) H< r, DEC (r, 25), INT r, r OJ 1 A`nFJ m (ana saldo) A"
   matrices_dec = "FII d (0.5 1.25) (2 DEC 1 JO 3) A`nZ d d BO d BJ a BO 0.1 JB (d JO 7) A`nZ d (JB d) BO b OJ 1.5 A`nFII e (RZ 2 0.5) (1 RZ 3) A`nZ e e BO d BJ e BO a A`nV d BO d, e JO 3 A`nFII h (100, 100) Z DEC 0 A`nFZ h (3, 4) 0.5 A`nZ h h BO h BJ h A"
@@ -46,6 +51,36 @@ foreach ($name in $cases.Keys | Where-Object { -not $only -or $only -contains $_
   # criterio: 256 KB de aire para lo que reparte el sistema; perder 32 bytes por vuelta ya da 5000 KB
   $ok = $peaks[0] -gt 0 -and $peaks[1] - $peaks[0] -lt 256; if (-not $ok) { $bad++ }
   "$(if ($ok) { 'bien' } else { 'MAL ' }) ${name}: $($peaks[0]) KB y $($peaks[1]) KB"
+}
+# Con un tope puesto por Windows: el texto que no entra frena el programa y dice la línea
+Add-Type -Namespace Adn -Name Job -MemberDefinition @'
+[DllImport("kernel32.dll")] static extern IntPtr CreateJobObjectW(IntPtr a, IntPtr name);
+[DllImport("kernel32.dll")] static extern bool SetInformationJobObject(IntPtr job, int kind, byte[] info, int size);
+[DllImport("kernel32.dll")] static extern bool AssignProcessToJobObject(IntPtr job, IntPtr process);
+public static bool Limit(IntPtr process, long bytes) {
+  byte[] info = new byte[144]; BitConverter.GetBytes(0x100).CopyTo(info, 16); BitConverter.GetBytes(bytes).CopyTo(info, 112);
+  IntPtr job = CreateJobObjectW(IntPtr.Zero, IntPtr.Zero);
+  return SetInformationJobObject(job, 9, info, 144) && AssignProcessToJobObject(job, process); }
+'@
+$full = [ordered]@{ # lo que se repite en la línea 8
+  tope_variable = 'Z t t OB t A'
+  tope_lista = 'FB l t OB n A'
+  tope_mapa = 'FB m ((t OB n) es (n OB t)) A'
+  tope_funcion = 'Z t MI doble (t) A'
+}
+foreach ($name in $full.Keys | Where-Object { -not $only -or $only -contains $_ }) {
+  $src = "$dir\p.adn"; $exe = "$dir\$name.exe"
+  [IO.File]::WriteAllText($src, "M doble`nL x TX A`nTAG x OB x A`nM principal`nL t TX A`nF l TX A FW m A Z n 0 A`nG n JB 100000000`n$($full[$name])`nZ n n BJ 1 A`nTAA`nTGA`n")
+  & $adn $src $exe | Out-Null; if ($LASTEXITCODE) { "MAL ${name}: no compila"; exit 1 }
+  $i = New-Object Diagnostics.ProcessStartInfo $exe
+  $i.UseShellExecute = $false; $i.RedirectStandardInput = $true; $i.RedirectStandardError = $true
+  $p = [Diagnostics.Process]::Start($i)
+  if (-not [Adn.Job]::Limit($p.Handle, 64MB)) { "MAL ${name}: sin tope"; $p.Kill(); $bad++; continue }
+  $p.StandardInput.WriteLine('un texto con sus letras'); $p.StandardInput.Close()
+  $said = $p.StandardError.ReadToEnd(); $p.WaitForExit()
+  $line = if ($name -eq 'tope_funcion') { '[38]' } else { '8' }
+  $ok = $p.ExitCode -eq 1 -and $said -match "nea ${line}: no alcanza la memoria"; if (-not $ok) { $bad++ }
+  "$(if ($ok) { 'bien' } else { 'MAL ' }) ${name}: código $($p.ExitCode), $($said.Trim())"
 }
 Remove-Item -Recurse $dir
 exit $bad

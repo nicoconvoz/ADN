@@ -600,13 +600,7 @@ rt_piece:
         union_leave
 .yesno: call piece_yesno
         union_leave
-.text:  mov rax, [rbx+ATOP]
-        mov [rbp-J_ATOP], rax
-        call piece_text
-        mov r8, [rbp-J_LINE]
-        call kept_text
-        mov rcx, [rbp-J_ATOP]
-        mov [rbx+ATOP], rcx
+.text:  call piece_text
         union_leave
 .other: fail m_piece
 
@@ -717,16 +711,16 @@ union_text:
         call aside_end
         union_leave
 
-; rax = union, ecx = 1 if it has no owner, r8d = line -> rax = its text, which stays
+; rax = union, ecx = 1 if it has no owner, r8d = line -> rax = its text, in the arena
 rt_union_text:
         union_enter
         mov rsi, rax
         mov r13d, ecx
-        mov r14, [rbx+ATOP]
         call union_text
-        mov r8, [rbp-J_LINE]
-        call kept_text
-used_union:                             ; rsi = union, r13d = 1 if it is given back, r14 = the arena as it was
+        mov r14, [rax]
+        lea r14, [rax+r14+15]           ; it was given room for the longest that it could be
+        and r14, -8
+used_union:                             ; rsi = union, r13d = 1 if it is given back, r14 = where the arena goes on
         mov rdi, rax
         mov [rbx+ATOP], r14
         test r13d, r13d

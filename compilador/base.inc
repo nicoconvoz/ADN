@@ -70,5 +70,10 @@ B_SPLIT_END  = 276
 B_ROOT_OF    = 280
 B_IMAGE      = 284
 B_LISTEN     = 288
+B_HOLD_TEXT   = 292
+B_LOWER_TEXT  = 296
+B_APPEND_TEXT = 300
+B_SET_TEXT    = 304
+B_GRID_TEXT   = 308
 
 ATOP = 96                       ; first free byte of the arena of big numbers, from rbx

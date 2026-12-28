@@ -35,7 +35,7 @@ ALIMIT  = 120
 BIG_DEF = 128                   ; 1 = the grid being made starts with a big number
 NUMEND  = 160                   ; digits are written backwards from here (a 64-bit value needs 20)
 TEXTTO  = 168                   ; not 0 = what is shown does not go out: it is written there, and this moves on
-NUMTEXTS = 176                  ; hidden map with the texts that stay (mapa.inc)
+; 176 is free
 RESTING = 184                   ; unions that were given back and wait for the next one (uniones.inc)
 OUTBUF  = 256
 OUTCAP  = 65536                 ; criterion, not a measurement
@@ -65,6 +65,7 @@ table:
         dd rt_root, rt_digits, rt_get_dec, rt_set_dec, rt_append_dec, rt_split_add, rt_split_end
         dd rt_root_of
         dd rt_image, rt_listen
+        dd rt_hold_text, rt_lower_text, rt_append_text, rt_set_text, rt_grid_text
 
 align 8
 imports:
@@ -414,8 +415,30 @@ rt_fill:
         mov [rbx+INEND], rax
         leave_api
 
-; rax = name of what is being read, r8d = line -> rax = new text with the whole line
+; rax = name of what is being read, r8d = line -> rax = the whole line, in the arena
 rt_read_text:
+        push rsi
+        push rdi
+        call read_line
+        push rax
+        mov rsi, rax
+        mov rcx, [rax]
+        add rcx, 7
+        shr rcx, 3
+        call arena_take
+        mov rdi, rax
+        xchg rax, [rsp]
+        push rax
+        call text_fill
+        pop rax
+        call free_text
+        pop rax
+        pop rdi
+        pop rsi
+        ret
+
+; The same in a block of the system, which has to be given back. Keeps r8d.
+read_line:
         push rsi
         push rdi
         push r13
@@ -460,6 +483,7 @@ rt_read_text:
         dec rdi
 .done:  mov [rsi], rdi
         mov rax, rsi
+        mov r8d, r14d
         pop r14
         pop r13
         pop rdi
@@ -489,7 +513,7 @@ rt_read_text:
 
 ; Reads a line and returns it without surrounding blanks: rsi = first byte, rdi = end, rax = the text
 read_trimmed:
-        call rt_read_text
+        call read_line
         lea rsi, [rax+8]
         mov rdi, rsi
         add rdi, [rax]
@@ -579,6 +603,7 @@ rt_read_log:
 
 include 'estructuras.inc'
 include 'grandes.inc'
+include 'textos.inc'
 include 'matrices.inc'
 include 'calibre.inc'
 include 'mapa.inc'

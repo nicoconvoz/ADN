@@ -4,15 +4,40 @@
 
 - Recorrer un mapa sin saber de antes cuántos pasos hay, y pedir varias respuestas como números.
 - Armar textos cortos y compararlos: Go gasta 3,6 veces menos. Lo que queda es escribir y volver a leer los bits de cada pedazo.
-- Tres roturas que ninguna prueba nota: el lugar de reserva de una unión, el del texto de un número chico y una falta de memoria
-  a mitad de un texto.
-- Los textos que salen de un número o de una unión quedan en memoria, uno por cada texto distinto: falta que los textos sepan
-  devolver la suya.
+- Dos roturas que ninguna prueba nota: el lugar de reserva de una unión y el del texto de un número chico.
 - En los bucles, los atajos sólo cuentan vueltas de contadores `INT`.
 - La raíz de una suma de raíces, y leer raíces desde el teclado.
 - Fracciones de más de 12.000 letras, donde Go gana, y sumas de decimales más cerca de las hechas en centavos cuando el total se lee en cada vuelta.
 - `LOGAR`, archivos y el ADN madre.
 - En la ventana: letras, botones, y que no aparezca la consola al lado.
+
+## Sin publicar: los textos devuelven su memoria (2026-12-28)
+
+- **De dónde salió:** una lista de puntos flacos que armó Yui a partir de un audio sobre ADN, con este en primer lugar. Nicolás puso
+  la vara: que un programa aguante dos días sin engordar.
+- **Medido antes:** cada texto distinto quedaba para siempre en un mapa escondido. Con textos nuevos en cada vuelta, 200.000 vueltas
+  ocupaban 148 MB.
+- **La regla ya existía para los números grandes** y ahora vale para los textos (`textos.inc`): lo que nace en una cuenta se va con
+  la vuelta o con la función, y lo que se guarda tiene dueño. Un texto guardado dos veces no se copia, cuenta sus dueños; el último
+  que lo suelta lo devuelve. No hay recolector ni pausas. El mapa escondido desapareció.
+- **Dos días de trabajo:** 172.800.000 mensajes, uno por milésima, guardados en una variable, en una lista y en un mapa.
+  Corridos de un tirón, en 71 segundos: 688 KB de principio a fin. Prueba las vueltas de dos días, no dos días de reloj.
+- **Ciclos, en millones** (Pentium G5420, mediana de 5 a 7 corridas):
+
+  | | 1.8.0 | Ahora |
+  |---|---:|---:|
+  | un millón de textos nuevos en una variable | 2.023 | 541 |
+  | un millón de textos nuevos en una lista | 2.048 | 814 |
+  | el mismo, con diez textos que se repiten | 549 | 488 |
+  | `union_saludos` | 656 | 647 |
+  | `union_pedazos` | 853 | 782 |
+  | diez millones de copias de textos escritos en el programa | 251 | 327 |
+
+  Pierde el último: guardar un texto cuesta unos 8 ciclos más, lo que lleva mirar si hay que soltar al anterior.
+- **Pruebas:** `azar_textos.js` compara contra un modelo. Para que un texto devuelto antes de tiempo salte enseguida, se arma el
+  compilador con `text_drop` llenando de `#` lo que devuelve, sin devolverlo, y se le pasa como tercer argumento. `memoria.ps1` suma
+  cinco casos de textos y cuatro con un tope de 64 MB: el programa frena, avisa que no alcanza la memoria y dice la línea.
+- De 13 roturas a propósito, las pruebas notan 12. La otra copia un texto de más y no cambia resultados.
 
 ## 1.8.0: la ventana (2026-12-27)
 

@@ -238,6 +238,9 @@ s_put:                                  ; FZ name coordinates value A
         mov edx, B_SET_INT
         cmp byte [rbx+V_TYPE], T_INT
         cmove ecx, edx
+        mov edx, B_SET_TEXT
+        cmp byte [rbx+V_TYPE], T_TX
+        cmove ecx, edx
         mov edx, B_SET_DEC
         cmp byte [rbx+V_TYPE], T_DEC
         cmove ecx, edx
@@ -274,6 +277,9 @@ s_append:                               ; FB name value A
         mov ecx, B_APPEND
         mov edx, B_APPEND_INT
         cmp byte [rbx+V_TYPE], T_INT
+        cmove ecx, edx
+        mov edx, B_APPEND_TEXT
+        cmp byte [rbx+V_TYPE], T_TX
         cmove ecx, edx
         mov edx, B_APPEND_DEC
         cmp byte [rbx+V_TYPE], T_DEC
@@ -474,6 +480,9 @@ s_struct:
         cmove ecx, edx
         cmp [s_type], T_DEC
         cmove ecx, edx
+        mov edx, B_GRID_TEXT
+        cmp [s_type], T_TX
+        cmove ecx, edx
         call emit_runtime
         mov eax, [s_dims]
         call emit_unpush
@@ -537,6 +546,9 @@ row:
         mov ecx, B_APPEND
         mov edx, B_APPEND_INT
         cmp [s_type], T_INT
+        cmove ecx, edx
+        mov edx, B_APPEND_TEXT
+        cmp [s_type], T_TX
         cmove ecx, edx
         mov edx, B_APPEND_DEC
         cmp [s_type], T_DEC
