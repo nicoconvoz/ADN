@@ -3275,12 +3275,12 @@ exe_headers_end:
 
 align 8
 base:   file 'base.bin'
+BASE_SIZE = $ - base                    ; up to here, it goes in every program
 mother_text: file 'madre.adn'
 MOTHER_SIZE = $ - mother_text
         db 0
 new_rows: db 'FI nombre@b TX A', 10, 'FI valor@b @t A', 10
 new_rows_end:
-BASE_SIZE = $ - base
 
 align 8
 state:                          ; what the first pass of a function moves and the second starts from again

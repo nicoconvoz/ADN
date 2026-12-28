@@ -66,6 +66,8 @@ for (let p = 0; p < N; p++) {
     if (run(path.join(dir, 'k.exe'), []).text !== want) bad('el hijo solo dice otra cosa', k.child); born++;
   }
 }
+// the genes stay in the compiler: they do not travel inside the programs
+fs.writeFileSync(file, 'M principal\nV 1 A\nTGA\n'); if (!run(adn, [file, exe]).ok || fs.readFileSync(exe).includes('@BJ')) bad('los genes viajan en cada programa');
 // a long shape makes long children: twelve that are all short would happen once in a million
 for (const f of fs.readdirSync(dir)) fs.rmSync(path.join(dir, f));
 fs.writeFileSync(file, 'JB JB JB JB JB JB A\nx 9 4 7 1 8 2 6 3 A\n');
