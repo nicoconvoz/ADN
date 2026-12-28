@@ -1,6 +1,6 @@
 # Bitácora
 
-## Sin publicar: el genoma de un gusano (2026-12-28)
+## 1.17.0: el genoma de un gusano (2026-12-28)
 
 Nicolás pidió meterle a la madre el genoma de un gusanito de genética pequeña. El entero de *C. elegans* tiene 100 millones de letras, así
 que se tomó el de su mitocondria: un anillo de 13.794 letras y 36 genes, 12 de ellos de proteínas.
