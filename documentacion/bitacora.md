@@ -1,6 +1,6 @@
 # Bitácora
 
-## Sin publicar: la madre asocia sola (2026-12-28)
+## 1.15.0: la madre asocia sola (2026-12-28)
 
 Yui señaló que la madre sumaba precios con cantidades, y que podría aprender que precio por cantidad es importe. Doc propuso que se lo
 dijera la semilla. Nicolás lo cambió: que pruebe distintas asociaciones hasta dar con respuestas sorprendentemente buenas, y que haya que
@@ -18,8 +18,9 @@ cinco señuelos. Lo que lo arregló, en orden:
 4. Los mismos números hechos de otra manera son la misma célula disfrazada, y no se guardan dos veces.
 
 **Con el compilador de verdad:** en 4.152 semillas sin secreto inventó 2 veces, y encontró los 631 secretos de las que tenían uno: una
-lista que era la suma o el producto de otras dos. Los secretos más hondos, de dos pasos, no se midieron. Con 2 listas nacer tarda 0,13
-segundos, y con 40 listas, 0,55.
+lista que era la suma o el producto de otras dos. Con secretos de dos pasos, como
+`a por b, más c`, encontró 2.571 de 2.572 cuando las listas tienen cuatro números o más, y 875 de 901 cuando tienen tres. Con 2 listas,
+nacer tarda 0,13 segundos, y con 40 listas, 0,55.
 
 Lo que no puede: 1 4 9 16 25 36 le parece poca evidencia y calla. Y si `lunes` y `martes` son ventas, no las suma a menos que otra lista
 o el nombre se lo muestre.

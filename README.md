@@ -43,9 +43,11 @@ BJ JB BO A
 producto pan leche queso miel A
 precio 1200 1850 9400 5200 A
 cantidad 40 25 6 10 A
+importe 48000 46250 56400 52000 A
 ```
 
-Cada letra de la forma es una división. El hijo queda escrito en ADN, al lado del `.exe`, y es padre de los que siguen; el que se
+Nadie le dice qué es cada lista. Prueba todas las cuentas hasta que una no puede ser casualidad, y entonces lo cuenta: `importe es
+precio por cantidad`. Cada letra de la forma es una división. El hijo queda escrito en ADN, al lado del `.exe`, y es padre de los que siguen; el que se
 borra no deja descendencia.
 [Cómo funciona](documentacion/lenguaje.md#el-adn-madre-un-programa-que-nace-distinto-cada-vez).
 
@@ -118,9 +120,9 @@ Si eso te hace sentido y querés empujar:
 
 ## Citar
 
-Astorga, Nicolás. *ADN: un lenguaje de programación con alfabeto propio*. Versión 1.14.0, 2026.
-[10.5281/zenodo.25728813](https://doi.org/10.5281/zenodo.25728813). El DOI de todas las versiones es
-[10.5281/zenodo.25690170](https://doi.org/10.5281/zenodo.25690170), que lleva siempre a la última.
+Astorga, Nicolás. *ADN: un lenguaje de programación con alfabeto propio*. Versión 1.15.0, 2026.
+El DOI de todas las versiones es [10.5281/zenodo.25690170](https://doi.org/10.5281/zenodo.25690170), que lleva siempre a la
+última.
 
 ## Licencia
 
