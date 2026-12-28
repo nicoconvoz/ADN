@@ -6,6 +6,11 @@
 | `siembra/cuerpo.js`, `siembra/siembra_cuerpo.js` | hace crecer un cuerpo con siete genes; siembra y compara con el gusano |
 | `siembra/telar.js`, `siembra/siembra_nervios.js` | teje con los genes que la suerte arme; con un argumento más, contra el mapa mezclado |
 | `siembra/consenso.js` | lo que las siembras encontraron cada una por su lado |
+| `siembra/cables.js`, `siembra/herencia.js`, `siembra/vara.js` | nervios que crecen como cables, y la nota que tenían que superar |
+| `siembra/agua.js`, `siembra/agua_prueba.js` | el cuerpo que se dobla, el agua y su prueba |
+| `siembra/nadar.js` | la carrera de las cinco redes; con `CALDO=1`, las mejores vuelven a la tierra |
+| `siembra/nado_entero.js` | la campeona (`campeona.json`) con enteros, como en ADN |
+| `sin_ventana.js` | saca la ventana del ejemplo, para la prueba 141 |
 | `siembra/prueba.js` | el mismo embrión que ADN, célula por célula, y sus hilos contra el mapa real |
 
 Los datos no están en el repositorio. Van en `datos/`:

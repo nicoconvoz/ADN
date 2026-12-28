@@ -23,8 +23,37 @@ Nicolás pidió ver un gusano de verdad, tejido desde la mínima expresión. La 
 - Con los nombres barajados 20.000 veces, ninguna igualó a las parientas.
 - **Lo que eligió una persona:** qué genes había para sortear, quedarse con el único en común, desempatar por cercanía y que sean tres hilos.
   Esa última tabla usa el mapa entero, también la mitad con que se sembró.
-- **Lo que falta:** los nervios de verdad crecen como cables y se atan donde se cruzan. Acá se atan desde el lugar de la célula.
-- Llega a 3 destellos por segundo, el tope de la casa, y terminado no gasta procesador.
+
+**Los cables no ganaron.** Se sembraron neuronas que estiran un cable y sólo se atan donde se cruzan. Nota en la mitad tapada, al derecho y al
+revés: un gen igual para todas, 0,019 y 0,027; un gen según la herencia de cada una, 0,033 y 0,043; las parientas solas, 0,069 y 0,027. La
+herencia mejoró las dos mitades, pero no le gana a las parientas en las dos: quedan guardados, no descartados.
+
+**Otra pregunta, otro juez.** Nicolás preguntó si las semillas no habrían encontrado una forma mejor que la del gusano. Un juez que mide
+parecido no puede contestar eso, así que se cambió por el agua: gana la que nada y se echa atrás cuando le tocan la nariz. Compiten cinco
+redes en el mismo cuerpo, cuatro de ellas con 3.341 hilos.
+
+- **Primero, el agua:** una onda de cabeza a cola empuja para adelante, al revés para atrás, y un aleteo parejo no mueve nada. El freno de
+  costado es 1,4 veces el de punta; en gusanos que nadan se midió entre 1,4 y 2
+  ([fuente](https://pmc.ncbi.nlm.nih.gov/articles/PMC3379020)).
+- **Sembrando siempre de cero,** seis siembras por red dieron un empate: parientas 0,0030 largos por segundo, azar 0,0029, real 0,0020,
+  libre 0,0019, cercanas 0,0009. Muchas sólo nadaban desde el arranque con que habían aprendido.
+- **«Eso te pasó por no retroalimentar al sistema»** (Nicolás). Las mejores de todas las redes volvieron a la tierra como padres de la siembra
+  siguiente. Largos por segundo, lo peor de seis arranques nunca vistos:
+
+| Red | De cero, promedio | De cero, la mejor | Retroalimentada |
+|---|---|---|---|
+| **parientas** | 0,0030 | 0,0080 | **0,0107 · 0,0117 · 0,0163** |
+| libre | 0,0019 | 0,0060 | 0,0075 |
+| cercanas | 0,0009 | 0,0035 | 0,0048 · 0,0052 |
+| mapa del gusano real | 0,0020 | 0,0059 | 0,0037 · 0,0036 |
+| azar | 0,0029 | 0,0073 | 0,0036 · 0,0036 |
+
+- La red de las parientas gasta la mitad de cable que la real. **No prueba que sea mejor:** la campeona que alimentó a todas venía de las
+  parientas y corría en su casa, el cuerpo es el nuestro y los músculos están corridos hacia atrás.
+- La tercera vuelta es la más rápida, 0,0163, pero en algún arranque no escapa. En el ejemplo quedó la segunda, que hace las dos cosas.
+- ADN y un programa aparte, los dos con enteros, dan los mismos 500 pasos número por número.
+- Llega a 3 destellos por segundo, el tope de la casa. Eso se cuida sólo en la pantalla: la velocidad y los números que muestra
+  son los del modelo (Nicolás). Nadando gasta entre un quinto y un tercio de un núcleo; frenado, nada.
 
 ## 1.17.0: el genoma de un gusano (2026-12-28)
 

@@ -1,0 +1,5 @@
+// is the water right? waves made by hand, without nerves
+const {live,DT,K,S}=require('./agua.js');const f={n:0,X:[],Z:[],way:[],mus:[],N:[]};const go=(name,drive,time=10)=>{const p=live(f,[],[],{time,drive}),i=t=>Math.round(t/DT)-1;const a=p[i(2)],b=p[i(time)];console.log(name.padEnd(34),'hacia la cabeza',(-(b[0]-a[0])).toFixed(3),'costado',(b[1]-a[1]).toFixed(3),'giro',(b[2]-a[2]).toFixed(3));return -(b[0]-a[0])/(time-2)};
+const A=.12,k=2*Math.PI;const w=(f,l)=>(s,t)=>A*Math.sin(k*(s*l-f*t));go('onda de cabeza a cola',w(1,1));go('onda de cola a cabeza',(s,t)=>A*Math.sin(k*(s+t)));go('aleteo parejo',(s,t)=>A*Math.sin(k*s)*Math.sin(k*t));go('quieto y doblado',()=>.1);go('un solo golpe y vuelta',(s,t)=>.2*Math.sin(k*t));
+// a long thin wave against the known formula for small ones: speed = c * (K-1) * m / (1 + K * m), m = mean square slope over one minus it
+for(const [a,l] of [[.05,4],[.1,4],[.2,4]]){const v=go('onda larga '+a,(s,t)=>a*Math.sin(k*(s*l-t)),10),slope=a*(S-1)/(k*l);const m=slope*slope/2;console.log('   velocidad',v.toFixed(4),'formula',((1/l)*(K-1)*m/(1+K*m)).toFixed(4))}

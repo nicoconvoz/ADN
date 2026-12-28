@@ -1,0 +1,28 @@
+// the champion with whole numbers only, exactly as the ADN program does it: millionths of a radian and of the worm's length
+const {land}=require('./agua.js');const fs=require('fs');const T=Math.trunc,U=1e6,S=24;
+const net=()=>{const f=land();const {body}=require('./cuerpo.js');const c=body({empuje:685,sesgo:78,paso:239,vueltas:4,separa:806,casca:224,junta:18}).c;const N=c.filter(q=>q.n.kind==='neurona'),M=c.filter(q=>q.n.kind==='musculo');const {path,kinship}=require('./cables.js');return {N,M,cam:N.map(q=>path(q.n)),kinship}};
+const squeeze=x=>{if(x>=3*U)return U;if(x<=-3*U)return -U;const y=T(x/1000);return T(y*(27*U+y*y)*1000/(27*U+9*y*y))};// an S: 27+x2 over 27+9x2
+const PI=3141593;const sin=a=>{a=a%(2*PI);if(a>PI)a-=2*PI;if(a<-PI)a+=2*PI;if(a>T(PI/2))a=PI-a;if(a<-T(PI/2))a=-PI-a;const q=T(a*a/U);let r=U-T(q/72);r=U-T(q*r/(42*U));r=U-T(q*r/(20*U));r=U-T(q*r/(6*U));return T(a*r/U)};
+const isq=n=>{let r=Math.floor(Math.sqrt(n));while(r*r>n)r--;while((r+1)*(r+1)<=n)r++;return r};
+const joint=x=>Math.max(0,Math.min(S-2,T(((x+2500)*48-5000)/10000)));
+function hear(cam,q,g){const [w,b]=g;if(!w)return true;if(w===15)return (q.z>0?1:0)===b;if(w===16)return (q.x<0?1:0)===b;if(w<=8)return cam>=2**w&&T(cam/2**(w-1))%2===b;const k=w-9;while(cam>=2**(k+2))cam=T(cam/2);return cam>=2**(k+1)&&cam%2===b}
+function build(genes,ties){const {N,M,cam,kinship}=net(),n=N.length;const d=(a,b)=>(a.x-b.x)**2+(a.y-b.y)**2+(a.z-b.z)**2;
+ const tr=N.map((q,i)=>{const t=Array(9).fill(0);for(const g of genes)if(hear(cam[i],q,g))t[g[2]]+=g[3];return t});
+ const inn=N.map((a,i)=>N.map((b,j)=>[kinship(cam[i],cam[j])*1e12+d(a,b),j]).filter(e=>e[1]!==i).sort((p,q)=>p[0]-q[0]).slice(0,ties).map(e=>e[1]));
+ const mus=M.map(m=>({j:joint(m.x),up:m.z>0?1:-1,near:N.map((q,i)=>[d(m,q),i]).sort((a,b)=>a[0]-b[0]).slice(0,3).map(e=>e[1])}));return {n,N,tr,inn,mus,jo:N.map(q=>joint(q.x)),root:isq(ties*U),front:N.map(q=>q.x<-1250)}}
+function swim(w,steps,{touch=-1,start=0,film=null,drive=null}={}){const {n,tr,inn,mus,jo,root,front}=w;const v=N0(n,start),o=Array(n).fill(0),mu=mus.map(()=>0),bend=Array(S-1).fill(0);let ox=[],oy=[],oa=[],X=0,Y=0,A=0;const out=[];
+ const shape=()=>{let t=0,s=0;const a=[0];for(let k=1;k<S;k++){t+=bend[k-1];a.push(t)}for(const q of a)s+=q;s=T(s/S);const cx=[],cy=[],C=[],D=[];let px=0,py=0,mx=0,my=0;for(let k=0;k<S;k++){a[k]-=s;const c=sin(a[k]+T(PI/2)),e=sin(a[k]);C.push(c);D.push(e);cx.push(T((2*px+c)/(2*S)));cy.push(T((2*py+e)/(2*S)));px+=c;py+=e;mx+=cx[k];my+=cy[k]}mx=T(mx/S);my=T(my/S);for(let k=0;k<S;k++){cx[k]-=mx;cy[k]-=my}return {a,cx,cy,C,D}};
+ let g=shape();for(let q=0;q<steps;q++){const hit=touch>=0&&q>=touch&&q<touch+25;for(let i=0;i<n;i++)o[i]=squeeze(v[i]);const nv=Array(n);
+  for(let i=0;i<n;i++){const p=tr[i],J=jo[i];let e=0;for(const j of inn[i])e+=tr[j][0]*o[j];e=T(e*1000/root)+p[4]*U+p[8]*o[i]+3*(p[1]*bend[J]+p[2]*bend[Math.max(0,J-4)]+p[3]*bend[Math.min(S-2,J+4)]);if(hit&&front[i])e+=4*p[5]*U;nv[i]=v[i]+T((T(e/4)-v[i])*4/(5*(4+Math.abs(p[7]))))}for(let i=0;i<n;i++)v[i]=nv[i];
+  const want=Array(S-1).fill(0);mus.forEach((m,k)=>{let e=0;for(const i of m.near)e+=tr[i][6]*o[i];mu[k]+=T((Math.max(0,squeeze(T(e/4)))-mu[k])/5);want[m.j]+=m.up*mu[k]});
+  for(let k=0;k<S-1;k++){const pas=T((bend[Math.max(0,k-1)]+bend[Math.min(S-2,k+1)])/2)-bend[k];const w=Math.max(-2*U,Math.min(2*U,want[k]));bend[k]=Math.max(-350000,Math.min(350000,bend[k]+T((T(w*18/100)-bend[k]+pas)*2/15)))}
+  if(drive)for(let k=0;k<S-1;k++)bend[k]=drive(k,q);
+  const old=g;g=shape();// the water: 14 sideways for every 10 lengthways
+  let a11=0n,a12=0n,a13=0n,a22=0n,a23=0n,a33=0n,b1=0n,b2=0n,b3=0n;const B=BigInt,I=T(U*U/(S*S*12));for(let k=0;k<S;k++){const c=g.C[k],e=g.D[k],rxx=14*U-T(4*c*c/U),rxy=-T(4*c*e/U),ryy=14*U-T(4*e*e/U),x=g.cx[k],y=g.cy[k],ux=x-old.cx[k],uy=y-old.cy[k],r=g.a[k]-old.a[k];const tx=B(rxy)*B(x)-B(rxx)*B(y),ty=B(ryy)*B(x)-B(rxy)*B(y);const fx=B(rxx)*B(ux)+B(rxy)*B(uy),fy=B(rxy)*B(ux)+B(ryy)*B(uy);a11+=B(rxx);a12+=B(rxy);a22+=B(ryy);a13+=tx;a23+=ty;a33+=ty*B(x)-tx*B(y)+14n*B(U)*B(I);b1-=fx;b2-=fy;b3-=fy*B(x)-fx*B(y)+14n*B(I)*B(r)}
+  const m1=a22*a33-a23*a23,m2=a12*a33-a23*a13,m3=a12*a23-a22*a13,D=a11*m1-a12*m2+a13*m3;const h=B(1000);const dx=Number(h*(b1*m1-a12*(b2*a33-a23*b3)+a13*(b2*a23-a22*b3))/D),dy=Number(h*(a11*(b2*a33-b3*a23)-b1*m2+a13*(a12*b3-b2*a13))/D),dw=Number(h*B(U)*(a11*(a22*b3-a23*b2)-a12*(a12*b3-b2*a13)+b1*m3)/D);
+  const aa=T(A/1000),c=sin(aa+T(PI/2)),e=sin(aa);X+=T((c*dx-e*dy)/U);Y+=T((e*dx+c*dy)/U);A+=dw;out.push([X,Y,A]);if(film)film(q,g,X,Y,A,hit)}return out}
+const N0=(n,start)=>Array.from({length:n},(_,i)=>((i*7919+start*104729)%2001-1000)*100);
+const ahead=(p,q)=>{const a=p[2]/1e9;return -((q[0]-p[0])*Math.cos(a)+(q[1]-p[1])*Math.sin(a))/1e9};
+module.exports={build,swim,ahead,U,S};
+if(require.main===module){const wave=(a,s)=>(k,q)=>Math.round(a*U*Math.sin(2*Math.PI*(k/22-s*q/50)));const w0={n:0,tr:[],inn:[],mus:[],jo:[],root:1,front:[]};for(const [t,d] of [['onda para atras',wave(.12,1)],['onda para adelante',wave(.12,-1)],['aleteo parejo',(k,q)=>Math.round(.12*U*Math.sin(2*Math.PI*k/22)*Math.sin(2*Math.PI*q/50))]]){const p=swim(w0,500,{drive:d});console.log(t,((-(p[499][0]-p[99][0]))/1e9/8).toFixed(5),'largos por segundo')}
+const genes=JSON.parse(fs.readFileSync(__dirname+'/s_'+(process.argv[2]||'parientas1')+'.json')).P[0].g.genes;console.log(JSON.stringify(genes));for(const ties of [14,15,16]){const w=build(genes,ties);console.log('parientas por neurona',ties,[0,1,2,3,4,5].map(s=>{const p=swim(w,500,{start:s}),h=swim(w,425,{start:s,touch:300});return ahead(p[149],p[499]).toFixed(4)/7*1+0 && (ahead(p[149],p[499])/7).toFixed(4)+'/'+(-ahead(h[324],h[424])/2).toFixed(4)}).join('  '))}}
