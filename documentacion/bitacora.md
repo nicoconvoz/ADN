@@ -1,6 +1,6 @@
 # Bitácora
 
-## Sin publicar: un `while` con contadores separados por comas (2026-12-28)
+## 1.11.0: un `while` con contadores separados por comas (2026-12-28)
 
 La idea es de Nicolás Astorga: un solo `while`, en una línea, con varios contadores separados por comas, y un cierre cuando todos
 terminan. "Lo que nos matan son las instrucciones". Entre núcleos sigue haciendo falta un `while` en cada uno, pero dentro de cada
@@ -54,7 +54,7 @@ la novedad no puede terminar el bucle, no se intenta con menos de 16 vueltas por
 compilador que junta siempre. De nueve roturas a propósito, dos no se notaban: empezar en cero, que tiene que dar error, y un "o"
 en la condición. Ahora se vigilan las dos.
 
-## Sin publicar: la puerta que se cuenta sola y la compuerta (2026-12-28)
+## 1.11.0: la puerta que se cuenta sola y la compuerta (2026-12-28)
 
 El tamaño del viaje, 100.000 ciclos, se había medido en un solo procesador. Las dos ideas que lo reemplazan son de Nicolás
 Astorga, y ninguna mira el reloj.
