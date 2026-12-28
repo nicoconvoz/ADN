@@ -1,5 +1,29 @@
 # Bitácora
 
+## Para construir: un `while` con contadores separados por comas (2026-12-28)
+
+La idea es de Nicolás Astorga: un solo `while`, en una línea, con varios contadores separados por comas, y un cierre cuando todos
+terminan. "Lo que nos matan son las instrucciones". Entre núcleos sigue haciendo falta un `while` en cada uno, pero dentro de cada
+remero los contadores van juntos: una misma instrucción divide el número por `d`, `d+2`, `d+4` y `d+6`.
+
+En cada vuelta se arman dos marcas por contador: si ya pasó el final y si encontró un divisor. Sin marcas, los cuatro avanzan. Con
+alguna, vale la primera de izquierda a derecha, así que sale por el mismo contador por el que habría salido de a uno. Con números de
+menos de 2^24 entran cuatro, sin perder exactitud: si `d` no divide a `n`, el cociente está a `1/d` o más de un entero, y el redondeo
+corre menos que eso. Con números más grandes entran dos.
+
+Prototipo en ensamblador, todavía no en ADN. Milisegundos, promedio de 8 posiciones de memoria (de a), y Go en una sola:
+
+| primos | remeros | Go | de a uno | dos con coma | cuatro con coma |
+|---|---|---|---|---|---|
+| hasta 3 millones | 1 | 365 | 373 (361 a 403) | 151 (149 a 153) | 81 (80 a 82) |
+| | 2 | 200 | 200 (189 a 220) | 86 (83 a 90) | 43 (41 a 45) |
+| | 4 | 141 | 144 (137 a 161) | 64 (62 a 75) | 30 (29 a 30) |
+| 100.000 impares cerca de 2000 millones | 1 | 551 | 573 (549 a 614) | 210 (209 a 212) | |
+| | 4 | 218 | 222 (212 a 249) | 93 (92 a 94) | |
+
+De paso, con comas casi no importa el lugar de la memoria. Dio lo mismo que de a uno en 21.207 comparaciones, con los bordes de los
+cuadrados de primos y de 2^24. En el oficio, hacer varias cuentas con una instrucción se llama SIMD.
+
 ## Sin publicar: la puerta que se cuenta sola y la compuerta (2026-12-28)
 
 El tamaño del viaje, 100.000 ciclos, se había medido en un solo procesador. Las dos ideas que lo reemplazan son de Nicolás
