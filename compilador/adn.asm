@@ -1782,6 +1782,7 @@ include 'cortes.inc'
 include 'comas.inc'
 include 'madre.inc'
 include 'asocia.inc'
+include 'genoma.inc'
 include 'suerte.inc'
 
 ; ---------------------------------------------------------------- names
@@ -3238,7 +3239,26 @@ t_luck          db 'Suerte: ', 0
 t_turns         db ' vueltas entre ', 0
 t_racers        db ' remeros', 10, 0
 t_born          db 'Nació ', 0
-t_again         db 'No apareció nadie nuevo.', 10, 'Vuelve ', 0
+t_again         db 'No apareció nadie nuevo.', 10
+t_comes_back    db 'Vuelve ', 0
+t_mute          db 'este gen no dice nada: las tres primeras letras ya son su final', 0
+t_amino         db 'aminoácido'
+T_AMINO_LEN = $ - t_amino
+; in the order of their first codon, with T C A G as 0 1 2 3
+amino_names     db 'fenilalanina', 0, 'leucina', 0, 'serina', 0, 'tirosina', 0, 'cisteína', 0, 'triptófano', 0, 'prolina', 0
+                db 'histidina', 0, 'glutamina', 0, 'arginina', 0, 'isoleucina', 0, 'metionina', 0, 'treonina', 0
+                db 'asparagina', 0, 'lisina', 0, 'valina', 0, 'alanina', 0, 'aspartato', 0, 'glutamato', 0, 'glicina', 0
+AMINO_S = 2
+AMINO_W = 5
+AMINO_M = 11
+CODON_TGA = 14
+CODON_ATA = 34
+CODON_ATG = 35
+CODON_AGA = 46
+common_code     db 0, 0, 1, 1,  2, 2, 2, 2,  3, 3, -1, -1,  4, 4, -1, 5         ; TTT TTC TTA TTG, TCT...
+                db 1, 1, 1, 1,  6, 6, 6, 6,  7, 7, 8, 8,  9, 9, 9, 9
+                db 10, 10, 10, 11,  12, 12, 12, 12,  13, 13, 14, 14,  2, 2, 9, 9
+                db 15, 15, 15, 15,  16, 16, 16, 16,  17, 17, 18, 18,  19, 19, 19, 19
 t_deep          db 'demasiados bloques o paréntesis uno adentro de otro', 0
 
 align 8
@@ -3465,6 +3485,11 @@ walk_fix    dd ?
 shape_line  dd ?
 ndata       dd ?
 nable       dd ?
+genome      dd ?                        ; 1 = the data are the genes of a living being (genoma.inc)
+ring        dd ?                        ; 1 = with the code of the mitochondria
+amino_count dd AMINOS dup ?
+asks        dd 64 dup ?
+says        db 64 dup ?
 again       dd ?
 child_type  dd ?
 name_len    dd ?
@@ -3502,6 +3527,8 @@ strand      dq ?
 items       dq ?
 able        dq ?
 child       dq ?
+proteins    dq ?
+numbers     dq ?
 child_len   dq ?
 child_room  dq ?
 plain       dq ?

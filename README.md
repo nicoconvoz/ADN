@@ -90,6 +90,7 @@ node pruebas/centinela.js     # el centinela que duerme hasta que un archivo cam
 node pruebas/azar_camarotes.js # remeros y saludos, contra lo mismo sin ellos
 node pruebas/azar_cortes.js    # trabajos grandes que se parten solos, contra lo mismo sin partir
 node pruebas/azar_venn.js     # listas como conjuntos, y en orden
+node pruebas/genoma.js        # genomas al azar y el de un gusano, traducidos por otro programa
 node pruebas/azar_madre.js    # semillas al azar y todo lo que nace de ellas; con "suerte", qué tan pareja es
 node carrera/correr.js        # los mismos programas en ADN y en Go: tiempo y ciclos (necesita Go)
 ```

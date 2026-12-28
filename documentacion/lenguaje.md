@@ -427,6 +427,29 @@ que salió, hasta que una lista resulta ser la cuenta de otras, o algo da siempr
 - Si las copias fueran a tapar más de la mitad del cuadro, el dibujo pierde trazos antes de copiarse. La mitad es un criterio.
 - Van con la protección de brillo de la ventana, y cuando el dibujo termina de crecer el programa duerme.
 
+**Un genoma de verdad.** Los datos pueden ser genes de un ser vivo, pegados como se publican, en mayúsculas y en los renglones que haga
+falta. Los 12 de un gusano están en [gusano.adn](../ejemplos/gusano.adn):
+
+```
+FV FV V A
+nd6 ATAGTAAAAGTGTTTTTTGTTTTAGCTGTTTTAAGTAGGATT
+    ATTAGATATATTAATATTGACCCTATAAAAAGAAGTTTTTTT TAA A
+nd4l ATTATATTTTTATTTGTGTCTTTGTTTATATTTATTTTTAAA TAG A
+```
+
+- **Se lee como en una célula:** de a tres letras, desde la primera hasta el primer final. Cada trío dice uno de los 20 aminoácidos, y
+  juntos son una proteína.
+- **La proteína es la secuencia de esa célula.** Cada aminoácido pide un gen de la madre, y sus hijas siguen leyendo la misma proteína.
+- **Los números de la célula** son cuántas veces usa cada aminoácido: 20 filas, con su nombre.
+- **No hay suerte:** del mismo genoma y la misma forma nace siempre el mismo. Las letras de la forma dicen qué genes puede pedir y cuántas
+  veces se divide.
+- **Qué aminoácido va con qué gen es un acuerdo nuestro,** no de la naturaleza: los dos en su orden. Con `FV` y `V` los genes también son
+  20. Si hay más, los tríos que dicen lo mismo se los reparten.
+- Conoce dos códigos: el común y el de las mitocondrias de gusanos e insectos. Usa el segundo si algún gen tiene un `TGA` antes del
+  final, porque en el común ahí se cortaría.
+- Se pega sólo la parte que se traduce, no el genoma corrido: no busca dónde empieza cada gen. Un renglón que sea sólo `A` termina la lista.
+- El hijo de un genoma puede ser padre: se copia al lado del `.exe` de otra semilla, con el nombre de esa familia y sus mismos 16 signos.
+
 **De las cuentas:**
 
 - Con un gen de `JO` las cuentas son exactas. Al mostrarlas, lo que no entra en 9 cifras después del punto se corta en 2.

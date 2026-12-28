@@ -1,5 +1,29 @@
 # Bitácora
 
+## Sin publicar: el genoma de un gusano (2026-12-28)
+
+Nicolás pidió meterle a la madre el genoma de un gusanito de genética pequeña. El entero de *C. elegans* tiene 100 millones de letras, así
+que se tomó el de su mitocondria: un anillo de 13.794 letras y 36 genes, 12 de ellos de proteínas.
+
+**Cada gen del gusano es una célula que lee su propia proteína.** Antes la secuencia la daba la suerte; ahora la da el genoma, y nace siempre
+el mismo: 100 células, 42 dibujos y 9 frases. Una es `Si se cruzan leucina y histidina, nace leucidina.`
+
+**Coincidencia:** los aminoácidos son 20, y los genes que dibujan y escriben, también. No se buscó.
+
+**Lo que se eligió:**
+
+1. **Los números son cuántas veces usa cada aminoácido,** y no las letras sueltas: así pesa la proteína entera, aunque las divisiones lean
+   pocos lugares de ella.
+2. **Qué aminoácido va con qué gen es un acuerdo,** por orden. No se acomodó para que saliera más lindo.
+3. **El código se deduce:** si hay un `TGA` en medio de un gen, no puede ser el común. En las mitocondrias de vertebrados `AGA` y `AGG`
+   son un final, y eso todavía no lo sabe.
+
+**Se ve** que casi todo son anillos. Es que el gusano usa mucha fenilalanina y leucina, que piden los dos caminos. Que su genoma también sea
+un anillo es casualidad.
+
+**Pruebas:** las 12 proteínas coinciden con las que publica el NCBI. `genoma.js` traduce por su lado y compara: 122 genomas y 23.699
+aminoácidos, entre el gusano y otros al azar. Las cuatro roturas a propósito se notan. Con el gusano, a lo sumo 2 destellos por segundo.
+
 ## 1.16.0: la madre dibuja y escribe (2026-12-28)
 
 Nicolás pidió llevarla a los gráficos, a ver qué dibuja, y que escriba lo que le venga en mente. Con cuatro temperaturas y cinco genes que

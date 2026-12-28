@@ -61,6 +61,8 @@ C_VAL   = 56                    ; its values, 0 if she cannot tell
 C_KIND  = 64                    ; what it is made of
 C_NUM   = 72                    ; which list it is
 C_WHAT  = 80                    ; W_NUMBERS, W_DRAWING or W_TEXT
+C_NDNA  = 84                    ; the sequence she carries: all of them the same one, but with a genome
+C_DNA   = 88
 W_NUMBERS = 0
 W_DRAWING = 1
 W_TEXT    = 2
@@ -86,9 +88,14 @@ conceive:
         pop rsi
         call read_shape
         call read_lists
+        call translate
         call check_lists
+        mov rax, GOLD
+        cmp [genome], 0
+        jne .no_luck                    ; the genome says it all
         call toss
         mov rax, [luck]
+.no_luck:
         mov rdx, [src]
         mov rcx, [src_len]
         call hash_text
@@ -453,8 +460,23 @@ seed_item:                              ; al = its first byte; the element r12
         cmp byte [rsi], 'A'
         je .end
 .capitals:
+        mov r9d, eax                    ; unless it is a piece of a genome
+.base:  mov al, [rsi+r9-1]
+        cmp al, 'A'
+        je .is_base
+        cmp al, 'C'
+        je .is_base
+        cmp al, 'G'
+        je .is_base
+        cmp al, 'T'
         lea rdx, [t_capitals]
-        jmp compile_error
+        jne compile_error
+.is_base:
+        dec r9d
+        jnz .base
+        mov rsi, rcx
+        mov eax, T_GENOME
+        ret
 .end:   mov rsi, rcx
         xor eax, eax
         ret
@@ -538,6 +560,8 @@ check_lists:                            ; the rows, and who can be asked: [able]
 unborn:                                 ; children until one has not been born; [again] = 1 if none was found
         mov [again], 0
         call name_length
+        cmp [genome], 0
+        jne .genome
         call count_family
         xor r15d, r15d
 .try:   call mix
@@ -558,6 +582,13 @@ unborn:                                 ; children until one has not been born; 
         cmp r15d, TRIES*100
         jb .try
         jmp plain_error
+.genome:                                ; there is only one, and it comes back
+        call grow
+        call write_child
+        call name_child
+        call is_born
+        jc .end
+        mov [again], 1
 .end:   ret
 
 mix:                                    ; -> [dna], [ndna], [parent_1], [parent_2]
@@ -864,9 +895,14 @@ grow:                                   ; [dna] -> [cells], [ncells]
         call first_cells
         mov r12d, [nable]
         mov [ncells], r12d
+        push [dna] qword [ndna]
         mov rbx, [cells]
         xor r12d, r12d
-.cell:  cmp dword [rbx+C_LIFE], 0
+.cell:  mov rax, [rbx+C_DNA]
+        mov [dna], rax
+        mov eax, [rbx+C_NDNA]
+        mov [ndna], eax
+        cmp dword [rbx+C_LIFE], 0
         je .next
         cmp dword [rbx+C_ROWS], 2
         jb .next
@@ -886,6 +922,8 @@ grow:                                   ; [dna] -> [cells], [ncells]
         inc r12d
         cmp r12d, [ncells]
         jb .cell
+        pop rax [dna]
+        mov [ndna], eax
         pop r15 r14 r13 r12 rbx
         ret
 
@@ -920,6 +958,24 @@ first_cells:                            ; the lists of numbers, in r14
         xor edx, edx
         div [nable]
         mov [rbx+C_POS], eax
+        mov rax, [dna]
+        mov [rbx+C_DNA], rax
+        mov eax, [ndna]
+        mov [rbx+C_NDNA], eax
+        cmp [genome], 0
+        je .carries
+        mov rax, [able]
+        mov eax, [rax+r12*4]
+        shl rax, 4
+        add rax, [proteins]
+        cmp qword [rax+P_PTR], 0
+        je .carries                     ; a list of numbers among the genes: the genes of all of them
+        mov rdx, [rax+P_PTR]
+        mov [rbx+C_DNA], rdx
+        mov eax, dword [rax+P_LEN]
+        mov [rbx+C_NDNA], eax
+        mov dword [rbx+C_POS], 0
+.carries:
         mov rax, r14                    ; the first one with as many rows gives the names
         xor edx, edx
 .names: cmp [rax+C_ROWS], ecx
@@ -1087,6 +1143,10 @@ divide:                                 ; eax = what the cell rbx, number r12, r
         jb .pos
         xor ecx, ecx
 .pos:   mov [rax+C_POS], ecx
+        mov rcx, [dna]
+        mov [rax+C_DNA], rcx
+        mov ecx, [ndna]
+        mov [rax+C_NDNA], ecx
         mov dword [rax+C_WHAT], W_NUMBERS
         mov ecx, [rbx+C_ROWS]
         mov r8d, [rbx+C_NAMES]
@@ -1237,6 +1297,11 @@ write_child:                            ; -> [child], [child_len], with the line
         ret
 
 put_parents:
+        cmp [genome], 0
+        je .parents
+        put 'un genoma'
+        ret
+.parents:
         cmp byte [parent_1], 0
         jne .first
         cmp byte [parent_2], 0
@@ -1954,7 +2019,9 @@ tell_birth:                             ; once its .exe is written
         jne plain_error
         mov rcx, rbx
         call [CloseHandle]
-.tell:  lea rdx, [t_luck]
+.tell:  cmp [genome], 0
+        jne .no_luck
+        lea rdx, [t_luck]
         call print_z
         mov rax, [turns]
         call print_num
@@ -1964,10 +2031,14 @@ tell_birth:                             ; once its .exe is written
         call print_num
         lea rdx, [t_racers]
         call print_z
+.no_luck:
         lea rdx, [t_born]
         cmp [again], 0
         je .how
         lea rdx, [t_again]
+        cmp [genome], 0
+        je .how
+        lea rdx, [t_comes_back]
 .how:   call print_z
         ; its name, without the folder, in UTF-8
         mov rsi, [child_name]
