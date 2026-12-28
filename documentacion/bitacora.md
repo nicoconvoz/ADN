@@ -1,5 +1,40 @@
 # Bitácora
 
+## Sin publicar: los contadores con comas, escritos de cualquier manera (2026-12-28)
+
+**Lo encontró Yui** al medir la 1.11.0: el mismo bucle, con la pregunta en la condición, no juntaba los contadores. Miró los
+ejecutables y era así. Pasaba hasta en `ejemplos/remeros.adn`: `G d BO d H<= n C n OJ d P 0 Z d d BJ 1 A TAA`.
+
+En vez de agregar esa escritura, se buscó qué tienen en común: **si `d` no divide, la vuelta sólo mueve `d`**, esté escrito donde
+esté. Ahora entran la pregunta en la condición o en un `S`, con `H== 0`, `P 0`, `H> 0` o `P n OJ d H== 0`; el paso después del `S`,
+en su `Y` o en su `T`; un `TAG` adentro; y el bucle que no dice dónde termina, como `G n OJ d P 0 Z d d BJ 1 A TAA`.
+
+Con la condición original y 4 remeros, promedio de 8 posiciones de memoria (4 en el trabajo único), en milisegundos:
+
+| | 1.11.0 | ahora | Go de 32 |
+|---|---|---|---|
+| 256 grandes y 256 chicos | 498 | 134 (128 a 140) | 208 |
+| primos hasta 8 millones, un solo trabajo | 1803 | 149 (139 a 175) | 665 |
+
+La 1.11.0 se midió en 2 posiciones. Con un remero, buscar el menor divisor de números chicos bajó de 73 a 32. Pierde cuando el
+primero ya divide: 5 millones de números pares, de 38 a 43.
+
+**Pruebas:** `azar_comas.js` ahora también exige que cada bucle que tiene que juntar contadores los junte, contándolos en el
+ejecutable, y tiene señuelos, parecidos pero que no deben. Así se encontró otra escritura que faltaba: un "o" entre paréntesis después
+del resto. Las ocho roturas hechas a propósito se notan; una sólo con un bucle que no termina nunca, que se probó a mano.
+
+**En otro procesador.** Yui midió la 1.11.0 publicada en un AMD EPYC, con 4 remeros y Go 1.24.4 nativo. ADN corrió con sus
+compiladores de Windows sobre una capa suya para Linux. En milisegundos:
+
+| | 1.10.0 | 1.11.0 | Go de 32 | Go de 64 |
+|---|---|---|---|---|
+| primos hasta 3 millones | 115 | 20,6 | 85,9 | 100,3 |
+| primos hasta 8 millones | 435,8 | 61,1 | 332,8 | 351 |
+| 256 grandes y 256 chicos | 27,3 | 9,4 | 19,2 | 23,9 |
+
+Es la primera medición de los contadores con comas fuera del Pentium G5420, y la mejora contra Go de 32 es parecida: 5,4 veces allá
+y 4,6 acá en los primos hasta 8 millones.
+
 ## 1.11.0: un `while` con contadores separados por comas (2026-12-28)
 
 La idea es de Nicolás Astorga: un solo `while`, en una línea, con varios contadores separados por comas, y un cierre cuando todos

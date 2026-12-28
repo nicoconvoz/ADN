@@ -449,8 +449,8 @@ Vienen de la Edición Espejo de Janax, con idea y arquitectura de Nicolás Astor
   acumula sin que se sepa cuántas vueltas da.
 - **Contadores con comas:** un bucle que sólo busca divisores, como `G d BO d H<= n C es S n OJ d H== 0 T ... TAA Z d d BJ 2 A TAA`,
   prueba varios `d` con una misma división: cuatro si los números son de menos de 2^24, dos hasta 2^52. Mientras ninguno divide
-  avanzan juntos, y la vuelta que encuentra algo la hace el bucle como está escrito. Hace falta que la condición compare `d` o
-  `d BO d` con algo que no sea `d`, que adentro haya un solo `S` que empiece con ese resto, y que `d` suba por un número. En los
+  avanzan juntos, y la vuelta que encuentra algo la hace el bucle como está escrito. Hace falta que, cuando `d` no divide, la
+  vuelta sólo le sume un número a `d`. La pregunta puede ir en un `S` o en la condición, como `C n OJ d P 0`. En los
   primos tarda entre 4 y 5 veces menos que Go con `uint32`. Con muchos divisores muy juntos puede tardar hasta un 25 % más.
 - **El resto que camina:** 53 son siete sietes y sobran 4. En un bucle con la puerta abierta, `(i BJ j) OJ 7` no se calcula en
   cada vuelta: a lo que sobra se le suma el paso y, si llega a 7, se le saca un 7. Vale cuando lo de adentro suma, resta o

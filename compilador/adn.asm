@@ -3317,6 +3317,10 @@ comma_never dd ?
 comma_reg   dd ?
 comma_d_slot dd ?
 comma_parts dd ?
+comma_first dd ?                ; the first word of the turn
+comma_asks  dd ?                ; 1 = the question is in the condition
+comma_open  dd ?                ; 1 = the condition does not say where d ends
+comma_denied dd ?
 mag_now     dq ?                ; largest size of the value just computed
 left_mag    dq ?
 granted     dq ?

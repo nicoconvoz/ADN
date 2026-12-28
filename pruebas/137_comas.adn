@@ -69,6 +69,17 @@
 # espera: 999999937
 # espera: 16777216 4194304
 # espera: 11 2
+# espera: 2 2 2 2 3
+# espera: 2 2 2 2 2
+# espera: 3 3 3 3 3
+# espera: 5 5 5 5 5
+# espera: 10 10 10 10 97
+# espera: 11 11 11 11 11
+# espera: 4095 4095 4095 4095 16769023
+# espera: 3 3 3 3 3
+# espera: 4096 4096 4096 4096 16777213
+# espera: 17 17 17 17 17
+# espera: 32768 32768 32768 32768 1073741789
 M primo
 L n INT A
 Z d 2 A
@@ -111,6 +122,25 @@ G d H<= tope
 TAA
 V d, c A
 TAG 0 A
+M escrituras
+L n INT A
+Z a 2 A
+G a BO a H<= n C n OJ a P 0 Z a a BJ 1 A TAA
+Z b 2 A
+G n OJ b H> 0 C n H>= b BO b
+    Z b b BJ 1 A
+TAA
+Z c 2 A
+G P n OJ c H== 0 C c BO c H<= n Z c c BJ 1 A TAA
+Z d 2 A
+Z sigue si A
+G d BO d H<= n C sigue
+    S n OJ d P 0 T Z d d BJ 1 A Y Z sigue no A TAA
+TAA
+Z e 2 A
+G n OJ e P 0 Z e e BJ 1 A TAA
+V a, b, c, d, e A
+TAG 0 A
 M principal
 Z z MI primo (2) A
 Z z MI primo (3) A
@@ -146,4 +176,15 @@ Z z MI factores (16777216) A
 Z z MI factores (999999937) A
 Z z MI queda (16777216, 16777214, 1, 3) A
 Z z MI queda (12, 10, -1, 3) A
+Z z MI escrituras (3) A
+Z z MI escrituras (4) A
+Z z MI escrituras (9) A
+Z z MI escrituras (25) A
+Z z MI escrituras (97) A
+Z z MI escrituras (121) A
+Z z MI escrituras (16769023) A
+Z z MI escrituras (16769025) A
+Z z MI escrituras (16777213) A
+Z z MI escrituras (16785409) A
+Z z MI escrituras (1073741789) A
 TGA

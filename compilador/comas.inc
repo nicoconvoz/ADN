@@ -9,9 +9,13 @@
 ; not divide n, n / d is at least 1 / d away from an integer, and rounding moves it less than n / d / 2^24, which is less than
 ; 1 / d. From there to 2^52 they go two at a time, in double precision. Beyond, or if d is not positive, the loop does it all.
 ;
-; What it asks for: a condition made of parts with C, where one compares d or d BO d with something that is not d, and the others
-; do not name it; one S whose first part is  something OJ d H== 0 ; and d moves up by a number, after the S or in its Y.
-
+; What it asks for is that a turn where d does not divide only moves d, wherever that is written:
+;       G ... S n OJ d H== 0 T ... TAA  Z d d BJ step A TAA         G ... S n OJ d H== 0 T ... Y Z d d BJ step A TAA TAA
+;       G ... S n OJ d P 0 T Z d d BJ step A Y ... TAA TAA          G ... C n OJ d P 0  Z d d BJ step A TAA
+; In the last one, finding it ends the loop. The condition is made of parts with C: one may compare d or d BO d with something
+; that is not d, and the others do not name it. If none does, the four stop at n, and from there on the loop goes by itself.
+; Instead of  P 0  it may say  H> 0 , that is the same here, or  P n OJ d H== 0 . (The other ways of writing it: found by Yui.)
+;
 ; Getting ready costs, and with news in almost every turn it would never pay. So it has a door, like the works of the rowers: d has
 ; to reach it to go together again. If they moved COMMA_GAIN turns or more, the door is right there; if not, it goes away, twice as
 ; far each time. And a loop that is not going to do COMMA_SHORT turns does not even try.
@@ -171,12 +175,18 @@ comma_place:                            ; two hidden places: the door, and how f
 ; -> r13 = d, r14 = what is divided, r15 = the end: variables, or 0 if it is a number, that is in [comma_num] or [comma_top].
 ; Carry set if the loop is not like that.
 comma_find:
+        mov [comma_asks], 0
+        mov [comma_open], 0
+        mov [comma_parts], 0
         mov rdx, r12
         call load_place
 .look:  call next_token                 ; first the turn, that says who d is
         mov eax, [tok]
+        mov [comma_first], eax
         cmp eax, K_S
         je .turn
+        cmp eax, K_Z
+        je .only
         cmp eax, K_TAA
         je .no
         cmp eax, K_EOF
@@ -186,76 +196,73 @@ comma_find:
         ja .look
 .no:    stc
         ret
-.turn:  call next_token
-        call .value
-        jc .no
-        mov r14, rax
-        mov [comma_num], rcx
-        cmp [tok], K_OJ
-        jne .no
-        call next_token
+.only:  call next_token                 ; it only moves: the question has to be in the condition
         call .value
         jc .no
         mov r13, rax
         test rax, rax
         jz .no
-        cmp [tok], K_CMP
-        jne .no
-        cmp [tok_val], 4                ; H==
-        jne .no
-        call next_token
-        call .value
+        call .moving
         jc .no
-        or rax, rcx
-        jnz .no
-.rest:  cmp [tok], K_T                  ; the other parts are not even looked at if the first one says no
+        jmp .moved
+.turn:  call next_token
+        xor r13d, r13d
+        call .question
+        jc .no
+        test eax, eax
+        jnz .quiet
+        xor ebx, ebx                    ; parentheses open
+.rest:  mov eax, [tok]                  ; the other parts are not even looked at if the first one says no
+        cmp eax, K_T
         je .body
-        cmp [tok], K_NQ
-        je .no
-        cmp [tok], K_EOF
-        je .no
-        call next_token
-        jmp .rest
-.body:  xor ebx, ebx                    ; what it does when it finds it does not matter, only where it ends
-.word:  call next_token
-        mov eax, [tok]
         cmp eax, K_EOF
         je .no
-        cmp eax, K_S
-        je .opens
-        cmp eax, K_G
-        je .opens
-        cmp eax, K_U
-        je .opens
-        cmp eax, K_TAA
-        je .closes
+        cmp eax, K_OPEN
+        jne .close
+        inc ebx
+.close: cmp eax, K_CLOSE
+        jne .or
+        dec ebx
+.or:    cmp eax, K_NQ                   ; unless there is another way in
+        jne .past_it
         test ebx, ebx
-        jnz .word
-        cmp eax, K_KR
-        je .no
+        jle .no
+.past_it:
+        call next_token
+        jmp .rest
+.body:  call .skip
+        cmp eax, K_TAA
+        je .after
         cmp eax, K_Y
-        jne .word
+        jne .no
         call .move
         jc .no
         cmp [tok], K_TAA
         jne .no
         call next_token
         jmp .moved
-.opens: inc ebx
-        jmp .word
-.closes:
-        dec ebx
-        jns .word
+.after: call .move
+        jc .no
+        jmp .moved
+.quiet: cmp [tok], K_T                  ; the turn that does not find it comes first
+        jne .no
         call .move
         jc .no
+        cmp [tok], K_Y
+        jne .no
+        call .skip
+        cmp eax, K_TAA
+        jne .no
+        call next_token
 .moved: cmp [tok], K_TAA                ; nothing else in the turn
         jne .no
         mov rdx, r12                    ; and now the condition
         call load_place
         mov [comma_way], 0
-        mov [comma_parts], 0
 .part:  call next_token
         inc [comma_parts]
+        cmp [tok], K_P
+        je .denied
         call .side
         jc .no
         mov ebx, edx
@@ -263,6 +270,24 @@ comma_find:
         je .compared
         test ebx, ebx
         jnz .no
+        cmp [tok], K_OJ
+        jne .next
+        call .may_ask
+        jc .no
+        test rax, rax
+        jz .divided
+        cmp dword [rax+V_TYPE], T_INT
+        jne .no
+.divided:
+        call .by
+        jmp .asked
+.denied:
+        call .may_ask
+        jc .no
+        call .question
+.asked: jc .no
+        test eax, eax                   ; going on because it divides is another thing
+        jz .no
         jmp .next
 .compared:
         push qword [tok_val]
@@ -305,17 +330,119 @@ comma_find:
         jz .next
         cmp dword [rax+V_TYPE], T_INT
         jne .no
-.next:  cmp [tok], K_C
+.next:  mov eax, [tok]
+        cmp eax, K_C
         je .part
-        cmp [tok], K_S
+        cmp eax, [comma_first]
         jne .no
-        cmp [comma_way], 0
+        cmp eax, K_Z
+        jne .found
+        cmp [comma_asks], 0
         je .no
-        mov r15, [comma_limit]
+.found: mov r15, [comma_limit]
         mov rax, [comma_limit_val]
-        mov [comma_top], rax
+        cmp [comma_way], 0
+        jne .ended
+        mov [comma_open], 1
+        mov [comma_way], 0Eh
+        mov [comma_square], 1
+        mov r15, r14
+        mov rax, [comma_num]
+        inc [comma_parts]               ; then another part has to end it
+.ended: mov [comma_top], rax
         clc
         ret
+
+.may_ask:                               ; carry set if the question was already made
+        cmp [comma_first], K_Z
+        jne .no
+        cmp [comma_asks], 0
+        jne .no
+        mov [comma_asks], 1
+        clc
+        ret
+
+.question:                              ; n OJ d H== 0 -> eax = 0 , or that it does not divide -> eax = 1; r14 = n, r13 = d
+        mov [comma_denied], 0
+        cmp [tok], K_P
+        jne .plain
+        mov [comma_denied], 1
+        call next_token
+.plain: call .value
+        jc .no
+        cmp [tok], K_OJ
+        jne .no
+        jmp .over
+.by:    mov [comma_denied], 0
+.over:  mov r14, rax
+        mov [comma_num], rcx
+        call next_token
+        call .value
+        jc .no
+        test rax, rax
+        jz .no
+        test r13, r13
+        cmovz r13, rax
+        cmp rax, r13
+        jne .no
+        mov ecx, 1
+        cmp [tok], K_P
+        je .zero
+        cmp [tok], K_CMP
+        jne .no
+        cmp [tok_val], 0Fh              ; H> : nothing here is below zero
+        je .zero
+        cmp [tok_val], 4                ; H==
+        jne .no
+        mov ecx, [comma_denied]
+        mov [comma_denied], 0
+.zero:  cmp [comma_denied], 0
+        jne .no
+        push rcx
+        call next_token
+        call .value
+        pop r8
+        jc .no
+        or rax, rcx
+        jnz .no
+        mov eax, r8d
+        clc
+        ret
+
+.skip:                                  ; goes past what it does when it finds it -> eax = the TAA, Y or KR where it stops
+        xor ebx, ebx
+.word:  call next_token
+        mov eax, [tok]
+        cmp eax, K_EOF
+        je .stop
+        cmp eax, K_TAG
+        je .leaves
+        cmp eax, K_TGA
+        je .leaves
+        cmp eax, K_S
+        je .opens
+        cmp eax, K_G
+        je .opens
+        cmp eax, K_U
+        je .opens
+        cmp eax, K_TAA
+        je .closes
+        test ebx, ebx
+        jnz .word
+        cmp eax, K_KR
+        je .stop
+        cmp eax, K_Y
+        jne .word
+.stop:  ret
+.opens: inc ebx
+        jmp .word
+.closes:
+        dec ebx
+        jns .word
+        ret
+.leaves:
+        inc [comma_parts]               ; it ends the loop too
+        jmp .word
 
 .value:                                 ; an integer variable -> rax, or a small number -> rax = 0, rcx; and goes past it
         xor eax, eax
@@ -377,6 +504,7 @@ comma_find:
         jc .no
         cmp rax, r13
         jne .no
+.moving:                                ; from its second name
         call .value
         jc .no
         cmp rax, r13
@@ -608,15 +736,27 @@ comma_emit:
         emit 4Ch, 89h, 93h              ; mov [rbx+door],r10
         mov eax, [comma_slot]
         emit_d eax
-        emit 44h, 0Fh, 0A3h, 0C9h       ; bt ecx,r9d : or is it past the end?
-        emit 0Fh, 83h                   ; jnc
-        mov ecx, [comma_end]
-        call emit_link
-        mov [comma_end], ecx
-        emit 0E9h
+        cmp [comma_open], 0             ; now, where to
+        jne .open
+        cmp [comma_asks], 0
+        jne .out                        ; found or past the end, it is over
+        mov dl, 83h                     ; jnc : past the end, it is over
+        call .past
+        jmp .turn
+.open:  cmp [comma_asks], 0
+        je .turn
+        mov dl, 82h                     ; jc : if it is not past the end, it was found
+        call .past
+.turn:  emit 0E9h
         mov ecx, [comma_turn]
         call emit_link
         mov [comma_turn], ecx
+        jmp .never
+.out:   emit 0E9h
+        mov ecx, [comma_end]
+        call emit_link
+        mov [comma_end], ecx
+.never:
         mov ecx, [comma_never]          ; some number is not for them: the door goes away for good
         call patch
         emit 48h, 0B8h                  ; mov rax,never
@@ -630,6 +770,13 @@ comma_emit:
         mov [load_end], 0
         mov [flags_end], 0
         jmp forget
+
+.past:  emit 44h, 0Fh, 0A3h, 0C9h       ; bt ecx,r9d : is it before the end?
+        emit 0Fh, dl
+        mov ecx, [comma_end]
+        call emit_link
+        mov [comma_end], ecx
+        ret
 
 .load:                                  ; rdx = variable, or 0 and rax = number -> code that takes it to rax
         test rdx, rdx

@@ -11,11 +11,15 @@ const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'adn-'));
 const four = Buffer.from([0x0F, 0x5E, 0xD1, 0xF3, 0x0F, 0x5B, 0xDA]); // the division of four counters
 let lines = 0, together = 0;
 for (let p = 0; p < N; p++) {
-  const src = [], out = [], fns = [];
+  const src = [], out = [], fns = []; let expected = 0;
   for (let f = 0; f < 6; f++) {
-    const square = rnd(2), strict = rnd(2), step = pick([1, 1, 2, 2, 3, 6, 1000, 70000]), same = rnd(2), flag = rnd(2), form = rnd(3), other = !rnd(4);
+    const square = rnd(2), strict = rnd(2), step = pick([1, 1, 2, 2, 3, 6, 1000, 70000]), same = rnd(2), flag = rnd(2), form = rnd(6), other = !rnd(4);
+    // form 3 and 5: the question is in the condition; 4: the turn that does not find it comes first; open: no end is written
+    const ask = form === 3 || form === 5, open = !rnd(5), decoy = ask && !rnd(4);
+    // decoys look the same, and the counters must not go together there
+    const no = decoy ? pick([['n OJ d H== 0', x => x === 0n], ['n OJ d H>= 0', x => x >= 0n], [open ? 'n OJ d H== 1' : 'n OJ m P 0', (x, e) => open ? x === 1n : e.n % e.m !== 0n], ['n OJ d P 1', x => x !== 1n], ['P n OJ d H> 0', x => x <= 0n]]) : pick([['n OJ d P 0', x => x !== 0n], ['n OJ d H> 0', x => x > 0n], ['P n OJ d H== 0', x => x !== 0n]]);
     const low = square ? 'd BO d' : 'd', top = same ? 'n' : 'm', limit = rnd(2) ? `${low} H<${strict ? '' : '='} ${top}` : `${top} H>${strict ? '' : '='} ${low}`;
-    const parts = [limit]; if (flag) parts.splice(rnd(2), 0, 'sigue'); if (other) parts.splice(rnd(parts.length + 1), 0, 'k H< 3');
+    const parts = open ? [] : [limit]; if (open && !flag && !ask) parts.push('c H< 3'); if (flag) parts.splice(rnd(2), 0, 'sigue'); if (other) parts.splice(rnd(parts.length + 1), 0, 'k H< 3'); if (ask) parts.splice(rnd(parts.length + 1), 0, no[0]);
     // what is done when it divides, and the same here
     const [text, run] = pick([
       ['Z c c BJ 1 A', e => { e.c++; }],
@@ -28,17 +32,21 @@ for (let p = 0; p < N; p++) {
     const also = and === '' ? () => true : and.includes('NQ') ? e => e.d % 2n === 0n || e.c < 2n : e => e.c < 5n;
     const move = `Z d d BJ ${step} A`;
     const second = form === 2 ? ' S n OJ d H== 1 T Z c c BJ 100 A TAA' : '';
-    src.push(`M f${f}`, 'L d INT, n INT, m INT A', 'Z c 0 A Z k 0 A Z sigue si A', `G ${parts.join(' C ')}`,
-      form === 1 ? `S n OJ d H== 0${and} T ${text}${stop} Y ${move} TAA` : `S n OJ d H== 0${and} T ${text}${stop} TAA${second} ${move}`, 'TAA', 'V d, c, n, m, k A', 'TAG c A');
+    const inside = [() => `S n OJ d H== 0${and} T ${text}${stop} TAA ${move}`, () => `S n OJ d H== 0${and} T ${text}${stop} Y ${move} TAA`,
+      () => `S n OJ d H== 0${and} T ${text}${stop} TAA${second} ${move}`, () => move, () => `S ${no[0]} T ${move} Y ${text}${stop} TAA`, () => move][form]();
+    src.push(`M f${f}`, 'L d INT, n INT, m INT A', 'Z c 0 A Z k 0 A Z sigue si A', `G ${parts.join(' C ')}`, inside, 'TAA', 'V d, c, n, m, k A', 'TAG c A');
     fns.push(e => { let sigue = true, turns = 0; e.c = e.k = 0n;
-      const ok = () => { const a = square ? e.d * e.d : e.d, b = same ? e.n : e.m; return (strict ? a < b : a <= b) && (!flag || sigue) && (!other || e.k < 3n); };
+      const ok = () => { const a = square ? e.d * e.d : e.d, b = same ? e.n : e.m; return (open ? flag || ask || e.c < 3n : strict ? a < b : a <= b) && (!flag || sigue) && (!other || e.k < 3n) && (!ask || e.d !== 0n && no[1](e.n % e.d, e)); };
+      if (e.d === 0n || decoy && e.m === 0n) return false;
       while (ok()) { if (++turns > 3000 || e.d === 0n) return false;
-        const yes = or ? e.n % e.d === 0n || e.d % 5n === 3n : e.n % e.d === 0n && also(e);
+        if (ask) { e.d += BigInt(step); if (e.d === 0n) return false; continue; }
+        const yes = form === 4 ? !no[1](e.n % e.d) : or ? e.n % e.d === 0n || e.d % 5n === 3n : e.n % e.d === 0n && also(e);
         if (yes) { run(e); if (flag) sigue = false; }
         if (form === 2 && e.d === 0n) return false;
         if (form === 2 && e.n % e.d === 1n) e.c += 100n;
-        if (form !== 1 || !yes) e.d += BigInt(step); }
+        if (form !== 1 && form !== 4 || !yes) e.d += BigInt(step); }
       out.push(`${e.d} ${e.c} ${e.n} ${e.m} ${e.k}`); return true; });
+    if (form !== 2 && !or && !decoy || ask && !decoy) expected++;
     Object.assign(fns[f], { square, step, same });
   }
   src.push('M principal', 'Z z 0 A');
@@ -55,7 +63,10 @@ for (let p = 0; p < N; p++) {
   const file = path.join(dir, 'p.adn'), exe = path.join(dir, 'p.exe'); fs.writeFileSync(file, src.join('\n') + '\n');
   const c = spawnSync(adn, [file, exe], { encoding: 'utf8' });
   if (c.status) { console.log('MAL', file, c.stdout, c.stderr); process.exit(1); }
-  if (fs.readFileSync(exe).includes(four)) together++;
+  const code = fs.readFileSync(exe); let seen = 0;
+  for (let at = code.indexOf(four); at >= 0; at = code.indexOf(four, at + 1)) seen++;
+  if (seen) together++;
+  if (!process.argv[5] && (seen < expected || seen > 2 * expected)) { console.log('MAL', file, 'juntan contadores', seen, 'y tendrían que ser entre', expected, 'y', 2 * expected); process.exit(1); }
   const r = spawnSync(exe, { encoding: 'utf8', timeout: 20000 }), got = r.stdout.replace(/\r/g, '').trim().split('\n');
   const bad = out.findIndex((x, i) => x !== got[i]);
   if (bad >= 0 || r.status) { console.log('MAL', file, 'salida', bad + 1, 'quiero', out[bad], 'dio', got[bad], r.status); process.exit(1); }
