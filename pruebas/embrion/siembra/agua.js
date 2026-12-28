@@ -31,9 +31,12 @@ function live(f,threads,genes,{time=12,touch=-1,seed=1,film=null,drive=null}={})
   track.push([x,y,a]);if(film&&q%film.each===0)film.out.push({t,x,y,a,cx:[...cx],cy:[...cy],hit})}
  return track}
 const cable=(f,threads)=>threads.reduce((s,[a,b])=>s+f.dist[a*f.n+b],0);
+// the moment of the touch changes with every beginning, spread over three seconds, more than one whole beat: touching always at the same instant, they learned that
+// instant and not to flee
+const TOUCH=seed=>5+3*((seed*0.6180339887498949)%1);
 // swims: how far it gets towards its head in six seconds, once it has started. flees: how far back it goes in the two seconds after a touch on the nose, against what it would have done
-function judge(f,threads,genes,seeds=[1,2]){let swim=1e9,flee=1e9;const ahead=(A,B)=>{const d=[B[0]-A[0],B[1]-A[1]];return -(d[0]*Math.cos(A[2])+d[1]*Math.sin(A[2]))};for(const seed of seeds){const i=t=>Math.round(t/DT)-1,p=live(f,threads,genes,{time:10,seed});if(ahead(p[i(3)],p[i(10)])/7<5e-4)return {swim:ahead(p[i(3)],p[i(10)])/7,flee:0};const h=live(f,threads,genes,{time:8.5,seed,touch:6});
-  swim=Math.min(swim,ahead(p[i(3)],p[i(10)])/7);flee=Math.min(flee,-ahead(h[i(6.5)],h[i(8.5)])/2)}return {swim,flee}}
+function judge(f,threads,genes,seeds=[1,2]){let swim=1e9,flee=1e9,ok=0;const ahead=(A,B)=>{const d=[B[0]-A[0],B[1]-A[1]];return -(d[0]*Math.cos(A[2])+d[1]*Math.sin(A[2]))};for(const seed of seeds){const i=t=>Math.round(t/DT)-1,p=live(f,threads,genes,{time:10,seed});if(ahead(p[i(3)],p[i(10)])/7<5e-4)return {swim:ahead(p[i(3)],p[i(10)])/7,flee:0,ok:0,n:seeds.length};const at=TOUCH(seed);const h=live(f,threads,genes,{time:at+2.6,seed,touch:at});
+  swim=Math.min(swim,ahead(p[i(3)],p[i(10)])/7);const e=-ahead(h[i(at+.5)],h[i(at+2.5)])/2;flee=Math.min(flee,e);if(e>0)ok++}return {swim,flee,ok,n:seeds.length}}
 module.exports={S,DT,K,TRAIT,land,live,judge,cable,being,hear};
 if(require.main===module){const f=land(),n=f.n;// the water by hand, without nerves: a wave from head to tail has to push the worm towards its head
  const genes=[[0,0,0,4],[0,0,6,8],[0,0,2,8]];let t=Date.now();const th=[];for(let i=0;i<n;i++)[...Array(n).keys()].filter(j=>j!==i).sort((a,b)=>f.dist[i*n+a]-f.dist[i*n+b]).slice(0,5).forEach(j=>th.push([j,i]));console.log(judge(f,th,genes),(Date.now()-t)+' ms',th.length,'hilos, cable',cable(f,th).toFixed(1),'largos')}
