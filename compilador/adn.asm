@@ -61,9 +61,11 @@ F_RET  = 12
 F_CODE = 16                     ; offset in the generated code
 F_ARGS = 20                     ; first entry in the argument table (type dword, slot dword)
 F_NARGS = 24
+F_NOISY = 28                    ; 1 = it shows, asks, greets... (cortes.inc)
 F_SIZE = 32
 
 include 'base.inc'
+include 'medidas.inc'
 
 section '.text' code readable executable
 
@@ -174,6 +176,10 @@ start:
         call [CloseHandle]
 
         call expand_loops
+        call cut_prepare
+        push [src_len]
+        mov rax, [cut_room]
+        mov [src_len], rax
 
         ; Tables: a variable, function or call needs at least 4 source bytes
         mov rcx, [src_len]
@@ -249,6 +255,8 @@ start:
         mov ecx, 32
         call reserve_table
         mov [uses], rax
+
+        pop [src_len]
 
         ; First look: checks the words and counts the functions; the last one is the main program
         call rewind
@@ -486,6 +494,12 @@ next_token:
         je .one
         mov [tok], K_WHOLE
         cmp al, 5
+        je .one
+        mov [tok], K_CLOCK              ; cortes.inc: the clock of the processor, and whether somebody has nothing to do
+        cmp al, 6
+        je .one
+        mov [tok], K_IDLE
+        cmp al, 7
         je .one
 .not_known:
         lea rdx, [t_strange]
@@ -856,8 +870,20 @@ emit_jump_yes:                          ; the opposite one, without chain
 .value: emit 85h, 0C0h, 0Fh, 85h        ; test eax,eax / jnz
         jmp emit_link
 
+; ecx = routine: counts the ones that do something that others can see, or that depend on when they are called
+is_noisy:
+        lea rax, [noisy_routines-2]
+.next:  add rax, 2
+        cmp word [rax], 0
+        je .end
+        cmp cx, [rax]
+        jne .next
+        inc [noise]
+.end:   ret
+
 emit_runtime:                           ; ecx = position in the table of base.bin
         push rax
+        call is_noisy
         cmp [bounding], 0
         je .known
         cmp ecx, B_DIV                  ; the rest may bring or take integers of any size
@@ -1494,8 +1520,22 @@ value:  mov eax, [tok]
         je .nought
         cmp eax, K_CMP
         je in_order
+        cmp eax, K_CLOCK
+        je .clock
+        cmp eax, K_IDLE
+        je .idle
         lea rdx, [t_need_value]
         jmp compile_error
+.clock: emit 0Fh, 31h, 48h, 0C1h, 0E2h, 20h     ; rdtsc / shl rdx,32
+        emit 48h, 09h, 0D0h, 48h, 0C1h, 0E0h, 02h       ; or rax,rdx / shl rax,2
+        mov [never], 1
+        mov eax, T_INT
+        jmp .free
+.idle:  runtime B_IDLE
+        mov eax, T_LOG
+.free:  mov [value_now], 0
+        mov [load_end], 0
+        jmp next_token
 .nought:                                ; name: 0, or a matrix like that one with 0 everywhere
         call next_token
         call find_var
@@ -1623,8 +1663,24 @@ called_function:
         require e, t_need_name
         call find_func
         test rax, rax
-        require nz, t_no_func
-        mov rbx, rax
+        jnz .known
+        mov rax, [func]                 ; a part of a loop gives parts of itself (cortes.inc)
+        mov rcx, [rax+F_NAME]
+        cmp byte [rcx], 1
+        require e, t_no_func
+        mov edx, [tok_len]
+        cmp edx, [rax+F_LEN]
+        require e, t_no_func
+        push rsi rdi
+        mov rsi, rcx
+        mov ecx, edx
+        mov rdi, [tok_ptr]
+        repe cmpsb
+        pop rdi rsi
+        require e, t_no_func
+.known: mov rbx, rax
+        mov eax, [rbx+F_NOISY]
+        add [noise], eax
         call next_token
         cmp [tok], K_OPEN
         require e, t_need_open
@@ -1660,7 +1716,11 @@ called_function:
 .no_box:
         test r14d, r14d
         jz .lent
-        push r13
+        cmp eax, 0FFh
+        jbe .give
+        cmp rbx, [func]                 ; its parts read the same lists
+        je .pass
+.give:  push r13
         mov r13d, [prev_line]
         call emit_give
         pop r13
@@ -1704,6 +1764,7 @@ include 'archivos_compilador.inc'
 include 'remeros_compilador.inc'
 include 'venn_compilador.inc'
 include 'totales.inc'
+include 'cortes.inc'
 
 ; ---------------------------------------------------------------- names
 
@@ -1781,8 +1842,11 @@ type_name:                              ; reads INT, DEC, TX or LOG -> eax
 ; ---------------------------------------------------------------- functions
 
 function:
+        call cut_ask
         push rsi
         push rdi
+        mov eax, [noise]
+        mov [noise_before], eax
         mov [learning], 1
         push rsi
         lea rsi, [state]
@@ -1793,16 +1857,29 @@ function:
         mov rdi, [rsp]
         mov [naccs], 0
         mov [nwalks], 0
-        push rdi
-        mov rdi, [gates]                ; those of the function before
-        mov ecx, [nloops]
-        lea ecx, [rcx*2+2]
-        xor eax, eax
-        rep stosq
-        pop rdi
+        call clear_gates                ; those of the function before
         mov [finding], 1
         call function_pass
         mov [finding], 0
+        cmp [ncuts], 0
+        je .whole
+        call count_places               ; nothing that was learned there is worth for what will be written
+        call clear_learned
+        call clear_gates
+        push rsi
+        push rdi
+        lea rsi, [state_kept]
+        lea rdi, [state]
+        mov ecx, state_end - state
+        rep movsb
+        pop rdi
+        pop rsi
+        call cut_apply
+        jc .whole
+        pop rdi
+        pop rax
+        jmp function
+.whole: mov [cut_able], 0
         mov eax, [records_seen]
         mov [nrecords], eax
         call count_places
@@ -1816,9 +1893,25 @@ function:
         pop rsi
         call function_pass
         call clear_learned
+        mov eax, [noise]
+        cmp eax, [noise_before]
+        setne al
+        movzx eax, al
+        mov rcx, [func]
+        mov [rcx+F_NOISY], eax
         inc [nfuncs]
         ret
-.again: lea rsi, [state_kept]
+clear_gates:
+        push rdi
+        mov rdi, [gates]
+        mov ecx, [nloops]
+        lea ecx, [rcx*2+2]
+        xor eax, eax
+        rep stosq
+        pop rdi
+        ret
+function.again:
+        lea rsi, [state_kept]
         lea rdi, [state]
         mov ecx, state_end - state
         rep movsb
@@ -2409,6 +2502,7 @@ s_while:                                ; G cond ... TAA
         mov r9, [rsp+16]
         mov r10, [rsp+8]
         call loop_end
+        call find_cut
         mov r8, [rsp+24]
         mov r9, [rsp+16]
         mov r10, [rsp+8]
@@ -2938,6 +3032,8 @@ ROW_DIMS = 200000h
 BOX_DIMS = 100000h
 T_ROW = ROW_DIMS shl 8
 T_BOX = BOX_DIMS shl 8
+K_CLOCK = K_WORD+48              ; both only written by cortes.inc
+K_IDLE = K_WORD+49
 K_EXACT = K_WORD+42             ; the JO of the decimals, inside the compiler
 
 align 8
@@ -2948,6 +3044,11 @@ words:
         word_list 'BO',K_BO, 'JO',K_JO, 'OJ',K_OJ, 'OB',K_OB, 'TAA',K_TAA, 'INT',K_INT, 'TX',K_TX, 'LOG',K_LOG
         word_list 'DEC',K_DEC, 'RZ',K_RZ, 'FW',K_FW, 'FZ',K_FZ, 'FB',K_FB, 'FJ',K_FJ, 'FH',K_FH, 'LF',K_LF, 'FR',K_FR, 'FS',K_FS, 'LOGAR',K_PENDING, 'FIN',K_FIN
         dq 0
+noisy_routines:
+        dw B_EXIT, B_INT, B_TEXT, B_LOG, B_SPACE, B_LINE, B_READ_INT, B_READ_TEXT, B_READ_LOG, B_SHOW, B_READ_DEC, B_TEXT_DEC
+        dw B_DIGITS, B_IMAGE, B_LISTEN, B_FILE_READ, B_FILE_PIECE, B_FILE_LIST, B_FILE_SIZE, B_FILE_DROP, B_FILE_OPEN
+        dw B_FILE_SHUT, B_LINES, B_FILE_WAIT, B_GIVE, B_ROW, B_HIRE, B_HIRE_MORE, B_ANSWER, B_ROW_COUNT, B_ROW_WAIT, B_BOX, B_SAY
+        dw B_HEARD, B_GREETING, 0
 handlers:
         dd s_let - handlers, s_const - handlers, s_inner - handlers, s_show - handlers
         dd s_call - handlers, s_if - handlers, s_while - handlers, s_select - handlers
@@ -2990,6 +3091,10 @@ registers       db 6, 7, 5, 13, 14, 15
 comparisons:
         dw '==', CC_E, '<=', 0Eh, '=<', 0Eh, '>=', 0Dh, '=>', 0Dh, 0
 
+t_cut_int       db 'INT', 0
+t_cut_tx        db 'TX', 0
+t_cut_log       db 'LOG', 0
+t_cut_dec       db 'DEC', 0
 t_usage         db 'Uso: adn programa.adn [programa.exe]', 0
 t_no_file       db 'No se puede leer el programa', 0
 t_no_write      db 'No se puede escribir el .exe (¿está abierto?)', 0
@@ -3256,6 +3361,40 @@ key_link    dq ?
 nested      dd ?
 nests       dd ?
 nest_ids    dd ?
+zero_word   dd ?                ; always 0
+noise       dd ?                ; see is_noisy
+noise_before dd ?
+nhired      dd ?                ; from here on, see cortes.inc
+ncuts       dd ?
+ncut_uses   dd ?
+cut_able    dd ?
+cut_skip    dd ?
+cut_heavy   dd ?                ; 1 = there are loops or calls inside
+cut_step    dd ?
+cut_way     dd ?
+cut_line    dd ?
+cut_body_line dd ?
+cut_after   dd ?
+cut_limit_len dd ?
+cut_id      dd ?
+cut_totals  dd ?
+align 8
+hired_names dq ?
+cut_room    dq ?
+nest_types  dq ?
+cut_uses    dq ?
+cut_list    dq ?
+cut_from    dq ?
+cut_to      dq ?
+cut_body    dq ?
+cut_counter dq ?
+cut_limit   dq ?
+cut_end     dq ?
+cut_total   dq ?
+cut_helpers dq ?
+cut_helpers_len dq ?
+cut_places  dq ?
+cut_places_len dq ?
 in_struct   dd ?
 skipped_len dd ?
 nest_digits rb 16

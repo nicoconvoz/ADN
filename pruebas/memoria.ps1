@@ -3,12 +3,13 @@
 $adn = if ($args[0]) { $args[0] } else { Join-Path $PSScriptRoot '..\compilador\adn.exe' }
 $only = @($args | Select-Object -Skip 1)
 $dir = Join-Path ([IO.Path]::GetTempPath()) ([IO.Path]::GetRandomFileName()); [void](mkdir $dir)
-$start = "M repite`nL b FS TX, s FS TX A`nFB s LF b OB `"!`" A`nFB s LF b A`nTAG A`nM doble`nL m FII INT A`nTAG m BJ m A`nM eco`nL x TX A`nTAG x A`nM principal`nFII a (1 2) (3 4) A`nFII b (5 6) (7 8) A`nFII g (4611686018427387904000 1) (0 1) A`nFII z (1000000000000000000000000000000, 1000000000000000000000000000000) Z 0 A`nFZ z (999999999999999999999999999999, 777777777777777777777777777777) 9 A`nZ y z A`nZ c a A`nF pila RZ 2 0.5 A`nFW m A`nFB m (ana madre luis) A`nFB m (luis vive mendoza) A`nZ w m A`nZ n 0 A`nG n H< VUELTAS`n"
+$start = "M repite`nL b FS TX, s FS TX A`nFB s LF b OB `"!`" A`nFB s LF b A`nTAG A`nM doble`nL m FII INT A`nTAG m BJ m A`nM eco`nL x TX A`nTAG x A`nM larga`nL n INT, l FI INT A`nZ s 0 A`nZ i 0 A`nG i H< 300 Z j 0 A G j H< 20 Z s s BJ LF l (j OJ 3 BJ 1) BO i A Z j j BJ 1 A TAA Z i i BJ 1 A TAA`nTAG s BJ n A`nM principal`nFII a (1 2) (3 4) A`nFII b (5 6) (7 8) A`nFII g (4611686018427387904000 1) (0 1) A`nFII z (1000000000000000000000000000000, 1000000000000000000000000000000) Z 0 A`nFZ z (999999999999999999999999999999, 777777777777777777777777777777) 9 A`nZ y z A`nZ c a A`nF pila RZ 2 0.5 A`nFW m A`nFB m (ana madre luis) A`nFB m (luis vive mendoza) A`nZ w m A`nZ n 0 A`nG n H< VUELTAS`n"
 $cases = [ordered]@{
   venn = "FI la 100000000000000000000 3 n A`nFB la 100000000000000000001 BJ n A`nFI lb 3 100000000000000000000 A`nZ lc H< (la C lb) A`nZ lc (la NQ lc) C P lb A`nZ lc LF lc (1, 2) A`nV H> lc, FH lc A`nFI ta TX A`nFB ta n OB `"hola`" A`nFB ta `"x`" A`nFI tb `"x`" A`nZ tc H< (ta NQ tb) A`nV tc A"
   camarotes = "FR h TX A`nFB h MI eco (n OB `"hola`") A`nFB h MI eco (`"x`") A`nFR k FII INT A`nFB k MI doble (g) A`nFB k MI doble (a) A`nZ d LF k 1 BJ LF k 2 A`nV d, LF h 1 A`nFR j A`nFL j A"
   saludos = "FS ida TX A`nFS vuelta TX A`nFR h A`nFB h MI repite (ida, vuelta) A`nFB ida n OB `"hola`" A`nFB ida `"x`" A`nV LF vuelta, LF vuelta A`nFB ida n OB `"queda`" A`nFS e FII INT A`nFB e g A`nV LF e A`nFB e g A`nFS i INT A`nFB i 100000000000000000000 BJ n A`nV LF i, FH i A"
   punados = "FR h TX A`nZ j 0 A`nG j H< 30 FB h MI eco (j OB `"hola`") A Z j j BJ 1 A TAA`nV LF h 30, LF h 1 A"
+  cortes = "FR h INT A`nFI l 7 100000000000000000000 9 A`nFB h MI larga (n, l) A`nV LF h 1 A"
   archivos = "I t TX A`nFZ `"z_m.txt`" n OB `" uno`" A`nFB `"z_m.txt`" 100000000000000000000 BJ n A`nZ l LF `"z_m.txt`" (TX) A`nFB l `"mas`" A`nFZ (LF l 3 OB `".txt`") l A`nZ t LF `"mas.txt`" A`nV t, LF `"mas.txt`" (3, n), FH `"mas.txt`" A`nFZ `"mas.txt`" LF l 2 A`nV LF (LF l 3 OB `".txt`") (INT), LF `"mas.txt`" (DEC) A`nFJ `"mas.txt`" A`nFJ `"z_m.txt`" A"
   cuentas  = 'Z c a BJ b BO a JB (a BO 3) BJ MI doble (b) A'
   negada   = 'Z c (JB c) BJ (g JB g) A'
@@ -42,7 +43,7 @@ $cases = [ordered]@{
 }
 $bad = 0
 foreach ($name in $cases.Keys | Where-Object { -not $only -or $only -contains $_ }) {
-  $peaks = foreach ($turns in $(if ($name -eq 'archivos') { 2000, 10000 } else { 40000, 200000 })) { # abrir un archivo cuesta mucho más que una cuenta
+  $peaks = foreach ($turns in $(if ('archivos', 'cortes' -contains $name) { 2000, 10000 } else { 40000, 200000 })) { # cada vuelta de esos cuesta mucho más
     $src = "$dir\p.adn"; $exe = "$dir\$name$turns.exe"
     [IO.File]::WriteAllText($src, $start.Replace('VUELTAS', "$turns") + $cases[$name] + "`nZ n n BJ 1 A`nTAA`nTGA`n")
     & $adn $src $exe | Out-Null; if ($LASTEXITCODE) { "MAL ${name}: no compila"; exit 1 }

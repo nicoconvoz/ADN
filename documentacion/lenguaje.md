@@ -324,8 +324,14 @@ remero; hay tantos remeros despiertos como procesadores. Hay un ejemplo en [reme
   estaban haciendo se corta ahí.
 - **Los trabajos chicos viajan de a varios.** Un remero mide cuánto duran y se lleva tantos como entran en un viaje, así que
   repartir en un bucle y leer la respuesta cuesta cerca de 0,25 microsegundos por trabajo. No hay nada que ajustar.
-- **Un trabajo grande no se parte solo.** Si un cálculo largo es un único trabajo, lo hace un solo remero: hay que escribirlo en
-  tramos, como en `remeros.adn`.
+- **Los trabajos grandes se parten solos** cuando hay remeros desocupados, si la función que se le dio al remero tiene un bucle que
+  sólo suma: `G i H< n … Z t t BJ algo A … Z i i BJ 1 A TAA`. El resultado es el mismo que sin partir. Para que se pueda:
+  - el número avanza siempre lo mismo, una vez por vuelta, hasta un fin que no cambia (un número o una variable);
+  - lo único que cambia afuera del bucle son totales `INT`, con `Z t t BJ …` o `Z t t JB …`, y adentro nadie los lee;
+  - no muestra, no pregunta, no usa archivos, no saluda ni sale por la mitad con `TAG`, tampoco en las funciones que llama.
+
+  Si no se cumple, lo hace un solo remero, como está escrito. Si dos vueltas distintas fallan, el error que se ve puede ser el de
+  cualquiera de las dos.
 - La ventana conviene manejarla desde un solo camarote.
 
 ### Saludos

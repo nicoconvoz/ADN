@@ -107,6 +107,8 @@ hire:   cmp [tok], K_MI
         mov ecx, [rbx+V_TYPE]
         xor ecx, T_ROW
         push r8
+        cmp r8, [func]                  ; its answer is not known yet, but cortes.inc wrote it
+        je .same
         cmp eax, ecx
         je .same
         call join_numbers               ; an integer already is a decimal
@@ -121,7 +123,34 @@ hire:   cmp [tok], K_MI
         shl rdx, 3
         add rdx, [args]
         shl r8d, 3
-        call add_text                   ; their types and slots go with the texts
+        mov rax, [rsp]
+        cmp rax, [func]
+        jne .types
+        push rdi                        ; the lists of a part belong to who gave it: nothing to give back
+        mov rdi, [nest_types]
+        test rdi, rdi
+        jnz .place
+        push rdx r8
+        mov ecx, 8
+        call reserve_table
+        pop r8 rdx
+        mov [nest_types], rax
+        mov rdi, rax
+.place: xor ecx, ecx
+.type:  cmp ecx, r8d
+        jae .typed
+        mov rax, [rdx+rcx]
+        cmp eax, 0FFh
+        jbe .put
+        shr rax, 32
+        shl rax, 32
+        or rax, T_LOG
+.put:   mov [rdi+rcx], rax
+        add ecx, 8
+        jmp .type
+.typed: mov rdx, rdi
+        pop rdi
+.types: call add_text                   ; their types and slots go with the texts
         mov ecx, 2
         call emit_load
         emit 48h, 89h, 0C2h             ; mov rdx,rax

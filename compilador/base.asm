@@ -27,6 +27,7 @@ INPOS   = 64
 INEND   = 72
 MOVED   = 80
 LINE    = 88
+include 'medidas.inc'
 ATOP    = 96                    ; arena of big numbers (grandes.inc): first free byte
 AEND    = 104                   ; end of the usable part
 ABASE   = 112
@@ -80,7 +81,7 @@ table:
         dd rt_file_wait
         dd crew_on, rt_give, rt_row, rt_hire, rt_answer, rt_row_count, rt_row_wait, rt_box, rt_say, rt_heard, rt_greeting
         dd rt_venn, rt_order, rt_some
-        dd rt_hire_more, rt_greet
+        dd rt_hire_more, rt_greet, rt_idle
 
 align 8
 imports:

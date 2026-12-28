@@ -101,5 +101,6 @@ B_ORDER       = 400
 B_SOME        = 404
 B_HIRE_MORE   = 408
 B_GREET       = 412
+B_IDLE        = 416
 
 ATOP = 96                       ; first free byte of the arena of big numbers, from rbx

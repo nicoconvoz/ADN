@@ -37,20 +37,39 @@ contra 250); más largo, la mezcla con dos remeros empeora (262 contra 247). En 
 Lo que no resuelve: con cuatro remeros los chicos no van más rápido que con dos, porque quien reparte es uno solo y ahora el
 límite es él. Y si en un mismo bucle se alternan dos funciones, el viaje se corta en cada cambio.
 
-**Partir los grandes.** Los primos hasta 8 millones tardan 3457 ms como un solo trabajo y 1923 en 16 tramos (una corrida de cada
-uno). Una función cualquiera no se puede cortar por la mitad, pero sí un bucle que sólo suma y avanza de a pasos fijos: los tramos
-no dependen uno del otro. Queda estudiado, sin construir.
+## Sin publicar: los trabajos grandes se parten solos (2026-12-28)
 
-## Pendiente
+La otra mitad de la misma idea de Nicolás: "mientras más grande, partilo en ese tamaño". El remero hace el bucle de a tramos que
+duran un viaje. Después de cada tramo mira si hay un procesador desocupado y nada en la fila; si es así, da la mitad de lo que
+falta, y esa mitad se parte igual. Nadie dice en cuántas partes, nunca se corta por debajo de dos tramos y, con todos ocupados,
+no se corta.
 
-- Recorrer un mapa sin saber de antes cuántos pasos hay, y pedir varias respuestas como números.
-- Armar textos cortos y compararlos: Go gasta 3,6 veces menos. Lo que queda es escribir y volver a leer los bits de cada pedazo.
-- Dos roturas que ninguna prueba nota: el lugar de reserva de una unión y el del texto de un número chico.
-- En los bucles, los atajos sólo cuentan vueltas de contadores `INT`.
-- La raíz de una suma de raíces, y leer raíces desde el teclado.
-- Fracciones de más de 12.000 letras, donde Go gana, y sumas de decimales más cerca de las hechas en centavos cuando el total se lee en cada vuelta.
-- `LOGAR` y el ADN madre.
-- En la ventana: letras, botones, y que no aparezca la consola al lado.
+- **Cuáles:** los bucles que sólo suman, en funciones dadas a un remero. Las condiciones están en `lenguaje.md`.
+- **Cómo:** el compilador vuelve a escribir la función en ADN, con otra antes que hace el bucle entre dos números. Todo lo que ya
+  sabía hacer con los bucles vale también ahí. Está en `compilador/cortes.inc`.
+- **Las listas no se copian** para las partes: el que las dio espera, y mientras tanto nadie las escribe.
+- **Los chicos no pagan:** hasta que un trabajo no dura un viaje entero, el bucle va como siempre. Si las vueltas son cortas, mirar
+  el reloj costaría más que ellas, así que se cuentan 16.384.
+
+Milisegundos, mediana de 3, y entre paréntesis el procesador usado por todos los hilos:
+
+| Primos hasta 8 millones | 2 remeros | 4 remeros |
+|---|---|---|
+| un solo trabajo, sin partir | 3027 (2938) | 3044 (2984) |
+| **un solo trabajo, se parte solo** | 2079 (4047) | 1785 (6344) |
+| 16 trabajos escritos a mano | 2071 (3969) | 1820 (6641) |
+| Go, 16 trabajos escritos a mano | 2866 (5547) | 2057 (7719) |
+
+El procesador usado sube porque los cuatro hilos comparten dos núcleos. Lo que cuesta donde no conviene: entre nada y un 5 % en
+trabajos cortos; el peor caso medido fue de 85 a 94 ms, con 100.000 trabajos de tres vueltas.
+
+**Pruebas:** `136*`, y `azar_cortes.js`, que compara cada programa con el mismo sin remeros. También se corrió con un compilador
+apurado, que corta cada 300 ciclos en vez de 100.000. El azar encontró un error antes de guardar: quedaban marcas de los bucles de
+la función vieja al compilar la nueva. De cinco roturas a propósito se notan cuatro; la quinta, permitir que el número avance
+adentro de un `S`, sólo cambia programas que ya no terminaban.
+
+**Lo que falta:** totales con `DEC`, buscar el mayor o el menor, armar listas, fines que son una cuenta y no una variable, y los
+bucles adentro de otra función llamada con `MI`.
 
 ## 1.9.0: la división a medida, idea de Nicolás (2026-12-28)
 

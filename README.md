@@ -65,6 +65,7 @@ node pruebas/azar_divisiones.js # divisiones de todos los tamaños
 node pruebas/azar_archivos.js # archivos, byte por byte
 node pruebas/centinela.js     # el centinela que duerme hasta que un archivo cambia
 node pruebas/azar_camarotes.js # remeros y saludos, contra lo mismo sin ellos
+node pruebas/azar_cortes.js    # trabajos grandes que se parten solos, contra lo mismo sin partir
 node pruebas/azar_venn.js     # listas como conjuntos, y en orden
 node carrera/correr.js        # los mismos programas en ADN y en Go: tiempo y ciclos (necesita Go)
 ```

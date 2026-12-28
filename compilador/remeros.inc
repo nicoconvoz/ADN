@@ -23,8 +23,6 @@
 ; up when there is a whole trip in line, and pays what it owes before doing anything else (rt_greet: the compiler writes it where
 ; the loop ends, before a call, before another loop and before leaving) or when it goes to sleep. Meanwhile, a rower that finds
 ; less than a trip goes to sleep: somebody will greet it. No time is measured for that, and nobody waits awake.
-TRIP    = 100000                ; cycles. Measured from 6.000 to 1.600.000: with the smallest works, shorter ones spend more
-                                ; at the door, and longer ones leave somebody without work
 
 R_JOBS  = 0                     ; a row: its works, in order
 R_COUNT = 8
@@ -346,6 +344,16 @@ crew_paid:                              ; this cabin owes nothing
         mov qword [rbx+OWES], 0
         dec [crew_owed]
 .none:  ret
+
+; -> rax = 1 if some processor has nothing to do and nothing is in line for it. Without the lock: it may be late, never wrong.
+rt_idle:
+        xor eax, eax
+        cmp [crew_queued], rax
+        jne .end
+        mov rcx, [crew_awake]
+        cmp rcx, [crew_most]
+        setb al
+.end:   ret
 
 ; Who hired in a loop is going to do something else: whatever is in line, others may do it. Keeps rax.
 rt_greet:

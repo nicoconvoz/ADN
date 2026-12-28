@@ -1,0 +1,104 @@
+# espera: 499999500000
+# espera: 250000500000
+# espera: 1000000
+# espera: 20000
+# espera: 40000
+# espera: 60000
+# espera: 80000
+# espera: 100000
+# espera: 120000
+# espera: 140000
+# espera: 160000
+# espera: 180000
+# espera: 16200090000
+# espera: 700000
+# espera: 1.5
+# espera: 45000150000
+# espera: 17997904800
+M mira
+L n INT A
+S n OJ 20000 H== 0 T V n A TAA
+TAG n A
+M medio
+L n INT A
+Z s 0 A
+G n H> 0 Z s s BJ n OJ 3 A Z n n JB 1 A TAA
+TAG s A
+M larga
+L hasta INT A
+Z s 0 A
+Z i 0 A
+G i H< hasta Z s s BJ i A Z i i BJ 1 A TAA
+TAG s A
+M dos
+L i INT A
+Z a 0 A
+Z b 0 A
+G i H> 0
+S i OJ 2 H== 1 T Z a a BJ i A TAA
+Z i i JB 1 A
+Z b b JB i A
+TAA
+TAG a BO 3 BJ b A
+M final
+L n INT A
+Z i 0 A
+Z s 0 A
+G i H<= n Z j 0 A G j H< 2 Z s s BJ i JB i A Z j j BJ 1 A TAA Z i i BJ 7 A TAA
+TAG i A
+M ruido
+L n INT A
+Z s 0 A
+Z i 1 A
+G i H<= n Z s s BJ MI mira (i) A Z i i BJ 1 A TAA
+TAG s A
+M tabla
+L m FII INT, t TX, mitad DEC A
+Z s 0 A
+Z i 0 A
+G i H< 100000
+S t H== "dos" C mitad H< 1 T Z s s BJ LF m (i OJ 2 BJ 1, 2) JB MI medio (i OJ 4) BO 0 A TAA
+Z i i BJ 1 A
+TAA
+TAG s A
+M decimal
+L x DEC A
+Z s 0.0 A
+Z i 0 A
+G i H< 3 Z s s BJ x A Z i i BJ 1 A TAA
+TAG s A
+M cruzada
+L n INT A
+Z s 0 A
+Z t 0 A
+Z i 0 A
+G i H< n Z j 0 A G j H< 3 Z s s BJ 1 A Z t t BJ s A Z j j BJ 1 A TAA Z i i BJ 1 A TAA
+TAG t A
+M pares
+L n INT A
+Z s 0 A
+Z i 0 A
+G i H< n Z j 0 A G j H< 60 Z s s BJ i JB j BO 0 A Z j j BJ 1 A TAA Z i i BJ 2 A TAA
+TAG s A
+M principal
+FR a INT A
+FB a MI larga (1000000) A
+V LF a 1 A
+FR b INT A
+FB b MI dos (1000000) A
+V LF b 1 A
+FB a MI final (999999) A
+V LF a 2 JB 6 A
+FB a MI ruido (180000) A
+V LF a 3 A
+FII m (1 5) (2 9) A
+FB a MI tabla (m, "dos", 0.5) A
+V LF a 4 A
+FR d DEC A
+FB d MI decimal (0.5) A
+V LF d 1 A
+FB a MI cruzada (100000) A
+V LF a 5 A
+FB a MI pares (34640) A
+V LF a 6 A
+TGA
