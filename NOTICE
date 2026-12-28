@@ -3,3 +3,6 @@ Copyright 2026 Nicolás Astorga y Resources Open Doors S.A.S.
 
 Licenciado bajo la Licencia Apache, Versión 2.0 (ver LICENSE).
 Contacto: ingenieriaaplicada@opendoors.com.ar
+
+ejemplos/embrion.adn: sus reglas de división y sus horas se calcularon con la tabla de nacimientos de DevoLearn/DevoGraph
+(https://github.com/DevoLearn/DevoGraph, licencia MIT). El árbol lo observaron Sulston, Schierenberg, White y Thomson (1983).

@@ -1,6 +1,6 @@
 # Bitácora
 
-## Sin publicar: el embrión, sembrado (2026-12-28)
+## 1.18.0: el embrión, sembrado (2026-12-28)
 
 Nicolás pidió ver un gusano de verdad, tejido desde la mínima expresión. La primera versión tenía las reglas ajustadas a mano y él la frenó:
 «¿no tenías que dejar volar las semillas hasta que alguna funcionara?». Se sembró todo de nuevo ([cómo](../pruebas/embrion/LEEME.md)).
