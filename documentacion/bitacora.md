@@ -19,16 +19,26 @@ hace rato (71 de cada 100 veces). En el programa, el `while` es el trabajo mismo
 cuando algo sale y resta cuando algo entra. El bucle la lee en cada vuelta, y si hay lugar, parte. Antes de tenerla, preguntar en
 cada vuelta costaba entre 9 y 19 % en los primos, y preguntar cada tanto dejaba a otros esperando.
 
-Milisegundos, mediana de 3 a 15, y entre paréntesis el procesador usado por todos los hilos:
+**En los primos la compuerta no gana tiempo: empata con la 1.10.0.** Una primera medición daba entre 13 y 15 % a favor (1780 contra
+1555 ms en un solo trabajo), y era casualidad: el mismo programa tarda hasta un 30 % más o menos según el lugar de la memoria donde
+cae su código. Se notó porque un compilador que nunca corta, y no pregunta nada, daba más lento que el que lee la compuerta. Al
+repetirla corriendo el código de lugar, con 4 remeros, en milisegundos:
 
-| | remeros | 1.10.0 | ahora | Go |
-|---|---|---|---|---|
-| primos hasta 8 millones, un solo trabajo (Go, 16 a mano) | 2 | 2142 (4188) | 1936 (3734) | 2889 (5578) |
-| | 4 | 1780 (6703) | 1555 (5406) | 2056 (7656) |
-| 256 grandes y 256 chicos, grandes primero | 4 | 594 (2250) | 517 (1938) | 621 (2297) |
-| lo mismo, chicos primero | 4 | 596 (2156) | 517 (1984) | 628 (2391) |
-| trabajos de 20.000 vueltas cortas | 1 | 845 (906) | 569 (563) | |
-| un millón de trabajos que suman 1 | 4 | 243 (297) | 235 (297) | 484 (1344) |
+| | posiciones | 1.10.0, promedio | de a | ahora, promedio | de a |
+|---|---|---|---|---|---|
+| 192 trabajos chicos y 3 grandes | 8 | 171 | 145 a 183 | 176 | 145 a 191 |
+| 256 grandes y 256 chicos, grandes primero | 8 | 564 | 474 a 602 | 581 | 480 a 636 |
+| primos hasta 8 millones, un solo trabajo | 4 | 1651 | 1409 a 1815 | 1826 | 1759 a 1901 |
+
+Lo que sí se ganó es no depender de un tamaño medido en un solo procesador. Las demás mediciones de esta sección se hicieron en una
+sola posición, salvo la de los saludos: un millón de trabajos que suman 1, 243 a 235 ms; trabajos de 20.000 vueltas cortas con un
+remero, 845 a 569 ms.
+
+**Una llave por remero y un cierre general** es otra idea de Nicolás Astorga, probada en un prototipo en Go y todavía no en ADN. El
+final de cada remero es su llave: quien se queda sin trabajo apaga la del que más tiene, éste sale del `while` y le da la mitad;
+cuando nadie tiene nada, el cierre termina a todos. Así hay una sola pregunta por vuelta, y no dos. Con 4 remeros, los primos bajaron
+de 186 a 164 ms contra la compuerta; las vueltas cortas, de 88 a 70 contra leerla en cada vuelta, pero leerla cada 16.384 tarda 56.
+El prototipo tampoco se corrió de lugar.
 
 **Lo que cuesta:**
 
@@ -43,7 +53,8 @@ Milisegundos, mediana de 3 a 15, y entre paréntesis el procesador usado por tod
 menos, se nota. `136_cortes` ahora incluye bucles con el fin incluido, que antes dejaban pasar una rotura, y `memoria.ps1` mide los
 cortes con más vueltas y nota una fuga puesta a propósito.
 
-**Lo que falta:** medirlo en otros procesadores, que es para lo que se hizo.
+**Lo que falta:** que el compilador elija dónde cae cada bucle, porque hoy eso pesa más que todo lo anterior y tapa lo que se quiere
+medir. Después, la llave, y medir en otros procesadores, que es para lo que se hizo.
 
 ## 1.10.0: los trabajos chicos viajan de a puñados (2026-12-28)
 
