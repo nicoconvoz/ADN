@@ -75,6 +75,7 @@ table:
         dd waits, rt_file_read, rt_file_piece, rt_file_list, rt_file_size, rt_file_drop, rt_file_open, rt_file_shut, rt_lines
         dd rt_file_wait
         dd crew_on, rt_give, rt_row, rt_hire, rt_answer, rt_row_count, rt_row_wait, rt_box, rt_say, rt_heard, rt_greeting
+        dd rt_venn, rt_order, rt_some
 
 align 8
 imports:
@@ -700,6 +701,7 @@ include 'archivos.inc'
 VOID_TYPE = 4
 BOX_TYPE = 10000000h             ; in a type of adn.asm: how a cabin holds a box
 include 'remeros.inc'
+include 'venn.inc'
 
 align 16
 image_end:

@@ -167,7 +167,7 @@ read_place:                             ; LF name coordinates
         je ask_map
         cmp dword [rbx+V_TYPE], T_UNION
         je read_piece
-        call coordinates
+        call place_or_part
         mov ecx, [rbx+V_SLOT]
         call emit_structure
         mov ecx, r13d

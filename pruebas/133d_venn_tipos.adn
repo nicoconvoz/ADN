@@ -1,0 +1,6 @@
+# error: Error en la línea 5: el tipo no coincide
+M principal
+FI a 1 2 A
+FI b "x" A
+V a C b A
+TGA

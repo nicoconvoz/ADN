@@ -1,0 +1,65 @@
+# espera: 3 4 7
+# espera: 1 9
+# espera: 5 8
+# espera: 3 1 4 9 7 5 8
+# espera: 3 1 4 9 7
+# espera: 1 3 3 4 7 9
+# espera: 9 7 4 3 3 1
+# espera: 4 9
+# espera: 9
+# espera: 4
+# espera: 0
+# espera: ana luis
+# espera: Zoe an ana luis maría ñandú
+# espera: ñandú maría luis ana an Zoe
+# espera: 0.5 0.(3) 100000000000000000000000
+# espera: 0.(3) 0.5 2 100000000000000000000000
+# espera: -100000000000000000000000 -5 0 7 100000000000000000000000
+# espera: no si
+# espera: 8 7
+# espera: 2
+# espera: 3 4 7
+M comunes
+L x FI INT, y FI INT A
+TAG x C y A
+M principal
+FI a 3 1 4 3 9 7 A
+FI b 7 3 5 4 8 A
+V a C b A
+V a C P b A
+V P a C b A
+V a NQ b A
+V a NQ a A
+V H< a A
+V H> a A
+V LF a (3 BJ 2 JB 2, 0) NQ LF a (3, 1) NQ LF a (5, 1) A
+V LF a (5, 1) A
+V LF a (3) A
+Z n b C P b A
+V FH n A
+FI t "luis" "ana" "maría" "ñandú" "Zoe" "an" A
+FI u "x" "ana" A
+FB u "lu" OB "is" A
+V H< (t C u) A
+V H< t A
+V H> t A
+FI d DEC A
+FB d 0.5 A
+FB d (DEC 1) JO 3 A
+FB d 100000000000000000000000 A
+FI e 2.0 A
+FB e (DEC 2) JO 6 A
+FB e 100000000000000000000000 A
+FB e 0.50 A
+V d C e A
+V H< e A
+FI g 7 100000000000000000000000 -5 0 -100000000000000000000000 A
+V H< g A
+FI s si no si A
+V H< (s NQ s) A
+Z o H> b A
+V LF o (1, 2) A
+Z n P a C b A
+V FH n A
+V MI comunes (a, b) A
+TGA

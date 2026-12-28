@@ -1020,6 +1020,8 @@ expression:
         call and_level
 .more:  cmp [tok], K_NQ
         jne .end
+        call is_set
+        je .sets
         cmp eax, T_LOG
         require e, t_need_log
         call next_token
@@ -1035,11 +1037,18 @@ expression:
         mov [value_now], 0
         jmp .more
 .end:   ret
+.sets:  call set_left
+        call and_level
+        mov ecx, 7                      ; all the regions
+        call set_right
+        jmp .more
 
 and_level:
         call not_level
 .more:  cmp [tok], K_C
-        jne .end
+        jne .last
+        call is_set
+        je .sets
         cmp eax, T_LOG
         require e, t_need_log
         call next_token
@@ -1054,6 +1063,15 @@ and_level:
         call patch
         mov [value_now], 0
         jmp .more
+.sets:  call set_left
+        call not_level
+        xor ecx, ecx
+        call set_right
+        jmp .more
+.last:  test eax, ALL_BUT
+        jz .end
+        call is_set
+        require ne, t_rest
 .end:   ret
 
 not_level:
@@ -1063,6 +1081,8 @@ not_level:
         require a, t_deep
         call next_token
         call not_level
+        call is_set
+        je .set
         cmp eax, T_LOG
         require e, t_need_log
         cmp [cmp_end], rdi
@@ -1071,6 +1091,8 @@ not_level:
         ret
 .value: mov [value_now], 0
         emit 83h, 0F0h, 01h             ; xor eax,1
+        ret
+.set:   xor eax, ALL_BUT
         ret
 
 comparison:
@@ -1470,6 +1492,8 @@ value:  mov eax, [tok]
         je to_root
         cmp eax, K_NOUGHT
         je .nought
+        cmp eax, K_CMP
+        je in_order
         lea rdx, [t_need_value]
         jmp compile_error
 .nought:                                ; name: 0, or a matrix like that one with 0 everywhere
@@ -1677,6 +1701,7 @@ called_function:
 include 'estructuras_compilador.inc'
 include 'archivos_compilador.inc'
 include 'remeros_compilador.inc'
+include 'venn_compilador.inc'
 include 'totales.inc'
 
 ; ---------------------------------------------------------------- names
@@ -3028,6 +3053,8 @@ t_rows          db 'las filas no miden lo mismo', 0
 t_sizes         db 'cada dimensión lleva un tamaño', 0
 t_crew          db 'los remeros y los saludos sólo se usan con FB, LF, FH y FL; los saludos van también a una función que los pida', 0
 t_need_call     db 'a una fila de remeros se le agrega un llamado: MI nombre (valores)', 0
+t_set           db 'C, NQ y P van entre condiciones, o entre listas de una dimensión; H< y H> ordenan una lista', 0
+t_rest          db 'P y una lista es todo lo que no está en ella: va al lado de C y de otra lista, a C P b', 0
 t_need_z        db 'falta Z y el valor inicial', 0
 t_fixed         db 'nada adentro del G cambia su condición: no terminaría nunca', 0
 t_way           db 'el que se mueve solo sube con H< o H<=, o baja con H> o H>=', 0

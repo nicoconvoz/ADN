@@ -96,5 +96,8 @@ B_BOX         = 380
 B_SAY         = 384
 B_HEARD       = 388
 B_GREETING    = 392
+B_VENN        = 396
+B_ORDER       = 400
+B_SOME        = 404
 
 ATOP = 96                       ; first free byte of the arena of big numbers, from rbx

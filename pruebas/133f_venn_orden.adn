@@ -1,0 +1,5 @@
+# error: Error en la línea 4: C, NQ y P van entre condiciones, o entre listas de una dimensión; H< y H> ordenan una lista
+M principal
+Z a 4 A
+V H< a A
+TGA
