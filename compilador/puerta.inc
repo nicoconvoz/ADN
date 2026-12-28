@@ -493,6 +493,15 @@ gated_loop:
         inc [loops]
         mov [trusted], 1
         call walks_born
+        mov [comma_end], 0
+        mov [comma_slot], 0
+        call comma_loop                 ; several turns at once, if it only looks for something
+        push [comma_head]
+        cmp [comma_head], 0
+        je .align
+        mov ecx, [comma_turn]
+        call emit_jump
+        mov [comma_turn], ecx
 .align: mov rax, rdi                    ; the turn starts a block of 32 bytes; nothing passes through here
         sub rax, [code]
         add eax, BASE_SIZE
@@ -501,6 +510,10 @@ gated_loop:
         emit 0CCh
         jmp .align
 .aligned:
+        mov ecx, [comma_turn]
+        call patch
+        mov rdx, r12
+        call load_place
         mov r15, rdi
         call loop_condition             ; only to go past it
         mov rdi, r15
@@ -512,13 +525,33 @@ gated_loop:
         mov rdx, r12
         call load_place
         call loop_condition
-        call emit_jump_yes
+        pop rax
+        test rax, rax
+        jz .plain
+        push rax                        ; the next turn, unless d reached the door of the ones with commas
+        mov ecx, [comma_end]
+        call emit_jump_no
+        mov [comma_end], ecx
+        call comma_door
         mov rax, r15
+        pop r15
+        jmp .again
+.plain: call emit_jump_yes
+        mov rax, r15
+.again:
         sub rax, rdi
         mov [rdi-4], eax
-        xor ecx, ecx
-        call emit_jump
-        push rcx                        ; chain to the end
+        mov ecx, [comma_end]
+        cmp r15, [comma_head]
+        jne .leave
+        emit 0E9h                       ; d is at the door
+        mov rax, r15
+        sub rax, rdi
+        sub eax, 4
+        emit_d eax
+        jmp .left
+.leave: call emit_jump
+.left:  push rcx                        ; chain to the end
         mov ecx, ebx
         call patch
         call emit_questions
@@ -530,6 +563,8 @@ gated_loop:
         xor ecx, ecx
         call emit_jump_no
         push rcx
+        xor eax, eax
+        call comma_start
         emit 0E9h
         mov rax, r15
         sub rax, rdi

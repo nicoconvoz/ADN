@@ -1777,6 +1777,7 @@ include 'remeros_compilador.inc'
 include 'venn_compilador.inc'
 include 'totales.inc'
 include 'cortes.inc'
+include 'comas.inc'
 
 ; ---------------------------------------------------------------- names
 
@@ -2551,6 +2552,8 @@ while_loop:
         mov ebx, [tok_line]
         mov r13d, [nrefs]
         call forget                     ; it is also reached from the end of the loop
+        mov eax, 1
+        call comma_start
         inc [loops]
         mov r14, rdi
         mov eax, [file_reads]
@@ -2561,6 +2564,14 @@ while_loop:
         push rax
         xor ecx, ecx
         call emit_jump_no
+        mov [comma_end], ecx
+        call comma_loop
+        mov ecx, [comma_turn]
+        test ecx, ecx
+        jz .no_commas
+        call patch
+.no_commas:
+        mov ecx, [comma_end]
         pop rax
         push rcx
         push rax
@@ -3096,6 +3107,11 @@ roman:                                  ; one or two letters, value; from larges
         dq 0
 align 16
 without_sign    dq 7FFFFFFFFFFFFFFFh, 0
+align 16
+comma_four      dd 4.0, 4.0, 4.0, 4.0   ; see comas.inc
+comma_back4     dd -4.0, -3.0, -2.0, -1.0
+comma_back2     dq -2.0, -1.0
+comma_round     dq 4503599627370496.0, 4503599627370496.0
 one             dq 1.0
 small_top       dq 2305843009213693952.0  ; 2^61
 growth          dq 1729382256910270464.0  ; what an accumulator that starts at 2^59 can still grow
@@ -3285,6 +3301,22 @@ accs        dq ?
 kinds       dq ?
 walks       dq ?                ; see restos.inc
 walk_counter dq ?
+comma_head  dq ?                ; see comas.inc
+comma_data  dq ?
+comma_num   dq ?
+comma_top   dq ?
+comma_limit dq ?
+comma_limit_val dq ?
+comma_turn  dd ?
+comma_end   dd ?
+comma_step  dd ?
+comma_way   dd ?
+comma_square dd ?
+comma_slot  dd ?
+comma_never dd ?
+comma_reg   dd ?
+comma_d_slot dd ?
+comma_parts dd ?
 mag_now     dq ?                ; largest size of the value just computed
 left_mag    dq ?
 granted     dq ?

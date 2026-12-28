@@ -1,6 +1,6 @@
 # Bitácora
 
-## Para construir: un `while` con contadores separados por comas (2026-12-28)
+## Sin publicar: un `while` con contadores separados por comas (2026-12-28)
 
 La idea es de Nicolás Astorga: un solo `while`, en una línea, con varios contadores separados por comas, y un cierre cuando todos
 terminan. "Lo que nos matan son las instrucciones". Entre núcleos sigue haciendo falta un `while` en cada uno, pero dentro de cada
@@ -11,7 +11,7 @@ alguna, vale la primera de izquierda a derecha, así que sale por el mismo conta
 menos de 2^24 entran cuatro, sin perder exactitud: si `d` no divide a `n`, el cociente está a `1/d` o más de un entero, y el redondeo
 corre menos que eso. Con números más grandes entran dos.
 
-Prototipo en ensamblador, todavía no en ADN. Milisegundos, promedio de 8 posiciones de memoria (de a), y Go en una sola:
+Primero se midió en un prototipo en ensamblador. Milisegundos, promedio de 8 posiciones de memoria (de a), y Go en una sola:
 
 | primos | remeros | Go | de a uno | dos con coma | cuatro con coma |
 |---|---|---|---|---|---|
@@ -23,6 +23,36 @@ Prototipo en ensamblador, todavía no en ADN. Milisegundos, promedio de 8 posici
 
 De paso, con comas casi no importa el lugar de la memoria. Dio lo mismo que de a uno en 21.207 comparaciones, con los bordes de los
 cuadrados de primos y de 2^24. En el oficio, hacer varias cuentas con una instrucción se llama SIMD.
+
+**En el compilador** (`compilador/comas.inc`) no hay que escribir nada distinto. Lo reconoce solo cuando la condición compara `d` o
+`d BO d` con algo que no es `d`, adentro hay un solo `S` que empieza con `algo OJ d H== 0`, y `d` sube por un número. Los contadores
+con comas van delante del bucle escrito: saltean las vueltas donde no pasa nada y le dejan a él la vuelta con novedad. Por eso vale
+para cualquier cosa que se haga al encontrar: contar divisores, buscar primos, descomponer en factores.
+
+Primos hasta 8 millones en un solo trabajo, y la mezcla de 256 grandes y 256 chicos. Milisegundos, mediana de 5, y Go repartido a
+mano en el primero. "Go de 64" usa `int`, lo que se escribe sin pensar; "Go de 32", `uint32`, que divide más rápido:
+
+| | remeros | ADN | Go de 32 | Go de 64 |
+|---|---|---|---|---|
+| un solo trabajo | 1 | 363 | 1619 | 5214 |
+| | 2 | 203 | 905 | 2852 |
+| | 4 | 145 | 668 | 2056 |
+| la mezcla | 1 | 377 | 555 | 1696 |
+| | 2 | 211 | 317 | 936 |
+| | 4 | 145 | 213 | 618 |
+
+En ocho posiciones de memoria con 4 remeros, el promedio fue 157 (147 a 183) y 153 (146 a 164). Antes eran 1826 y 581.
+
+**Una puerta para los contadores.** Prepararlos cuesta 16,5 ns y una vuelta 3,1. Con un divisor en cada vuelta, un bucle de 62 ms
+pasaba a 331. Ahora, si juntos no avanzaron 6 vueltas, esperan el doble que la vez anterior; si avanzaron, vuelven enseguida. Y si
+la novedad no puede terminar el bucle, no se intenta con menos de 16 vueltas por delante.
+
+**Dónde pierde todavía,** en milisegundos: divisor en cada vuelta, 63 a 70; contar divisores de números chicos con muchos, como el
+24, 57 a 67, y el 36, 73 a 91 (el 17 baja de 45 a 27 y el 41 de 88 a 32); números de más de 2^52, 220 a 234.
+
+**Pruebas:** `azar_comas.js` compara con BigInt en los bordes de 2^23, 2^24, 2^30 y 2^52, negativos y cero, también con un
+compilador que junta siempre. De nueve roturas a propósito, dos no se notaban: empezar en cero, que tiene que dar error, y un "o"
+en la condición. Ahora se vigilan las dos.
 
 ## Sin publicar: la puerta que se cuenta sola y la compuerta (2026-12-28)
 
@@ -77,8 +107,8 @@ El prototipo tampoco se corrió de lugar.
 menos, se nota. `136_cortes` ahora incluye bucles con el fin incluido, que antes dejaban pasar una rotura, y `memoria.ps1` mide los
 cortes con más vueltas y nota una fuga puesta a propósito.
 
-**Lo que falta:** que el compilador elija dónde cae cada bucle, porque hoy eso pesa más que todo lo anterior y tapa lo que se quiere
-medir. Después, la llave, y medir en otros procesadores, que es para lo que se hizo.
+**Lo que falta:** que el compilador elija dónde cae cada bucle, porque eso pesa más que todo lo de esta sección y tapa lo que se
+quiere medir. Después, la llave, y medir en otros procesadores, que es para lo que se hizo.
 
 ## 1.10.0: los trabajos chicos viajan de a puñados (2026-12-28)
 

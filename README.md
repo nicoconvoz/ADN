@@ -51,6 +51,7 @@ node pruebas/azar_textos.js   # textos guardados, copiados y soltados
 node pruebas/azar_programas.js # programas enteros al azar
 node pruebas/azar_grandes.js  # números de cientos de cifras
 node pruebas/azar_decimales.js # decimales exactos
+node pruebas/azar_comas.js    # bucles que buscan divisores, contra BigInt
 node pruebas/azar_raices.js   # raíces exactas, contra un modelo que conoce todos los primos
 node pruebas/azar_exponentes.js # raíces de cualquier índice
 node pruebas/azar_matrices_decimales.js # matrices enteras de decimales y raíces

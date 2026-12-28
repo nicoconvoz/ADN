@@ -1,0 +1,149 @@
+# contadores separados por comas (compilador/comas.inc)
+# espera: 2 si
+# espera: 3 si
+# espera: 4 no
+# espera: 9 no
+# espera: 25 no
+# espera: 49 no
+# espera: 97 si
+# espera: 121 no
+# espera: 16769023 si
+# espera: 16769025 no
+# espera: 16777213 si
+# espera: 16777215 no
+# espera: 16777216 no
+# espera: 16777259 si
+# espera: 16785409 no
+# espera: 1073741789 si
+# espera: 1073741824 no
+# espera: 2147483647 si
+# espera: 1
+# espera: 2
+# espera: 6
+# espera: 2
+# espera: 24
+# espera: 60
+# espera: 2
+# espera: 2
+# espera: 97
+# espera: 2
+# espera: 2
+# espera: 2
+# espera: 3
+# espera: 3
+# espera: 5
+# espera: 7
+# espera: 11
+# espera: 13
+# espera: 3
+# espera: 3
+# espera: 5
+# espera: 7
+# espera: 13
+# espera: 17
+# espera: 241
+# espera: 2
+# espera: 2
+# espera: 2
+# espera: 2
+# espera: 2
+# espera: 2
+# espera: 2
+# espera: 2
+# espera: 2
+# espera: 2
+# espera: 2
+# espera: 2
+# espera: 2
+# espera: 2
+# espera: 2
+# espera: 2
+# espera: 2
+# espera: 2
+# espera: 2
+# espera: 2
+# espera: 2
+# espera: 2
+# espera: 2
+# espera: 2
+# espera: 999999937
+# espera: 16777216 4194304
+# espera: 11 2
+M primo
+L n INT A
+Z d 2 A
+Z es si A
+G d BO d H<= n C es
+    S n OJ d H== 0 T Z es no A TAA
+    Z d d BJ 1 A
+TAA
+V n, es A
+TAG 0 A
+M divisores
+L n INT A
+Z c 0 A
+Z d 1 A
+G n H>= d
+    S n OJ d H== 0 T Z c c BJ 1 A TAA
+    Z d d BJ 1 A
+TAA
+V c A
+TAG 0 A
+M factores
+L n INT A
+Z d 2 A
+G d BO d H<= n
+    S n OJ d H== 0 T
+        V d A
+        Z n n JO d A
+    Y
+        Z d d BJ 1 A
+    TAA
+TAA
+V n A
+TAG 0 A
+M queda
+L n INT, tope INT, d INT, paso INT A
+Z c 0 A
+G d H<= tope
+    S n OJ d H== 0 T Z c d A TAA
+    Z d d BJ 3 A
+TAA
+V d, c A
+TAG 0 A
+M principal
+Z z MI primo (2) A
+Z z MI primo (3) A
+Z z MI primo (4) A
+Z z MI primo (9) A
+Z z MI primo (25) A
+Z z MI primo (49) A
+Z z MI primo (97) A
+Z z MI primo (121) A
+Z z MI primo (16769023) A
+Z z MI primo (16769025) A
+Z z MI primo (16777213) A
+Z z MI primo (16777215) A
+Z z MI primo (16777216) A
+Z z MI primo (16777259) A
+Z z MI primo (16785409) A
+Z z MI primo (1073741789) A
+Z z MI primo (1073741824) A
+Z z MI primo (2147483647) A
+Z z MI divisores (1) A
+Z z MI divisores (2) A
+Z z MI divisores (12) A
+Z z MI divisores (97) A
+Z z MI divisores (360) A
+Z z MI divisores (5040) A
+Z z MI divisores (7919) A
+Z z MI factores (2) A
+Z z MI factores (97) A
+Z z MI factores (360) A
+Z z MI factores (1001) A
+Z z MI factores (16777215) A
+Z z MI factores (16777216) A
+Z z MI factores (999999937) A
+Z z MI queda (16777216, 16777214, 1, 3) A
+Z z MI queda (12, 10, -1, 3) A
+TGA

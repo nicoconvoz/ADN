@@ -1,0 +1,7 @@
+# falla: Error en la línea 5: división por cero
+M principal
+Z d 0 A
+Z c 0 A
+G d H<= 100 S 7 OJ d H== 0 T Z c c BJ 1 A TAA Z d d BJ 1 A TAA
+V c A
+TGA
