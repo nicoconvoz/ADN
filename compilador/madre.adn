@@ -1,78 +1,147 @@
 # Los genes de la madre (ver madre.inc). Una idea de Nicolás Astorga.
 #
-# Cada gen toma las filas que le llegan, un nombre y un valor cada una, y deja otras. Empieza con @, la letra que lo pide, cuántas
-# filas quedan (- una menos, / la mitad, = las mismas, 1 una sola) y su nombre. En lo que sigue, @a es el número de las filas que
-# llegan, @b el de las que deja, que ya están vacías, y @t su tipo, INT o DEC. Necesita dos filas o más, y tiene que terminar siempre.
+# Un gen es una función que toma las filas de una célula, x, y deja otras. Empieza con @, la letra que lo pide, cuántas filas quedan
+# (- una menos, / la mitad, = las mismas, 1 una sola) y su nombre. El renglón que sigue dice en castellano qué hizo: @x es lo que
+# hacía la célula, y si aparece @y, el gen toma además las filas de otra célula, y. @t es el tipo de los números, INT o DEC.
+# Recibe dos filas o más y tiene que terminar siempre. Los N dan los nombres de las filas nuevas, y V muestra una célula.
 
-@BJ - vecinos
+@BJ - suma_vecinos
+@x, de a dos vecinos
+L x FI @t A
+FI r @t A
 Z i 1 A
-G i H< FH valor@a
-    Z j i BJ 1 A
-    FB nombre@b "(" OB LF nombre@a i OB "+" OB LF nombre@a j OB ")" A
-    FB valor@b LF valor@a i BJ LF valor@a j A
+G i H< FH x
+    FB r LF x i BJ LF x (i BJ 1) A
     Z i i BJ 1 A
 TAA
-@BJ / espejo
+TAG r A
+@BJ / suma_espejo
+@x, juntando las puntas
+L x FI @t A
+FI r @t A
 Z i 1 A
-Z j FH valor@a A
-G i H< j
-    FB nombre@b "(" OB LF nombre@a i OB "+" OB LF nombre@a j OB ")" A
-    FB valor@b LF valor@a i BJ LF valor@a j A
+G i H<= FH x JO 2
+    FB r LF x i BJ LF x (FH x BJ 1 JB i) A
     Z i i BJ 1 A
-    Z j j JB 1 A
 TAA
-@BJ = escalera
-I suma@b @t A
+TAG r A
+@BJ = acumula
+@x, acumulado
+L x FI @t A
+FI r @t A
+I suma @t A
 Z i 1 A
-G i H<= FH valor@a
-    Z suma@b suma@b BJ LF valor@a i A
-    FB nombre@b "hasta " OB LF nombre@a i A
-    FB valor@b suma@b A
+G i H<= FH x
+    Z suma suma BJ LF x i A
+    FB r suma A
     Z i i BJ 1 A
 TAA
-@BJ 1 todo
-I suma@b @t A
+TAG r A
+@BJ 1 total
+total de @x
+L x FI @t A
+FI r @t A
+I suma @t A
 Z i 1 A
-G i H<= FH valor@a
-    Z suma@b suma@b BJ LF valor@a i A
+G i H<= FH x
+    Z suma suma BJ LF x i A
     Z i i BJ 1 A
 TAA
-FB nombre@b "todo" A
-FB valor@b suma@b A
-@JB - vecinos
+FB r suma A
+TAG r A
+@BJ = suma_dos
+@x más @y
+L x FI @t, y FI @t A
+FI r @t A
 Z i 1 A
-G i H< FH valor@a
-    Z j i BJ 1 A
-    FB nombre@b "(" OB LF nombre@a j OB "-" OB LF nombre@a i OB ")" A
-    FB valor@b LF valor@a j JB LF valor@a i A
+G i H<= FH x
+    FB r LF x i BJ LF y i A
     Z i i BJ 1 A
 TAA
-@JB / espejo
+TAG r A
+@JB - cambia
+cuánto cambia @x
+L x FI @t A
+FI r @t A
 Z i 1 A
-Z j FH valor@a A
-G i H< j
-    FB nombre@b "(" OB LF nombre@a j OB "-" OB LF nombre@a i OB ")" A
-    FB valor@b LF valor@a j JB LF valor@a i A
+G i H< FH x
+    FB r LF x (i BJ 1) JB LF x i A
     Z i i BJ 1 A
-    Z j j JB 1 A
 TAA
-@JB = hasta el mayor
-Z mayor@b LF valor@a 1 A
-Z i 2 A
-G i H<= FH valor@a
-    S LF valor@a i H> mayor@b T Z mayor@b LF valor@a i A TAA
+TAG r A
+@JB / puntas
+diferencia entre las puntas de @x
+L x FI @t A
+FI r @t A
+Z i 1 A
+G i H<= FH x JO 2
+    FB r LF x (FH x BJ 1 JB i) JB LF x i A
+    Z i i BJ 1 A
+TAA
+TAG r A
+@JB = falta
+lo que falta para el mayor en @x
+L x FI @t A
+FI r @t A
+Z mayor LF x 1 A
+Z i 1 A
+G i H<= FH x
+    S LF x i H> mayor T Z mayor LF x i A TAA
     Z i i BJ 1 A
 TAA
 Z i 1 A
-G i H<= FH valor@a
-    FB nombre@b "a " OB LF nombre@a i OB " le falta" A
-    FB valor@b mayor@b JB LF valor@a i A
+G i H<= FH x
+    FB r mayor JB LF x i A
     Z i i BJ 1 A
 TAA
-@V   final
+TAG r A
+@JB = resta_dos
+@x menos @y
+L x FI @t, y FI @t A
+FI r @t A
 Z i 1 A
-G i H<= FH valor@a
-    V LF nombre@a i OB ":", LF valor@a i A
+G i H<= FH x
+    FB r LF x i JB LF y i A
     Z i i BJ 1 A
 TAA
-TGA
+TAG r A
+@BO = por
+@x por @y
+L x FI @t, y FI @t A
+FI r @t A
+Z i 1 A
+G i H<= FH x
+    FB r LF x i BO LF y i A
+    Z i i BJ 1 A
+TAA
+TAG r A
+@N  - nombres_vecinos
+-
+L n FI TX A
+FI r TX A
+Z i 1 A
+G i H< FH n
+    FB r LF n i OB " y " OB LF n (i BJ 1) A
+    Z i i BJ 1 A
+TAA
+TAG r A
+@N  / nombres_espejo
+-
+L n FI TX A
+FI r TX A
+Z i 1 A
+G i H<= FH n JO 2
+    FB r LF n i OB " y " OB LF n (FH n BJ 1 JB i) A
+    Z i i BJ 1 A
+TAA
+TAG r A
+@V  = mostrar
+-
+L titulo TX, n FI TX, x FI @t A
+V titulo OB ":" A
+Z i 1 A
+G i H<= FH x
+    S FH n H== FH x T V "   ", LF n i OB ":", LF x i A Y V "   ", LF x i A TAA
+    Z i i BJ 1 A
+TAA
+TAG A

@@ -1,5 +1,36 @@
 # Bitácora
 
+## Sin publicar: la célula madre (2026-12-28)
+
+Pedido de Nicolás: mezclar los genes por secuencias, como el ADN real, y construir algo grande a partir de una célula pequeña. Los hijos
+de la 1.13.0 eran hasta tres cuentas en fila. Ahora cada lista es una célula que se divide, los genes son funciones que se escriben una
+sola vez, y se agregaron `BO` y los que cruzan dos listas.
+
+**La herencia, medida antes de elegirla.** Se simuló a alguien que busca el total de precio por cantidad y conserva sólo los mejores, en
+400 familias de 60 nacimientos. La suerte sola lo encuentra en el 4 % de los nacimientos.
+
+| Cómo se mezcla | Últimos 10 nacimientos con el total | Familias que nunca lo vieron |
+|---|---|---|
+| La suerte es un padre más | 42 % | 55 % |
+| Un guardado con la suerte, siempre | 32 % | 11 % |
+| Dos guardados y un gen de la suerte | 58 % | 27 % |
+| **Dos guardados y dos genes de la suerte** | **57 %** | **13 %** |
+| Dos guardados, o uno y la suerte, por mitades | 47 % | 26 % |
+
+**Después, con el compilador de verdad**, 36 familias de 60 nacimientos de cada lado, de a diez nacimientos:
+
+| | 1 a 10 | 11 a 20 | 21 a 30 | 31 a 40 | 41 a 50 | 51 a 60 |
+|---|---|---|---|---|---|---|
+| Conserva los mejores | 11 % | 28 % | 38 % | 47 % | 53 % | 61 % |
+| No conserva ninguno | 3 % | 3 % | 2 % | 3 % | 3 % | 2 % |
+
+Lo que esto no dice: la herencia no sabe qué busca nadie, sólo sigue a quien borra. Y se midió con un solo objetivo y una sola semilla.
+
+**Pruebas:** `azar_madre.js` lee la secuencia que lleva cada hijo, hace crecer el cuerpo por su lado y compara todo lo que muestra. También
+comprueba que se parezca a sus padres. Las familias raras, con archivos tocados a mano, encontraron una falla: una secuencia más larga
+que lo previsto cerraba el compilador sin aviso; ahora el lugar se reserva a su medida. De diez roturas a propósito se notaron nueve,
+y la décima estaba en código que sobraba: se sacó.
+
 ## 1.13.0: el ADN madre (2026-12-28)
 
 Es la idea con la que empezó el lenguaje. Nicolás la definió así: una secuencia mínima con la forma, sin saber qué va a ser, y otra

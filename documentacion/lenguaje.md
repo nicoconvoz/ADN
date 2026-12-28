@@ -372,40 +372,53 @@ estar. Hay un ejemplo en [venn.adn](../ejemplos/venn.adn).
 
 ## El ADN madre: un programa que nace distinto cada vez
 
-Idea de Nicolás Astorga. Se escriben dos secuencias, y la madre arma el programa. Hay un ejemplo en
-[madre.adn](../ejemplos/madre.adn).
+Idea de Nicolás Astorga. Se escriben dos secuencias, y de una célula madre crece un programa entero. Hay ejemplos en
+[celula.adn](../ejemplos/celula.adn) y [madre.adn](../ejemplos/madre.adn).
 
 ```
-BJ JB A
-nombre Ana Luis Eva Tito A
-edad 52 20 35 41 A
+BJ JB BO A
+producto pan leche queso miel A
+precio 1200 1850 9400 5200 A
+cantidad 40 25 6 10 A
 ```
 
-- **La forma** va primero: las letras de las cuentas con que se puede armar. No dice qué va a ser.
+- **La forma** va primero: las letras de las cuentas con que se puede armar. No dice qué va a ser. **Cada letra es una división**: con
+  más letras, crece más. Repetir una letra le da más oportunidades.
 - **Los parámetros** son listas. Los textos ponen los nombres de las filas y no hace falta escribirles comillas, salvo que lleven
   espacios o estén todos en MAYÚSCULA. Un número puede ser una cuenta entre paréntesis: `(30 BJ 5)`.
 
-Al compilar, cada letra ofrece sus genes. La suerte elige una lista, qué genes y en qué orden, y lo que deja uno lo toma el que
-sigue. Compilada tres veces, esa semilla dio la suma de todas las edades; las sumas espejadas, Ana con Tito y Luis con Eva; y esas
-mismas sumas, en escalera y después juntas.
-
 | Letra | Genes |
 |---|---|
-| `BJ` | suma vecinos, espejados, en escalera o todo |
-| `JB` | resta vecinos o espejados, o cuánto le falta a cada uno para el mayor |
+| `BJ` | suma vecinos, las puntas, acumula, el total, o suma dos listas |
+| `JB` | resta vecinos o las puntas, cuánto le falta a cada uno para el mayor, o resta dos listas |
+| `BO` | multiplica dos listas |
 
-- **La suerte sale de los remeros.** Corren todos, cada uno cuenta sus vueltas, y el primero que llega le cierra la compuerta a los
-  demás. Lo que remaron se suma y pasa por el hash del mapa conceptual. No se mira ningún reloj.
-- **El hijo queda escrito** al lado del `.exe`, en ADN, con el hash de su propio texto como nombre: `madre_7f75b4b0343b2d5b.adn`. Si
-  gusta, se compila ese archivo y vuelve a ser el mismo.
-- **Nadie nace dos veces** mientras su archivo siga ahí. Cuando ya nacieron todos, vuelve uno y lo avisa. Nunca se pisa un archivo.
-- **Siempre termina.** Cada gen termina, y un hijo lleva hasta tres, o tantos como letras tenga la forma si son más. Ese tres es
-  criterio, no medición. Repetir una letra le da más oportunidades.
-- Si hay textos, todas las listas llevan la misma cantidad. Sin textos, las filas se llaman `edad 1`, `edad 2`.
-- `BO`, `JO` y `OJ` todavía no tienen genes, y cada hijo usa una sola lista de números.
-- La madre hace cuentas correctas, pero no sabe si sirven: eso lo decide quien la mira.
+**Cómo crece.** Cada lista de números es una célula. Todas llevan la secuencia entera, y cada una lee dos genes en otro lugar: así se
+divide en dos hijas, que hacen algo con lo que ella dejó. Un gen que necesita otra lista toma la de otra célula con las mismas filas.
+Si no la encuentra, o si repite lo que ya está, queda callado.
 
-Los genes están escritos en ADN, en [madre.adn](../compilador/madre.adn).
+**Siempre termina.** Cada gen termina y cada división gasta una letra de la forma. Un cuerpo de más de 8 MB no se escribe, y se avisa.
+
+**La herencia.** El hijo queda escrito al lado del `.exe`, en ADN, con el hash de su propio texto como nombre:
+`ventas_6c71a7df866f1d2b.adn`. Arriba dice su secuencia y quiénes son sus padres.
+
+- Los hijos que siguen ahí son los padres del próximo: la suerte elige dos, cruza sus secuencias en un punto y cambia hasta un gen por
+  cada padre. El primero nace sólo de la suerte.
+- **Elegir es borrar.** El hijo que se borra no deja descendencia. Para empezar de nuevo, se borran todos.
+- El que gusta se compila solo y vuelve a ser el mismo.
+- Nadie nace dos veces mientras su archivo siga ahí. Si en mil intentos no aparece nadie nuevo, vuelve uno y lo avisa. Nunca se pisa
+  un archivo.
+
+**La suerte sale de los remeros.** Corren todos, cada uno cuenta sus vueltas, y el primero que llega le cierra la compuerta a los
+demás. Lo que remaron se suma y pasa por el hash del mapa conceptual. No se mira ningún reloj.
+
+- El programa muestra las últimas células, y cada título dice de dónde viene: `total de (precio por cantidad)`. Las del medio están en
+  el archivo del hijo.
+- Si hay textos, todas las listas llevan la misma cantidad. Sin textos, las filas se llaman `1`, `2`, `3`.
+- `JO` y `OJ` todavía no tienen genes.
+- La madre hace cuentas correctas, pero no sabe si sirven: suma precios con cantidades sin preguntar. Eso lo decide quien la mira.
+
+Los genes son funciones escritas en ADN, en [madre.adn](../compilador/madre.adn).
 
 ## Bucles en una línea
 

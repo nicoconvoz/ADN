@@ -3218,6 +3218,10 @@ ways            db 'H<  H>= H<= H>  '
 t_shape         db 'la forma lleva sólo letras de cuentas, y termina en A', 0
 t_no_gene       db 'la madre todavía no tiene genes para esa letra', 0
 t_alone         db 'esta letra no encontró pareja: falta una lista con dos números o más', 0
+t_no_couple     db 'esta letra no encontró pareja: faltan dos listas de números de la misma cantidad', 0
+t_tumor         db 'Error: el cuerpo pasa de 8 MB: con menos letras en la forma crece menos', 0
+t_cells         db ' células', 0
+t_from          db ', de ', 0
 t_other_rows    db 'esa lista no mide lo mismo que la de los textos', 0
 t_mixed         db 'una lista lleva todo del mismo tipo', 0
 t_empty_list    db 'esa lista está vacía', 0
@@ -3229,7 +3233,7 @@ t_luck          db 'Suerte: ', 0
 t_turns         db ' vueltas entre ', 0
 t_racers        db ' remeros', 10, 0
 t_born          db 'Nació ', 0
-t_again         db 'Ya nacieron todos.', 10, 'Vuelve ', 0
+t_again         db 'No apareció nadie nuevo.', 10, 'Vuelve ', 0
 t_deep          db 'demasiados bloques o paréntesis uno adentro de otro', 0
 
 align 8
@@ -3279,8 +3283,6 @@ BASE_SIZE = $ - base                    ; up to here, it goes in every program
 mother_text: file 'madre.adn'
 MOTHER_SIZE = $ - mother_text
         db 0
-new_rows: db 'FI nombre@b TX A', 10, 'FI valor@b @t A', 10
-new_rows_end:
 
 align 8
 state:                          ; what the first pass of a function moves and the second starts from again
@@ -3435,12 +3437,15 @@ race_gate   dd ?                ; see suerte.inc
 racers      dd ?
 ngenes      dd ?                ; from here on, see madre.inc
 npool       dd ?
-most        dd ?                ; genes a child can have
+letters     dd ?
+ndna        dd ?
+ncells      dd ?
+family      dd ?
+told        dd ?
+couple_line dd ?
 shape_line  dd ?
 ndata       dd ?
 nable       dd ?
-way_list    dd ?
-first_list  dd ?
 again       dd ?
 child_type  dd ?
 name_len    dd ?
@@ -3448,14 +3453,21 @@ align 8
 luck        dq ?
 turns       dq ?
 genes       dq ?
-last_gene   dq ?
+dna         dq ?
+cells       dq ?
+couple      dq ?
+body_at     dq ?
+parent_size dq ?
+parent_name dq ?
+family_name dq ?
+parent_1    rq 3
+parent_2    rq 3
+found_file  rb 600
 pool        dq ?
 shape_ptr   dq ?
 strand      dq ?
 items       dq ?
 able        dq ?
-way         dq ?
-first       dq ?
 child       dq ?
 child_len   dq ?
 child_room  dq ?
@@ -3589,7 +3601,8 @@ macro imports_of table, [name] {
 align 8
 imports_of kernel_table, GetStdHandle, WriteFile, ReadFile, CreateFileW, CloseHandle, GetFileSizeEx, \
            VirtualAlloc, GetConsoleOutputCP, SetConsoleOutputCP, GetCommandLineW, ExitProcess, \
-           CreateThread, WaitForSingleObject, GetActiveProcessorCount, GetFileAttributesW, WideCharToMultiByte
+           CreateThread, WaitForSingleObject, GetActiveProcessorCount, GetFileAttributesW, WideCharToMultiByte, \
+           FindFirstFileW, FindNextFileW, FindClose
 align 8
 imports_of shell_table, CommandLineToArgvW
 kernel_name db 'KERNEL32.DLL', 0

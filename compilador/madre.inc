@@ -1,13 +1,22 @@
-; The mother, an idea of Nicolas Astorga: a program is born from two sequences, and every birth is another program.
-;       BJ JB A                         the shape: which operations it can be made of, not what it will be
-;       nombre Ana Luis Eva A           the parameters: only lists
-;       edad 52 20 35 A
-; Each letter asks for genes (madre.adn). Luck (suerte.inc) chooses a list, which genes and in what order, and what one leaves is
-; what the next one takes. A gene always ends and there are only so many, so every child ends. Children are as long as the
-; shape, or three genes if it has less (that three is a criterion).
+; The mother cell, an idea of Nicolas Astorga: a big program grows from two small sequences, and every birth is another program.
+;       BJ JB BO A                              the shape: which operations it can be made of, not what it will be
+;       producto pan leche queso A              the parameters: only lists
+;       precio 1200 1850 9400 A
+;       cantidad 40 25 6 A
+; Each letter asks for genes (madre.adn). A sequence is a row of genes, as long as all of them together. The first cells are
+; the lists of numbers. Every cell carries the whole sequence and reads two genes of it, the one in its place and one from the
+; other half, so it divides in two, and each daughter reads on from there. The body depends on nothing but the sequence.
 ;
-; The child is written next to the .exe with the hash of its own text as its name. So nobody is born twice: if that file is there,
-; the one that follows is tried, and only when all have been born does one come back. Nothing is overwritten.
+; It always ends: a gene ends, each division takes one from the life of the daughters, and there are as many as letters in the
+; shape. A gene that does not find the other cell it needs, or that repeats another one, keeps quiet.
+;
+; Where the sequence comes from: two parents, crossed at one point. They are children of the same .exe whose files are still there,
+; chosen by luck (suerte.inc), and then luck changes one gene for each parent. Who deletes a child leaves it without descendants.
+; That was measured, looking for a total that luck alone finds in 4 of 100 births: keeping the best ones, after 50 births it
+; was in 57 of 100. It is not found any earlier the first time.
+;
+; The child is written next to the .exe, with the hash of its body as its name. So nobody is born twice while that file is there.
+; Nothing is overwritten.
 
 E_PTR   = 0                     ; element: its bytes, and whether it needs quotes
 E_LEN   = 8
@@ -25,7 +34,26 @@ N_GLEN  = 4
 N_GNAME = 8
 N_GBODY = 16
 N_GEND  = 24
-N_GSIZE = 32
+N_GTELL = 32                    ; how it is told, up to the end of its line
+N_GTLEN = 40
+N_GTWO  = 44                    ; 1 = it takes another cell
+N_GUSED = 48
+N_GSIZE = 64
+C_GENE  = 0                     ; cell: its gene, 0 if it is a list
+C_FROM  = 8                     ; the cells it comes from
+C_MATE  = 12                    ; -1 if there is no other
+C_ROWS  = 16
+C_NAMES = 20                    ; the cell that gave names to its rows
+C_LIFE  = 24
+C_POS   = 28                    ; the gene it reads
+C_KID   = 32                    ; its daughters are together
+C_KIDS  = 36
+C_USED  = 40
+C_TLEN  = 44                    ; how long is what it says it does
+C_LIST  = 48
+C_SIZE  = 64
+MOST_CELLS = 200000             ; 8 MB, with 40 bytes for each one
+TRIES   = 1000                  ; without anyone new, one comes back (criterion)
 
 conceive:
         call rewind
@@ -39,13 +67,16 @@ conceive:
         call read_shape
         call read_lists
         call check_lists
+        call check_letters
+        mov ecx, MOST_CELLS*C_SIZE
+        call reserve
+        mov [cells], rax
         call toss
         mov rax, [luck]
         mov rdx, [src]
         mov rcx, [src_len]
         call hash_text
         mov [luck], rax
-        call first_way
         call unborn
         mov rax, [child]
         mov [src], rax
@@ -58,7 +89,7 @@ conceive:
 
 read_genes:                             ; mother_text -> [genes], [ngenes], [last_gene] = how it ends
         mov ecx, MOTHER_SIZE
-        shl rcx, 3
+        shl rcx, 3                      ; far more than there are
         call reserve
         mov [genes], rax
         mov rdi, rax
@@ -82,8 +113,21 @@ read_genes:                             ; mother_text -> [genes], [ngenes], [las
         mov rax, rsi
         sub rax, [rdi+N_GNAME]
         mov [rdi+N_GLEN], eax
-        lea rax, [rsi+1]
-        mov [rdi+N_GBODY], rax
+        call .end_line
+        mov [rdi+N_GTELL], rsi
+.told:  cmp word [rsi], '@y'
+        jne .not_two
+        mov dword [rdi+N_GTWO], 1
+.not_two:
+        inc rsi
+        cmp byte [rsi], ' '
+        jae .told
+        mov rax, rsi
+        sub rax, [rdi+N_GTELL]
+        mov [rdi+N_GTLEN], eax
+        call .end_line
+        mov [rdi+N_GBODY], rsi
+        dec rsi
         add rdi, N_GSIZE
         inc r8d
 .skip:  cmp byte [rsi], 10
@@ -92,12 +136,15 @@ read_genes:                             ; mother_text -> [genes], [ngenes], [las
         jmp .line
 .end:   sub rdi, N_GSIZE
         mov [rdi+N_GEND], r9
-        mov [last_gene], rdi
-        dec r8d
         mov [ngenes], r8d
         ret
+.end_line:
+        cmp byte [rsi], 10
+        lea rsi, [rsi+1]
+        jne .end_line
+        ret
 
-read_shape:                             ; -> [pool] = the genes of each letter, [npool], [most]
+read_shape:                             ; -> [pool] = the genes of each letter, [npool], [letters], [couple] = a letter that needs two cells
         mov eax, [tok_line]
         mov [shape_line], eax
         mov rax, [tok_ptr]
@@ -124,12 +171,14 @@ read_shape:                             ; -> [pool] = the genes of each letter, 
         mov rdx, [genes]
         mov ecx, [ngenes]
         mov r13d, r12d
+        mov r14d, 1                     ; all of its genes take two cells
         mov r8, [pool]
         xor r9d, r9d
 .gene:  cmp [rdx], ax
         jne .other
         mov [r8+r12*4], r9d
         inc r12d
+        and r14d, [rdx+N_GTWO]
 .other: add rdx, N_GSIZE
         inc r9d
         cmp r9d, ecx
@@ -137,14 +186,17 @@ read_shape:                             ; -> [pool] = the genes of each letter, 
         lea rdx, [t_no_gene]
         cmp r12d, r13d
         je compile_error
-        inc ebx
+        test r14d, r14d
+        jz .alone
+        mov rax, [tok_ptr]
+        mov [couple], rax
+        mov eax, [tok_line]
+        mov [couple_line], eax
+.alone: inc ebx
         call next_token
         jmp .letter
 .end:   mov [npool], r12d
-        mov eax, 3
-        cmp ebx, eax
-        cmovb ebx, eax
-        mov [most], ebx
+        mov [letters], ebx
         ret
 
 seed_blank:                             ; goes on to the next thing written, as next_token does -> al, [tok_ptr], [tok_line]
@@ -458,154 +510,526 @@ check_lists:                            ; the rows, and who can be asked: [able]
         jmp compile_error
 .end:   ret
 
-; ---------------------------------------------------------------- the way of a child: [way_list], and [way] = its genes, from 1, up to a 0
-
-first_way:                              ; by luck
-        mov ecx, [most]
-        lea rcx, [rcx*4+8]
-        push rcx
-        call reserve
-        mov [way], rax
-        pop rcx
-        call reserve
-        mov [first], rax
-        mov ecx, [nable]
-        call draw
-        mov [way_list], eax
-        mov rbx, [way]
-        mov r12d, [most]
-        mov ecx, [npool]                ; at least one
-        call draw
-        inc eax
-.gene:  mov [rbx], eax
-        add rbx, 4
-        dec r12d
-        jz .end
-        mov ecx, [npool]                ; and then one more, or none: all the same to luck
-        inc ecx
-        call draw
-        test eax, eax
-        jnz .gene
-.end:   call way_rows
-        jnc .whole
-        mov dword [rdx], 0              ; a gene without two rows is where it ends
-.whole: mov eax, [way_list]
-        mov [first_list], eax
-        mov rsi, [way]
-        mov rdi, [first]
-        mov ecx, [most]
-        inc ecx
-        rep movsd
-        ret
-
-way_gene:                               ; eax = number in the way -> rax = its gene
-        dec eax
-        mov rcx, [pool]
-        mov eax, [rcx+rax*4]
-        shl rax, 5
-        add rax, [genes]
-        ret
-
-chosen:                                 ; -> rbx = the list it starts from
-        mov rax, [able]
-        mov ecx, [way_list]
-        mov ebx, [rax+rcx*4]
-        shl rbx, 5
-        add rbx, [strand]
-        ret
-
-way_rows:                               ; carry set if some gene has less than two rows; rdx = it
-        push rbx
-        call chosen
-        mov r8d, [rbx+D_COUNT]
-        mov rdx, [way]
-.gene:  mov eax, [rdx]
-        test eax, eax
-        jz .fits
-        cmp r8d, 2
-        jb .no
-        call way_gene
-        mov al, [rax+3]
-        cmp al, '='
-        je .next
-        cmp al, '-'
-        je .less
-        cmp al, '/'
-        je .half
-        mov r8d, 1
-        jmp .next
-.less:  dec r8d
-        jmp .next
-.half:  shr r8d, 1
-.next:  add rdx, 4
-        jmp .gene
-.fits:  clc
-        pop rbx
-        ret
-.no:    stc
-        pop rbx
-        ret
-
-next_way:                               ; the one that follows; all of them come before the first one does again
-        mov rbx, [way]
+check_letters:                          ; a letter whose genes take two cells needs two lists as long as each other
+        cmp [couple], 0
+        je .end
+        mov r8, [able]
+        mov r9d, [nable]
+        mov rbx, [strand]
         xor ecx, ecx
-.len:   cmp dword [rbx+rcx*4], 0
-        je .longer
-        inc ecx
-        jmp .len
-.longer:
-        cmp ecx, [most]
-        je .last
-        mov dword [rbx+rcx*4], 1
-        mov dword [rbx+rcx*4+4], 0
-        call way_rows
-        jnc .end
-        mov dword [rdx], 0              ; nothing fits after that one
-        mov rcx, rdx
-        sub rcx, rbx
-        shr ecx, 2
-.last:  mov eax, [rbx+rcx*4-4]
-        inc eax
-        cmp eax, [npool]
-        ja .shorter
-        mov [rbx+rcx*4-4], eax
-        ret
-.shorter:
-        dec ecx
-        mov dword [rbx+rcx*4], 0
-        jnz .last
-        mov dword [rbx], 1
-        mov eax, [way_list]
-        inc eax
-        cmp eax, [nable]
-        jb .list
-        xor eax, eax
-.list:  mov [way_list], eax
+.one:   mov eax, [r8+rcx*4]
+        shl rax, 5
+        mov eax, [rbx+rax+D_COUNT]
+        lea edx, [rcx+1]
+.other: cmp edx, r9d
+        jae .next
+        mov r10d, [r8+rdx*4]
+        shl r10, 5
+        cmp eax, [rbx+r10+D_COUNT]
+        je .end
+        inc edx
+        jmp .other
+.next:  inc ecx
+        cmp ecx, r9d
+        jb .one
+        mov rax, [couple]
+        mov [tok_ptr], rax
+        mov [tok_len], 2
+        mov eax, [couple_line]
+        mov [tok_line], eax
+        lea rdx, [t_no_couple]
+        jmp compile_error
 .end:   ret
 
-unborn:                                 ; writes children until one has not been born; [again] = 1 if all have
+; ---------------------------------------------------------------- the sequence
+
+unborn:                                 ; children until one has not been born; [again] = 1 if none was found
         mov [again], 0
-.child: call write_child
+        call name_length
+        call count_family
+        xor r15d, r15d
+.try:   call mix
+        call grow
+        mov eax, [ncells]               ; nothing grew: that is not a child
+        cmp eax, [nable]
+        je .next
+        call write_child
         call name_child
         call is_born
         jc .end
-        cmp [again], 0
-        jne .end
-        call next_way
-        mov eax, [way_list]
-        cmp eax, [first_list]
-        jne .child
-        mov rsi, [way]
-        mov rdi, [first]
-.same:  mov eax, [rsi]
-        cmp eax, [rdi]
-        jne .child
-        add rsi, 4
-        add rdi, 4
-        test eax, eax
-        jnz .same
+        cmp r15d, TRIES
+        jb .next
         mov [again], 1
-        jmp .child
+        jmp .end
+.next:  inc r15d
+        lea rdx, [t_alone]
+        cmp r15d, TRIES*100
+        jb .try
+        jmp plain_error
+.end:   ret
+
+mix:                                    ; -> [dna], [ndna], [parent_1], [parent_2]
+        mov [parent_1], 0
+        mov [parent_2], 0
+        mov ecx, [family]
+        test ecx, ecx
+        jz .luck
+        call draw
+        mov r12d, eax
+        lea rbx, [parent_1]
+        call read_parent
+        mov rsi, rax
+        mov r13d, ecx
+        mov ecx, [family]
+        dec ecx
+        jz .only
+        call draw                       ; any of the others
+        cmp eax, r12d
+        cmc
+        adc eax, 0
+        lea rbx, [parent_2]
+        push rsi
+        call read_parent
+        pop rsi
+        mov r14, rax
+        mov r12d, ecx
+        call cross
+        call .change
+        jmp .change
+.only:  mov r14, rsi
+        mov r12d, r13d
+        call cross
+        call .change
+        jmp .change
+.luck:  call fresh
+        mov rsi, rax
+        mov r13d, ecx
+        call fresh
+        mov r14, rax
+        mov r12d, ecx
+        jmp cross
+.change:                                ; one gene of luck
+        mov ecx, [ndna]
+        call draw
+        mov ebx, eax
+        mov ecx, [npool]
+        call draw
+        mov rcx, [pool]
+        mov eax, [rcx+rax*4]
+        mov rcx, [dna]
+        mov [rcx+rbx*4], eax
+        ret
+
+fresh:                                  ; -> rax = a sequence that is all luck, ecx = its length
+        push rbx rsi
+        mov ecx, [npool]
+        shl rcx, 2
+        call reserve
+        mov rsi, rax
+        xor ebx, ebx
+.gene:  mov ecx, [npool]
+        call draw
+        mov rcx, [pool]
+        mov eax, [rcx+rax*4]
+        mov [rsi+rbx*4], eax
+        inc ebx
+        cmp ebx, [npool]
+        jb .gene
+        mov rax, rsi
+        mov ecx, ebx
+        pop rsi rbx
+        ret
+
+cross:                                  ; the beginning of rsi, r13d long, and the end of r14, r12d long -> [dna], [ndna]
+        mov [ndna], r12d
+        mov ecx, r12d
+        shl rcx, 2
+        call reserve
+        mov [dna], rax
+        cmp r13d, r12d
+        cmovb r12d, r13d
+        xor eax, eax
+        cmp r12d, 2
+        jb .cut
+        lea ecx, [r12-1]
+        call draw
+        inc eax
+.cut:   mov rdi, [dna]
+        mov ecx, eax
+        rep movsd
+        lea rsi, [r14+rax*4]
+        mov ecx, [ndna]
+        sub ecx, eax
+        rep movsd
+        ret
+
+; ---------------------------------------------------------------- the family: [family] = children of this .exe that are still there
+
+find_family:                            ; rcx = name with ? -> rax = handle, -1 if there are none
+        push rbp
+        mov rbp, rsp
+        and rsp, -16
+        sub rsp, 32
+        lea rdx, [found_file]
+        call [FindFirstFileW]
+        leave
+        ret
+
+next_of_family:                         ; rbx = handle -> eax = 0 if there are no more
+        push rbp
+        mov rbp, rsp
+        and rsp, -16
+        sub rsp, 32
+        mov rcx, rbx
+        lea rdx, [found_file]
+        call [FindNextFileW]
+        leave
+        ret
+
+end_of_family:
+        push rbp
+        mov rbp, rsp
+        and rsp, -16
+        sub rsp, 32
+        mov rcx, rbx
+        call [FindClose]
+        leave
+        ret
+
+count_family:
+        mov [family], 0
+        mov rcx, [family_name]
+        call find_family
+        cmp rax, -1
+        je .end
+        mov rbx, rax
+.next:  inc [family]
+        call next_of_family
+        test eax, eax
+        jnz .next
+        call end_of_family
+.end:   ret
+
+read_parent:                            ; eax = which one; its hash goes to rbx -> rax = its sequence, ecx = its length
+        push rsi rdi r12 r13 r14 r15 rbx
+        mov r12d, eax
+        mov rcx, [family_name]
+        call find_family
+        cmp rax, -1
+        je .none
+        mov rbx, rax
+.skip:  test r12d, r12d
+        jz .there
+        dec r12d
+        call next_of_family
+        jmp .skip
+.there: call end_of_family
+        lea rsi, [found_file+44]        ; its name: the last 20 letters are the hash and .adn
+        xor ecx, ecx
+.len:   inc ecx
+        cmp word [rsi+rcx*2], 0
+        jne .len
+        lea rsi, [rsi+rcx*2-40]
+        mov rdi, [parent_name]          ; the same folder
+        mov ecx, [name_len]
+        lea rdi, [rdi+rcx*2+2]
+        mov ecx, 20
+        rep movsw
+        push rbp
+        mov rbp, rsp
+        and rsp, -16
+        sub rsp, 64
+        mov rcx, [parent_name]
+        mov edx, 80000000h
+        mov r8d, 1
+        xor r9d, r9d
+        mov qword [rsp+32], 3
+        mov qword [rsp+40], 0
+        mov qword [rsp+48], 0
+        call [CreateFileW]
+        xor r14d, r14d
+        cmp rax, -1
+        je .read
+        mov rbx, rax
+        mov rcx, rax
+        lea rdx, [parent_size]
+        call [GetFileSizeEx]
+        mov rcx, [parent_size]
+        cmp rcx, 800000h
+        ja .shut
+        add rcx, 16
+        call reserve
+        mov r14, rax
+        mov rcx, rbx
+        mov rdx, rax
+        mov r8d, dword [parent_size]
+        lea r9, [moved]
+        mov qword [rsp+32], 0
+        call [ReadFile]
+.shut:  mov rcx, rbx
+        call [CloseHandle]
+.read:  leave
+        test r14, r14
+        jz .none
+        ; its sequence, with the genes that the shape has now
+        mov rcx, [parent_size]
+        lea rcx, [rcx*4+4]
+        call reserve
+        mov r15, rax
+        xor r13d, r13d
+        mov rsi, r14
+.line:  cmp byte [rsi], '#'
+        jne .none
+        mov rax, 'Secuenci'
+        cmp [rsi+2], rax
+        je .genes
+.byte:  mov al, [rsi]
+        inc rsi
+        test al, al
+        jz .none
+        cmp al, 10
+        jne .byte
+        jmp .line
+.genes: add rsi, 13
+.gene:  mov al, [rsi]
+        cmp al, ' '
+        jb .over
+        jne .word
+        inc rsi
+        jmp .gene
+.word:  mov rdx, rsi
+.letter:
+        inc rsi
+        cmp byte [rsi], ' '
+        ja .letter
+        mov rcx, rsi
+        sub rcx, rdx
+        call find_gene
+        jc .gene
+        mov [r15+r13*4], eax
+        inc r13d
+        jmp .gene
+.over:  test r13d, r13d
+        jz .none
+        pop rbx                         ; it is a parent
+        mov rdi, [parent_name]
+        mov ecx, [name_len]
+        lea rdi, [rdi+rcx*2+2]
+        xor ecx, ecx
+.hash:  mov ax, [rdi+rcx*2]
+        mov [rbx+rcx], al
+        inc ecx
+        cmp ecx, 16
+        jb .hash
+        mov rax, r15
+        mov ecx, r13d
+        pop r15 r14 r13 r12 rdi rsi
+        ret
+.none:  pop rbx                         ; it does not say: luck takes its place
+        pop r15 r14 r13 r12 rdi rsi
+        jmp fresh
+
+find_gene:                              ; rdx = name, rcx = its length -> eax = its number, or carry set if it is not in the pool
+        push rsi rdi
+        xor r8d, r8d
+.next:  mov r9, [pool]
+        mov eax, [r9+r8*4]
+        mov r10d, eax
+        shl r10, 6
+        add r10, [genes]
+        cmp ecx, [r10+N_GLEN]
+        jne .other
+        mov rsi, rdx
+        mov rdi, [r10+N_GNAME]
+        push rcx
+        repe cmpsb
+        pop rcx
+        je .found
+.other: inc r8d
+        cmp r8d, [npool]
+        jb .next
+        stc
+        jmp .end
+.found: clc
+.end:   pop rdi rsi
+        ret
+
+; ---------------------------------------------------------------- the cells
+
+grow:                                   ; [dna] -> [cells], [ncells]
+        push rbx r12 r13 r14 r15
+        mov rcx, [genes]
+        mov edx, [ngenes]
+.unused:
+        mov dword [rcx+N_GUSED], 0
+        add rcx, N_GSIZE
+        dec edx
+        jnz .unused
+        mov [told], 0
+        mov rbx, [cells]
+        xor r12d, r12d
+.list:  mov rax, [able]                 ; the first ones: the lists of numbers
+        mov eax, [rax+r12*4]
+        shl rax, 5
+        add rax, [strand]
+        mov qword [rbx+C_GENE], 0
+        mov dword [rbx+C_MATE], -1
+        mov [rbx+C_LIST], rax
+        mov ecx, [rax+D_LEN]
+        mov [rbx+C_TLEN], ecx
+        mov ecx, [rax+D_COUNT]
+        mov [rbx+C_ROWS], ecx
+        mov eax, [letters]
+        mov [rbx+C_LIFE], eax
+        mov qword [rbx+C_KID], 0
+        mov dword [rbx+C_USED], 0
+        mov eax, r12d
+        imul eax, [ndna]
+        xor edx, edx
+        div [nable]
+        mov [rbx+C_POS], eax
+        mov rax, [cells]                ; the first one with as many rows gives the names
+        xor edx, edx
+.names: cmp [rax+C_ROWS], ecx
+        je .named
+        add rax, C_SIZE
+        inc edx
+        jmp .names
+.named: mov [rbx+C_NAMES], edx
+        add rbx, C_SIZE
+        inc r12d
+        cmp r12d, [nable]
+        jb .list
+        mov [ncells], r12d
+        mov rbx, [cells]
+        xor r12d, r12d
+.cell:  cmp dword [rbx+C_LIFE], 0
+        je .next
+        cmp dword [rbx+C_ROWS], 2
+        jb .next
+        mov eax, [rbx+C_POS]
+        push rax
+        call divide
+        pop rax
+        mov ecx, [ndna]
+        shr ecx, 1
+        add eax, ecx
+        add eax, r12d
+        xor edx, edx
+        div [ndna]
+        mov eax, edx
+        call divide
+.next:  add rbx, C_SIZE
+        inc r12d
+        cmp r12d, [ncells]
+        jb .cell
+        pop r15 r14 r13 r12 rbx
+        ret
+
+divide:                                 ; eax = what the cell rbx, number r12, reads
+        mov r13d, eax
+        mov rcx, [dna]
+        mov r14d, [rcx+rax*4]
+        shl r14, 6
+        add r14, [genes]
+        mov r15d, -1
+        cmp dword [r14+N_GTWO], 0
+        je .alone
+        mov r15d, r12d                  ; the next one with the same rows
+        mov r8d, [rbx+C_NAMES]
+        mov r9d, [rbx+C_ROWS]
+.look:  inc r15d
+        cmp r15d, [ncells]
+        jb .in
+        xor r15d, r15d
+.in:    cmp r15d, r12d
+        je .quiet
+        mov eax, r15d
+        shl rax, 6
+        add rax, [cells]
+        cmp r8d, [rax+C_NAMES]
+        jne .look
+        cmp r9d, [rax+C_ROWS]
+        jne .look
+.alone: call has_done
+        je .quiet
+        mov eax, [ncells]
+        cmp eax, MOST_CELLS
+        jae .tumor
+        mov edx, eax
+        shl rax, 6
+        add rax, [cells]
+        mov [rax+C_GENE], r14
+        mov [rax+C_FROM], r12d
+        mov [rax+C_MATE], r15d
+        mov qword [rax+C_KID], 0
+        mov dword [rax+C_USED], 0
+        mov ecx, [rbx+C_LIFE]
+        dec ecx
+        mov [rax+C_LIFE], ecx
+        lea ecx, [r13+1]
+        cmp ecx, [ndna]
+        jb .pos
+        xor ecx, ecx
+.pos:   mov [rax+C_POS], ecx
+        mov ecx, [rbx+C_ROWS]
+        mov r8d, [rbx+C_NAMES]
+        mov r9b, [r14+N_GENE+3]
+        cmp r9b, '='
+        je .rows
+        cmp r9b, '1'
+        je .one
+        mov r8d, edx                    ; it has new names
+        cmp r9b, '-'
+        je .less
+        shr ecx, 1
+        jmp .rows
+.less:  dec ecx
+        jmp .rows
+.one:   mov ecx, 1
+.rows:  mov [rax+C_ROWS], ecx
+        mov [rax+C_NAMES], r8d
+        cmp dword [rbx+C_KIDS], 0
+        jne .sister
+        mov [rbx+C_KID], edx
+.sister:
+        inc dword [rbx+C_KIDS]
+        mov ecx, [r14+N_GTLEN]
+        add ecx, [rbx+C_TLEN]
+        cmp r15d, -1
+        je .told
+        mov r8d, r15d
+        shl r8, 6
+        add r8, [cells]
+        mov dword [r8+C_USED], 1
+        add ecx, [r8+C_TLEN]
+.told:
+        add ecx, 4                      ; its parentheses
+        mov [rax+C_TLEN], ecx
+        add [told], ecx
+        cmp [told], 800000h
+        ja .tumor
+        mov dword [r14+N_GUSED], 1
+        inc [ncells]
+.quiet: ret
+.tumor: lea rdx, [t_tumor]
+        jmp plain_error
+
+has_done:                               ; zero flag if the cell rbx has a daughter by the gene r14 with the cell r15d.
+        ; b with a after a with b cannot be: their daughter was born after b, so b finds her first
+        mov ecx, [rbx+C_KIDS]
+        mov edx, [rbx+C_KID]
+        shl rdx, 6
+        add rdx, [cells]
+.next:  dec ecx
+        js .no
+        cmp [rdx+C_GENE], r14
+        jne .other
+        cmp [rdx+C_MATE], r15d
+        je .end
+.other: add rdx, C_SIZE
+        jmp .next
+.no:    test rsp, rsp
 .end:   ret
 
 ; ---------------------------------------------------------------- the child
@@ -650,53 +1074,219 @@ write_child:                            ; -> [child], [child_len], with the line
         mov [plain_len], rdi
         ret
 
-put_story:                                ; edad, BJ vecinos, JB espejo
-        push rbx r12
-        call chosen
-        mov rdx, [rbx+D_PTR]
-        mov ecx, [rbx+D_LEN]
-        call put_text
-        mov r12, [way]
-.gene:  mov eax, [r12]
-        test eax, eax
-        jz .end
-        call way_gene
-        mov rbx, rax
-        put ', '
-        mov rdx, rbx
-        mov ecx, 3
-        call put_text
-        mov rdx, [rbx+N_GNAME]
-        mov ecx, [rbx+N_GLEN]
-        call put_text
-        add r12, 4
-        jmp .gene
-.end:   pop r12 rbx
+put_parents:
+        cmp byte [parent_1], 0
+        jne .first
+        cmp byte [parent_2], 0
+        jne .second
+        put 'la suerte'
         ret
+.first: lea rdx, [parent_1]
+        mov ecx, 16
+        call put_text
+        cmp byte [parent_2], 0
+        je .end
+        put ' y '
+.second:
+        lea rdx, [parent_2]
+        mov ecx, 16
+        call put_text
+.end:   ret
 
 put_child:                              ; -> rdi
         push rbx r12 r13
         xor edi, edi
-        put '# La madre de ADN hizo nacer este programa: '
-        call put_story
+        put '# Un programa que nació de la madre de ADN', 10, '# Secuencia:'
+        xor r12d, r12d
+.gene:  put ' '
+        mov rax, [dna]
+        mov ebx, [rax+r12*4]
+        shl rbx, 6
+        add rbx, [genes]
+        mov rdx, [rbx+N_GNAME]
+        mov ecx, [rbx+N_GLEN]
+        call put_text
+        inc r12d
+        cmp r12d, [ndna]
+        jb .gene
+        put 10, '# Padres: '
+        call put_parents
+        put 10, 10
+        mov [body_at], rdi              ; its name comes from here on
+        mov [child_type], T_INT         ; with one list of decimals, all of them are
+        mov rbx, [cells]
+        mov r12d, [nable]
+.type:  mov rax, [rbx+C_LIST]
+        cmp dword [rax+D_KIND], T_DEC
+        jne .int
+        mov [child_type], T_DEC
+.int:   add rbx, C_SIZE
+        dec r12d
+        jnz .type
+        mov rbx, [genes]                ; the genes it uses, each one once
+        mov r12d, [ngenes]
+.used:  mov al, [rbx+N_GENE]
+        cmp al, 'V'
+        je .put
+        cmp al, 'N'
+        je .names
+        cmp dword [rbx+N_GUSED], 0
+        jne .put
+        jmp .unused
+.names: mov rcx, [genes]                ; if some gene leaves its rows like that
+        mov edx, [ngenes]
+        mov al, [rbx+N_GENE+3]
+.which: cmp dword [rcx+N_GUSED], 0
+        je .not_that
+        cmp al, [rcx+N_GENE+3]
+        je .put
+.not_that:
+        add rcx, N_GSIZE
+        dec edx
+        jnz .which
+        jmp .unused
+.put:   mov eax, [shape_line]
+        call put_line
+        put 'M '
+        mov rdx, [rbx+N_GNAME]
+        mov ecx, [rbx+N_GLEN]
+        call put_text
         put 10
+        call put_gene
+        put 10
+.unused:
+        add rbx, N_GSIZE
+        dec r12d
+        jnz .used
         mov eax, [shape_line]
         call put_line
         put 'M principal', 10
-        call chosen
+        mov rbx, [cells]
+        xor r12d, r12d
+.cell:  put '# '
+        mov eax, r12d
+        call put_told
+        put 10
+        cmp qword [rbx+C_GENE], 0
+        jne .daughter
+        call put_list
+        jmp .next
+.daughter:
+        call put_daughter
+.next:  add rbx, C_SIZE
+        inc r12d
+        cmp r12d, [ncells]
+        jb .cell
+        mov rbx, [cells]                ; what it shows: the cells that no other one took
+        xor r12d, r12d
+.tip:   mov eax, [rbx+C_KIDS]
+        or eax, [rbx+C_USED]
+        jnz .inside
+        mov eax, [shape_line]
+        call put_line
+        put 'MI mostrar ("'
+        mov eax, r12d
+        call put_told
+        put '", filas'
+        mov eax, [rbx+C_NAMES]
+        call put_index
+        put ', celula'
+        mov eax, r12d
+        call put_index
+        put ') A', 10
+.inside:
+        add rbx, C_SIZE
+        inc r12d
+        cmp r12d, [ncells]
+        jb .tip
+        mov eax, [shape_line]
+        call put_line
+        put 'TGA', 10
+        pop r13 r12 rbx
+        ret
+
+put_index:                              ; eax, without the space
+        call put_number
+        dec rdi
+        ret
+
+put_told:                               ; eax = cell: what it does
+        push rbx r12 r13
+        mov ebx, eax
+        shl rbx, 6
+        add rbx, [cells]
+        mov r12, [rbx+C_GENE]
+        test r12, r12
+        jz .list
+        mov r13d, [r12+N_GTLEN]
+        mov r12, [r12+N_GTELL]
+.byte:  cmp byte [r12], '@'
+        je .hole
+        mov rdx, r12
+        mov ecx, 1
+        call put_text
+        inc r12
+        dec r13d
+        jnz .byte
+        jmp .end
+.hole:  mov eax, [rbx+C_FROM]
+        cmp byte [r12+1], 'x'
+        je .which
+        mov eax, [rbx+C_MATE]
+.which: push rax                        ; what is already an operation goes in parentheses
+        shl rax, 6
+        add rax, [cells]
+        cmp qword [rax+C_GENE], 0
+        pop rax
+        je .plain
+        push rax
+        put '('
+        pop rax
+        call put_told
+        put ')'
+        jmp .held
+.plain: call put_told
+.held:  add r12, 2
+        sub r13d, 2
+        jnz .byte
+.end:   pop r13 r12 rbx
+        ret
+.list:  mov rax, [rbx+C_LIST]
+        mov rdx, [rax+D_PTR]
+        mov ecx, [rax+D_LEN]
+        call put_text
+        jmp .end
+
+put_list:                               ; the cell rbx, number r12, is one of the lists
+        push rbx r12 r13 r14
+        mov r14, rbx
+        mov r13d, r12d
+        mov rbx, [rbx+C_LIST]
         mov eax, [rbx+D_LINE]
         call put_line
-        put 'FI valor0 '
+        put 'FI celula'
+        mov eax, r13d
+        call put_number
         xor r12d, r12d
+        cmp [child_type], T_DEC
+        jne .value
+        put '(DEC '                     ; the first one says that all of them are
+        call put_item
+        put ') '
+        inc r12d
 .value: call put_item
         put ' '
         inc r12d
         cmp r12d, [rbx+D_COUNT]
         jb .value
         put 'A', 10
+        cmp [r14+C_NAMES], r13d
+        jne .end
         mov eax, [rbx+D_LINE]
         call put_line
-        put 'FI nombre0 '
+        put 'FI filas'
+        mov eax, r13d
+        call put_number
         xor r12d, r12d
 .name:  call put_row_name
         put ' '
@@ -704,29 +1294,57 @@ put_child:                              ; -> rdi
         cmp r12d, [rbx+D_COUNT]
         jb .name
         put 'A', 10
-        mov eax, T_INT
-        cmp dword [rbx+D_KIND], T_DEC
-        mov ecx, T_DEC
-        cmove eax, ecx
-        mov [child_type], eax
-        xor r12d, r12d
-.gene:  mov rax, [way]
-        mov eax, [rax+r12*4]
-        test eax, eax
-        jz .last
-        call way_gene
-        mov rbx, rax
-        push rbx                        ; where it leaves its rows
-        lea rbx, [new_rows]
-        lea rax, [new_rows_end]
-        call put_lines
-        pop rbx
-        call put_gene
-        inc r12d
-        jmp .gene
-.last:  mov rbx, [last_gene]
-        call put_gene
-        pop r13 r12 rbx
+.end:   pop r14 r13 r12 rbx
+        ret
+
+put_daughter:                           ; the cell rbx, number r12
+        push r13
+        mov eax, [shape_line]
+        call put_line
+        put 'Z celula'
+        mov eax, r12d
+        call put_number
+        put 'MI '
+        mov r13, [rbx+C_GENE]
+        mov rdx, [r13+N_GNAME]
+        mov ecx, [r13+N_GLEN]
+        call put_text
+        put ' (celula'
+        mov eax, [rbx+C_FROM]
+        call put_index
+        cmp dword [rbx+C_MATE], -1
+        je .alone
+        put ', celula'
+        mov eax, [rbx+C_MATE]
+        call put_index
+.alone: put ') A', 10
+        cmp [rbx+C_NAMES], r12d
+        jne .end
+        mov eax, [shape_line]
+        call put_line
+        put 'Z filas'
+        mov eax, r12d
+        call put_number
+        mov al, [r13+N_GENE+3]          ; who gives names to rows like that
+        mov r13, [genes]
+.names: cmp byte [r13+N_GENE], 'N'
+        jne .other
+        cmp al, [r13+N_GENE+3]
+        je .found
+.other: add r13, N_GSIZE
+        jmp .names
+.found: put 'MI '
+        mov rdx, [r13+N_GNAME]
+        mov ecx, [r13+N_GLEN]
+        call put_text
+        put ' (filas'
+        mov eax, [rbx+C_FROM]
+        shl rax, 6
+        add rax, [cells]
+        mov eax, [rax+C_NAMES]
+        call put_index
+        put ') A', 10
+.end:   pop r13
         ret
 
 put_item:                               ; the element r12 of the list rbx
@@ -748,9 +1366,8 @@ put_item:                               ; the element r12 of the list rbx
 .close: pop rbx
         ret
 
-put_row_name:                           ; the texts of the row r12, or the name of the list rbx and its number
-        push rbx r13 r14
-        mov r13, rbx
+put_row_name:                           ; the texts of the row r12, or its number
+        push rbx r14
         xor r14d, r14d                  ; how many texts
         mov rbx, [strand]
         mov ecx, [ndata]
@@ -780,29 +1397,19 @@ put_row_name:                           ; the texts of the row r12, or the name 
         cmp r14d, 1
         je .end
         put ')'
-.end:   pop r14 r13 rbx
+.end:   pop r14 rbx
         ret
 .number:
         put '"'
-        mov rdx, [r13+D_PTR]
-        mov ecx, [r13+D_LEN]
-        call put_text
-        put ' '
         lea eax, [r12+1]
-        call put_number
-        dec rdi                         ; the space
+        call put_index
         put '"'
         jmp .end
 
-put_gene:                               ; the body of the gene rbx, that takes the rows r12
+put_gene:                               ; the body of the gene rbx
         push rbx r13
         mov r13, [rbx+N_GBODY]
         mov rbx, [rbx+N_GEND]
-        jmp put_lines.line
-put_lines:                              ; the same with what goes from rbx to rax
-        push rbx r13
-        mov r13, rbx
-        mov rbx, rax
 .line:  cmp r13, rbx
         jae .end
         mov eax, [shape_line]
@@ -811,7 +1418,7 @@ put_lines:                              ; the same with what goes from rbx to ra
         cmp al, 13
         je .skip
         cmp al, '@'
-        je .hole
+        je .type
         mov rdx, r13
         mov ecx, 1
         call put_text
@@ -822,18 +1429,8 @@ put_lines:                              ; the same with what goes from rbx to ra
 .newline:
         inc r13
         jmp .line
-.hole:  mov al, [r13+1]
-        add r13, 2
-        cmp al, 't'
-        je .type
-        cmp al, 'b'                     ; @a or @b
-        sete al
-        movzx eax, al
-        add eax, r12d
-        call put_number
-        dec rdi                         ; the space
-        jmp .byte
-.type:  lea rdx, [t_cut_int]
+.type:  add r13, 2
+        lea rdx, [t_cut_int]
         cmp [child_type], T_DEC
         jne .typed
         lea rdx, [t_cut_dec]
@@ -844,10 +1441,7 @@ put_lines:                              ; the same with what goes from rbx to ra
 
 ; ---------------------------------------------------------------- its name, and its file
 
-name_child:                             ; [plain] -> [child_name] = the .exe without its end, _, the hash and .adn
-        mov rax, [child_name]
-        test rax, rax
-        jnz .room
+name_length:                            ; what the names of the family share: the .exe without its end, and _
         xor ecx, ecx
         mov rsi, [out_name]
 .len:   cmp word [rsi+rcx*2], 0
@@ -862,18 +1456,39 @@ name_child:                             ; [plain] -> [child_name] = the .exe wit
         jne .whole
         sub ecx, 4
 .whole: mov [name_len], ecx
+        call .room
+        mov [child_name], rax
+        call .room
+        mov [parent_name], rax
+        call .room
+        mov [family_name], rax
+        mov rdi, rcx
+        mov ecx, 16
+        mov ax, '?'
+        rep stosw
+        mov rax, 6E00640061002Eh        ; ".adn"
+        stosq
+        ret
+.room:  mov ecx, [name_len]             ; -> rax = one of them, rcx = what follows
         lea rcx, [rcx*2+64]
         call reserve
-        mov [child_name], rax
-.room:  mov rdi, rax
+        mov rdi, rax
         mov rsi, [out_name]
         mov ecx, [name_len]
         rep movsw
-        mov ax, '_'
-        stosw
+        mov word [rdi], '_'
+        lea rcx, [rdi+2]
+        ret
+
+name_child:                             ; [plain] -> [child_name]
+        mov rdi, [child_name]
+        mov ecx, [name_len]
+        lea rdi, [rdi+rcx*2+2]
         mov rax, GOLD
         mov rdx, [plain]
+        add rdx, [body_at]
         mov rcx, [plain_len]
+        sub rcx, [body_at]
         call hash_text
         mov rdx, rax
         mov ecx, 16
@@ -992,17 +1607,25 @@ tell_birth:                             ; once its .exe is written
         call print_z
         lea rdx, [t_colon]
         call print_z
+        mov eax, [ncells]
+        call print_num
+        lea rdx, [t_cells]
+        call print_z
+        cmp [again], 0
+        jne .told
+        lea rdx, [t_from]
+        call print_z
         mov [nest_out], 0
         xor edi, edi
-        call put_story
+        call put_parents
         lea rcx, [rdi+16]
         call reserve
         mov [nest_out], rax
         xor edi, edi
-        call put_story
+        call put_parents
         mov rdx, [nest_out]
         call print_z
-        lea rdx, [t_newline]
+.told:  lea rdx, [t_newline]
         call print_z
         leave
 .none:  ret
