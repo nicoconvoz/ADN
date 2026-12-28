@@ -77,6 +77,8 @@ structure:
         require nz, t_no_var
         cmp dword [rax+V_TYPE], 0FFh
         require a, t_struct
+        test dword [rax+V_TYPE], T_ROW + T_BOX
+        require z, t_crew
         jmp next_token
 
 ; A structure about to change, whose name is the current token -> rax = its variable
@@ -156,6 +158,8 @@ read_place:                             ; LF name coordinates
         call next_token
         call is_label
         je read_file
+        call is_crew
+        je answer_or_greeting
         call structure
         call note_read
         mov rbx, rax
@@ -188,6 +192,8 @@ measure:                                ; FH name, or FH (name, dimension)
         je measure_file
         cmp [tok], K_OPEN
         je .which
+        call is_crew
+        je count_crew
         call structure
         call note_read
         mov ecx, [rax+V_SLOT]
@@ -273,6 +279,8 @@ s_append:                               ; FB name value A, or FB label value A
         call next_token
         call is_label
         je write_file
+        call is_crew
+        je greet_or_hire
         call changed_structure
         mov rbx, rax
         cmp dword [rax+V_TYPE], T_MAP
@@ -385,6 +393,8 @@ s_struct:
         jne .named_one
         call is_label
         je wait_file
+        call is_crew
+        je wait_row
 .named_one:
         cmp [tok], K_NAME
         require e, t_need_name
@@ -404,6 +414,8 @@ s_struct:
         mov [s_slot], eax
         mov [s_type], 0
         call next_token
+        test [s_dims], ROW_DIMS + BOX_DIMS
+        jnz declare_crew
         cmp [s_dims], MAP_DIMS
         jne .not_map
         call emit_variable_address

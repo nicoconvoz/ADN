@@ -1497,7 +1497,12 @@ value:  mov eax, [tok]
         test rax, rax
         require nz, t_no_var
         call note_read
-        mov [owned], 0
+        mov ecx, [rax+V_TYPE]
+        test ecx, T_ROW + T_BOX
+        jz .own
+        cmp ecx, [box_asked]            ; a box only goes to a function that asks for one
+        require e, t_crew
+.own:   mov [owned], 0
         mov [last_var], rax
         call count_use
         call variable_value
@@ -1557,10 +1562,38 @@ value:  mov eax, [tok]
 
 ; MI name (values). Returns the type of the result.
 call_function:
-        mov [never], 1
-        inc [file_writes]               ; it may write some
+        xor eax, eax
+        call called_function
+        mov eax, [rbx+F_RET]
+        mov [owned], 1
+        mov [value_now], 0
+        pop r14
+        pop r13
+        pop rbx
+        jmp next_token
+
+; The same up to its arguments, that stay pushed as another cabin needs them. r8 = the function. Line in r13d.
+hired_function:
+        mov eax, 1
+        call called_function
+        mov r8, rbx
+        pop r14
+        pop r13
+        pop rbx
+        push r8
+        call next_token
+        pop r8
+        ret
+
+called_function:
+        pop rcx
         push rbx
         push r13
+        push r14
+        push rcx
+        mov r14d, eax
+        mov [never], 1
+        inc [file_writes]               ; it may write some
         call next_token
         cmp [tok], K_NAME
         require e, t_need_name
@@ -1582,13 +1615,33 @@ call_function:
         cmp [tok], K_COMMA
         require e, t_need_comma
         call next_token
-.first: call expression
+.first: mov ecx, [rbx+F_ARGS]
+        add ecx, r13d
+        mov rdx, [args]
+        mov ecx, [rdx+rcx*8]
+        mov [box_asked], ecx
+        call expression
+        mov [box_asked], 0
         mov ecx, [rbx+F_ARGS]
         add ecx, r13d
         mov rdx, [args]
         mov ecx, [rdx+rcx*8]
         call fit_type
-        cmp eax, 0FFh
+        test eax, T_BOX
+        jz .no_box
+        push rax
+        mov rax, [last_var]
+        call note_write                 ; who gets it can greet and hear
+        pop rax
+.no_box:
+        test r14d, r14d
+        jz .lent
+        push r13
+        mov r13d, [prev_line]
+        call emit_give
+        pop r13
+        jmp .pass
+.lent:  cmp eax, 0FFh
         jbe .pass
         cmp [owned], 0
         require e, t_keep
@@ -1600,6 +1653,8 @@ call_function:
         require ne, t_many_args
         cmp [tok], K_CLOSE
         require e, t_need_close
+        test r14d, r14d
+        jnz .hired
 .store: dec r13d
         js .stored
         mov ecx, [rbx+F_ARGS]
@@ -1617,15 +1672,11 @@ call_function:
         sub eax, ecx
         sub eax, 4
         emit_d eax
-        mov eax, [rbx+F_RET]
-        mov [owned], 1
-        mov [value_now], 0
-        pop r13
-        pop rbx
-        jmp next_token
+.hired: ret
 
 include 'estructuras_compilador.inc'
 include 'archivos_compilador.inc'
+include 'remeros_compilador.inc'
 include 'totales.inc'
 
 ; ---------------------------------------------------------------- names
@@ -1809,6 +1860,8 @@ function_pass:
         xor ecx, ecx
         cmp [tok], K_OB
         je .union
+        cmp [tok], K_FS
+        je .box
         cmp [tok], K_F
         jne .plain
         cmp [is_main], 0
@@ -1826,6 +1879,13 @@ function_pass:
         pop rcx
 .typed:
         or eax, ecx
+        jmp .noted
+.box:   cmp [is_main], 0
+        require e, t_pending
+        call next_token
+        call whole_type
+        or eax, T_BOX
+        mov ecx, eax
         jmp .noted
 .union: cmp [is_main], 0
         require e, t_pending
@@ -1927,9 +1987,16 @@ sentences:
         cmp [closed], 0
         je .next
 .end:   ret
-.other: cmp [tok], K_OB
+.other: mov eax, UNION_DIMS
+        cmp [tok], K_OB
+        je .shape
+        mov eax, ROW_DIMS
+        cmp [tok], K_FR
+        je .shape
+        mov eax, BOX_DIMS
+        cmp [tok], K_FS
         jne .end
-        mov [tok_val], UNION_DIMS
+.shape: mov [tok_val], rax
         lea rax, [s_struct]
         jmp .do
 
@@ -2634,6 +2701,20 @@ write_program:
         mov eax, [file_waits]
         lea rdx, [base]
         mov [rdx+rcx-1000h], eax
+        cmp [has_crew], 0
+        je .alone
+        mov ecx, dword [base+B_CREW]
+        lea rcx, [rdx+rcx-1000h]
+        mov qword [rcx], 1
+        mov eax, [next_slot]
+        mov [rcx+8], rax
+.owner: add rcx, 8                      ; each place where owners are counted, with the lock
+        mov rax, [rcx+8]
+        test rax, rax
+        jz .alone
+        mov byte [rdx+rax-1000h], 0F0h
+        jmp .owner
+.alone:
         lea rbx, [exe_headers]
         lea eax, [r13+1000h+BASE_SIZE]
         mov [rbx+h_entry-exe_headers], eax
@@ -2813,6 +2894,12 @@ K_TIMES = K_WORD+43             ; how many whole times, always an integer,
 K_WHOLE = K_WORD+44             ; and, after S, that a name has to be an integer
 K_DEC = K_WORD+41
 K_RZ = K_WORD+45
+K_FR = K_WORD+46                 ; a row of rowers, and a box of greetings (remeros_compilador.inc)
+K_FS = K_WORD+47
+ROW_DIMS = 200000h
+BOX_DIMS = 100000h
+T_ROW = ROW_DIMS shl 8
+T_BOX = BOX_DIMS shl 8
 K_EXACT = K_WORD+42             ; the JO of the decimals, inside the compiler
 
 align 8
@@ -2821,7 +2908,7 @@ words:
         word_list 'TAG',K_TAG, 'TGA',K_TGA, 'M',K_M, 'L',K_L, 'T',K_T, 'Y',K_Y, 'X',K_X, 'A',K_A
         word_list 'C',K_C, 'P',K_P, 'KR',K_KR, 'DE',K_DE, 'NQ',K_NQ, 'BJ',K_BJ, 'JB',K_JB
         word_list 'BO',K_BO, 'JO',K_JO, 'OJ',K_OJ, 'OB',K_OB, 'TAA',K_TAA, 'INT',K_INT, 'TX',K_TX, 'LOG',K_LOG
-        word_list 'DEC',K_DEC, 'RZ',K_RZ, 'FW',K_FW, 'FZ',K_FZ, 'FB',K_FB, 'FJ',K_FJ, 'FH',K_FH, 'LF',K_LF, 'LOGAR',K_PENDING, 'FIN',K_FIN
+        word_list 'DEC',K_DEC, 'RZ',K_RZ, 'FW',K_FW, 'FZ',K_FZ, 'FB',K_FB, 'FJ',K_FJ, 'FH',K_FH, 'LF',K_LF, 'FR',K_FR, 'FS',K_FS, 'LOGAR',K_PENDING, 'FIN',K_FIN
         dq 0
 handlers:
         dd s_let - handlers, s_const - handlers, s_inner - handlers, s_show - handlers
@@ -2939,6 +3026,8 @@ t_read_only     db 'lo que entra por L no se cambia: copialo con Z', 0
 t_keep          db 'esa lista es nueva: guardala antes con Z', 0
 t_rows          db 'las filas no miden lo mismo', 0
 t_sizes         db 'cada dimensión lleva un tamaño', 0
+t_crew          db 'los remeros y los saludos sólo se usan con FB, LF, FH y FL; los saludos van también a una función que los pida', 0
+t_need_call     db 'a una fila de remeros se le agrega un llamado: MI nombre (valores)', 0
 t_need_z        db 'falta Z y el valor inicial', 0
 t_fixed         db 'nada adentro del G cambia su condición: no terminaría nunca', 0
 t_way           db 'el que se mueve solo sube con H< o H<=, o baja con H> o H>=', 0
@@ -3135,6 +3224,8 @@ map_words   dd ?
 map_comma   dd ?
 map_type    dd ?
 file_waits  dd ?                ; 1 = the program waits for some file
+has_crew    dd ?                ; 1 = the program has rowers or greetings
+box_asked   dd ?                ; type of the argument that is being read
 any_structs dd ?                ; 1 = there are lists or matrices in the source
 name_count  dd ?                ; see atajos.inc
 names_done  dd ?

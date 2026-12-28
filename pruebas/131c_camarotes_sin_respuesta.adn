@@ -1,0 +1,25 @@
+# espera: 1
+# espera: 2
+# espera: listo
+# espera: 2
+M anota
+L n INT A
+Z i 0 A
+G i H< n BO 1000 Z i i BJ 1 A TAA
+FB "z_131c.txt" n A
+TAG A
+M principal
+FZ "z_131c.txt" "" A
+FR h A
+FB h MI anota (1) A
+FL h A
+FB h MI anota (2) A
+FL h A
+FI x INT A
+Z x LF "z_131c.txt" (INT) A
+V LF x 1 A
+V LF x 2 A
+V "listo" A
+V FH h A
+FJ "z_131c.txt" A
+TGA

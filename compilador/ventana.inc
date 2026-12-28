@@ -501,7 +501,17 @@ rt_listen:
         cmp r14, -1
         jne .sleep
         mov edx, -1
-.sleep: win_call WaitForSingleObject
+.sleep: push rcx
+        push rdx
+        xchg rbx, r13
+        call crew_out
+        xchg rbx, r13
+        pop rdx
+        pop rcx
+        win_call WaitForSingleObject
+        xchg rbx, r13
+        call crew_back
+        xchg rbx, r13
         jmp .again
 
 ; rbx = [win] -> rax = ms that only go forward. Keeps all but rcx, rdx, r8-r11.

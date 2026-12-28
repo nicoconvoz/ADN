@@ -1,0 +1,7 @@
+# error: Error en la línea 6: el tipo no coincide
+M parte
+TAG "x" A
+M principal
+FR h INT A
+FB h MI parte () A
+TGA

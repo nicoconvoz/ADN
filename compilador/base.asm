@@ -40,6 +40,8 @@ FILECON = 192                   ; if that was a console,
 FILELINE = 200                  ; the line
 FILENAME = 208                  ; and the label
 SEEN    = 216                   ; what is known of each file, for who waits for one
+CABIN   = 224                   ; the work that is being done here, and the boxes of greetings that it made (remeros.inc)
+MADE    = 232
 RESTING = 184                   ; unions that were given back and wait for the next one (uniones.inc)
 OUTBUF  = 256
 OUTCAP  = 65536                 ; criterion, not a measurement
@@ -72,6 +74,7 @@ table:
         dd rt_hold_text, rt_lower_text, rt_append_text, rt_set_text, rt_grid_text
         dd waits, rt_file_read, rt_file_piece, rt_file_list, rt_file_size, rt_file_drop, rt_file_open, rt_file_shut, rt_lines
         dd rt_file_wait
+        dd crew_on, rt_give, rt_row, rt_hire, rt_answer, rt_row_count, rt_row_wait, rt_box, rt_say, rt_heard, rt_greeting
 
 align 8
 imports:
@@ -103,7 +106,8 @@ api_list GetStdHandle, GetFileType, WriteFile, ReadFile, ReadConsoleW, WideCharT
          VirtualAlloc, GlobalMemoryStatusEx, LoadLibraryA, GetProcAddress, GetLastError, CreateFileW, CloseHandle, \
          GetFileSizeEx, SetFilePointerEx, GetFileAttributesExW, DeleteFileW, MultiByteToWideChar, GetFullPathNameW, \
          FindFirstChangeNotificationW, FindNextChangeNotification, FindCloseChangeNotification, WaitForSingleObject, \
-         GetTickCount64
+         GetTickCount64, CreateThread, AcquireSRWLockExclusive, ReleaseSRWLockExclusive, SleepConditionVariableSRW, \
+         WakeConditionVariable, GetActiveProcessorCount, GetEnvironmentVariableA
 kernel_name db 'KERNEL32.DLL', 0
 
 macro message name, text {
@@ -138,6 +142,7 @@ message m_no_file,  'no existe el archivo '
 message m_busy,     'otro programa está usando el archivo '
 message m_file,     'Windows no deja usar el archivo '
 message m_no_room,  'no se pudo escribir en el archivo'
+message m_silent,   'no hay saludos, y ya nadie puede mandar uno'
 message m_minus,    '-'
 message m_point,    '.'
 message m_open,     '('
@@ -157,6 +162,27 @@ align 8
 win dq 0                        ; all that belongs to the window (ventana.inc), 0 = none was needed
 win_told dq 0                   ; 1 = the program knows that it was closed
 waits   dq 0                    ; 1 = the program waits for some file: the compiler writes it here
+image_len dq 0                  ; from the table, bytes of the program before its variables
+; The crew (remeros.inc). The compiler writes the first two, and a lock in each place of owner_counts
+crew_on dq 0                    ; 1 = the program has rowers or greetings
+crew_area dq 0                  ; bytes of a cabin
+        dq ..owner_1, ..owner_2, ..owner_3, 0
+crew_gate dq 0                  ; the lock of all that follows
+crew_first dq 0                 ; works in line
+crew_last dq 0
+crew_queued dq 0
+crew_awake dq 0                 ; who is computing, counting the ones called that did not arrive yet
+crew_called dq 0
+crew_idle dq 0                  ; rowers without work
+crew_most dq 0                  ; how many can be awake
+crew_outside dq 0               ; who waits for something that does not depend on the others
+crew_captain rb 96              ; the main program, as a work: J_VALUES bytes
+crew_mute dq 0                  ; who sleeps until somebody greets
+crew_bell dq 0
+crew_main dq 0
+crew_texts dq 0
+crew_name db 'ADN_REMEROS', 0
+align 8
 t_yes:  dq 2
         db 'si'
 align 8
@@ -199,6 +225,13 @@ rt_init:
         mov ecx, 65001
         call [SetConsoleOutputCP]
         leave
+        lea rcx, [table]
+        mov rax, rbx
+        sub rax, rcx
+        mov [image_len], rax
+        cmp [crew_on], 0
+        je arena_init
+        call crew_init
         jmp arena_init
 
 ; ecx = exit code
@@ -208,6 +241,7 @@ rt_exit:
         call rt_flush
         cmp dword [rsp+40], 0
         jne .leave
+        call crew_finish
         call win_end
 .leave: mov ecx, [rbx+OLDCP]            ; leave the console as it was
         test ecx, ecx
@@ -233,6 +267,38 @@ rt_flush:
         jz file_full
 .end:   leave_api
 
+; Whole lines go out, so the ones of other cabins do not get in the middle; a longer one than all the room, as it is.
+flush_lines:
+        cmp [crew_on], 0
+        je rt_flush
+        mov rcx, [rbx+OUTLEN]
+        cmp qword [rbx+FILEOUT], 0
+        jne rt_flush
+.back:  dec rcx
+        js .none
+        cmp byte [rbx+rcx+OUTBUF], 10
+        jne .back
+        inc rcx
+        push rsi
+        push rdi
+        mov rsi, [rbx+OUTLEN]
+        sub rsi, rcx                    ; what stays
+        mov [rbx+OUTLEN], rcx
+        push rcx
+        call rt_flush
+        pop rcx
+        mov [rbx+OUTLEN], rsi
+        xchg rcx, rsi
+        lea rsi, [rbx+rsi+OUTBUF]
+        lea rdi, [rbx+OUTBUF]
+        rep movsb
+        pop rdi
+        pop rsi
+        ret
+.none:  cmp qword [rbx+OUTLEN], OUTCAP
+        je rt_flush
+        ret
+
 ; rdx = bytes, rcx = count
 rt_write:
         push rsi
@@ -247,7 +313,7 @@ rt_write:
         sub rax, [rbx+OUTLEN]
         jnz .room
         push rcx
-        call rt_flush
+        call flush_lines
         pop rcx
         jmp .more
 .room:  cmp rax, rcx
@@ -631,6 +697,9 @@ include 'raices.inc'
 include 'capas.inc'
 include 'ventana.inc'
 include 'archivos.inc'
+VOID_TYPE = 4
+BOX_TYPE = 10000000h             ; in a type of adn.asm: how a cabin holds a box
+include 'remeros.inc'
 
 align 16
 image_end:

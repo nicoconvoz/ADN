@@ -1,0 +1,21 @@
+# espera: 20
+# espera: 2870
+M cuadrado
+L n INT A
+TAG n BO n A
+M principal
+FR h INT A
+Z i 1 A
+G i H<= 20
+FB h MI cuadrado (i) A
+Z i i BJ 1 A
+TAA
+V FH h A
+Z s 0 A
+Z i 1 A
+G i H<= FH h
+Z s s BJ LF h i A
+Z i i BJ 1 A
+TAA
+V s A
+TGA

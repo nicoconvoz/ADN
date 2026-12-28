@@ -1,0 +1,9 @@
+# falla: Error en la línea 8: no existe ese lugar
+M parte
+L n INT A
+TAG 10 JO n A
+M principal
+FR h INT A
+FB h MI parte (5) A
+V LF h 2 A
+TGA

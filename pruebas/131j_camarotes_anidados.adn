@@ -1,0 +1,37 @@
+# espera: 10946
+# espera: 385 1100
+M hoja
+L n INT A
+Z a 0 A Z b 1 A Z t 0 A
+G n H> 0 Z t a BJ b A Z a b A Z b t A Z n n JB 1 A TAA
+TAG a A
+M rama
+L n INT A
+FR h INT A
+FB h MI hoja (n JB 1) A
+FB h MI hoja (n JB 2) A
+TAG LF h 1 BJ LF h 2 A
+M tronco
+L n INT A
+FR h INT A
+FB h MI rama (n JB 1) A
+FB h MI rama (n JB 2) A
+TAG LF h 1 BJ LF h 2 A
+M suma
+L k INT A
+FR h INT A
+Z i 1 A
+G i H<= 10 FB h MI hoja (0) A Z i i BJ 1 A TAA
+Z s 0 A
+Z i 1 A
+G i H<= 10 Z s s BJ LF h i BJ (i BO i BO k) A Z i i BJ 1 A TAA
+TAG s A
+M principal
+FR h INT A
+FB h MI tronco (21) A
+V LF h 1 A
+FR g INT A
+FB g MI suma (1) A
+FB g MI suma (3) A
+V LF g 1, LF g 2 JB 55 A
+TGA

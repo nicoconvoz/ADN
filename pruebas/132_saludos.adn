@@ -1,0 +1,36 @@
+# espera: 3
+# espera: 2
+# espera: a b c
+# espera: 0
+# espera: 5000050000
+# espera: 100000
+M cuenta
+L b FS INT, desde INT, hasta INT A
+G desde H<= hasta FB b desde A Z desde desde BJ 1 A TAA
+TAG A
+M principal
+FS t TX A
+FB t "a" OB "" A
+FB t "b" A
+FB t "c" A
+V FH t A
+Z x LF t A
+V FH t A
+Z y LF t A
+Z z LF t A
+V x, y, z A
+V FH t A
+FS b INT A
+FR h A
+FB h MI cuenta (b, 1, 25000) A
+FB h MI cuenta (b, 25001, 50000) A
+FB h MI cuenta (b, 50001, 75000) A
+FB h MI cuenta (b, 75001, 100000) A
+Z s 0 A Z n 0 A
+G FH b
+Z s s BJ LF b A
+Z n n BJ 1 A
+TAA
+V s A
+V n A
+TGA

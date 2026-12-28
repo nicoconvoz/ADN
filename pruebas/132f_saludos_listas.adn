@@ -1,0 +1,32 @@
+# espera: 1 2 3
+# espera: 123456789012345678901234567890
+# espera: 7 8
+# espera: 1
+# espera: 0
+M manda
+L b FS FI INT, l FI INT A
+FB b l A
+FI otra 7 8 A
+FB b otra A
+FZ otra 1 0 A
+TAG A
+M escucha
+L b FS FI INT A
+Z x LF b A
+TAG LF x 1 A
+M principal
+FS b FI INT A
+FI l 1 2 3 A
+MI manda (b, l) A
+V LF b A
+FS n INT A
+FB n 123456789012345678901234567890 A
+V LF n A
+FR h INT A
+Z z LF b A
+V z A
+FB h MI escucha (b) A
+FB b l A
+V LF h 1 A
+V FH b A
+TGA

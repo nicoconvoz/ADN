@@ -1,0 +1,11 @@
+# espera: antes
+# falla: Error en la línea 5: división por cero
+M parte
+L n INT A
+TAG 10 JO n A
+M principal
+V "antes" A
+FR h INT A
+FB h MI parte (0) A
+V LF h 1 A
+TGA

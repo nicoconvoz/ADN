@@ -14,9 +14,7 @@ macro if_written to {           ; rax = text. Uses r9-r11.
   lea r9, [table]
   mov r10, rax
   sub r10, r9
-  mov r11, rbx                  ; the variables are the last part of the program
-  sub r11, r9
-  cmp r10, r11
+  cmp r10, [image_len]          ; from the table to where the variables start
   jb to }
 macro if_passing to {           ; the same, if it is in the arena
   mov r9, [rbx+ABASE]
@@ -31,6 +29,7 @@ macro if_passing to {           ; the same, if it is in the arena
 text_own:
         if_written .end
         if_passing .new
+..owner_1: nop                          ; a lock, if there are rowers (remeros.inc)
         inc qword [rax-X_OWNERS]
 .end:   ret
 .new:   push rsi
@@ -79,6 +78,7 @@ text_fill:                              ; rsi = text -> rdi, from the start: it 
 
 text_drop:                              ; rax = text that loses one owner
         if_written .end
+..owner_2: nop
         dec qword [rax-X_OWNERS]
         jnz .end
         sub rax, X_ROOM
@@ -96,6 +96,7 @@ rt_hold_text:
         mov rdi, [rdx]
         mov rsi, rax
         if_passing .copy
+..owner_3: nop
         inc qword [rax-X_OWNERS]
         mov rcx, rax
         mov [r13], rcx

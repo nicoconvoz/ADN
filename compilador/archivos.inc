@@ -757,13 +757,19 @@ rt_file_wait:
         jz .look
         mov [rdi+N_WHEN], rax
         mov [rdi+N_BYTES], rdx
-.look:  cmp rax, [rdi+N_WHEN]
+.look:  mov [rsp+40], rax
+        mov [rsp+48], rdx
+        call crew_out
+        mov rax, [rsp+40]
+        mov rdx, [rsp+48]
+.asleep:
+        cmp rax, [rdi+N_WHEN]
         jne .changed
         cmp rdx, [rdi+N_BYTES]
         jne .changed
         mov edx, -1
         call .sleep
-        jmp .look
+        jmp .asleep
 .changed:
         mov [rdi+N_WHEN], rax
         mov [rdi+N_BYTES], rdx
@@ -781,6 +787,7 @@ rt_file_wait:
         jmp .still
 .end:   mov rcx, r13
         call [FindCloseChangeNotification]
+        call crew_back
         mov rax, [rsp+56]
         mov [rbx+ATOP], rax
         lea rsp, [rbp-48]

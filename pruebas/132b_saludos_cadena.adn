@@ -1,0 +1,23 @@
+# espera: 2 4 6 8 10 12 14 16 18 20 fin 
+M dobla
+L de FS INT, a FS TX A
+G FH de FB a LF de BO 2 OB "" A TAA
+FB a "fin" A
+TAG A
+M une
+L de FS TX, a FS TX A
+Z t "" A
+G FH de Z t t OB LF de OB " " A TAA
+FB a t A
+TAG A
+M principal
+FS uno INT A
+FS dos TX A
+FS tres TX A
+FR h A
+FB h MI une (dos, tres) A
+FB h MI dobla (uno, dos) A
+Z i 1 A
+G i H<= 10 FB uno i A Z i i BJ 1 A TAA
+V LF tres A
+TGA

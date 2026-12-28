@@ -1,0 +1,89 @@
+# espera: hola ana
+# espera: hola luis
+# espera: 100000000000000000000000000000000000000000000000000
+# espera: 0.(3)
+# espera: 7
+# espera: si
+# espera: 1 2 3
+# espera: 2 4 6
+# espera: 164 264
+# espera: 42 56
+# espera: ana madre luis
+# espera: 5hola
+# espera: 9 2 3
+M saluda
+L x TX A
+I r TX A
+Z r "hola " OB x A
+TAG r A
+M potencia
+L n INT A
+Z r 1 A
+Z i 0 A
+G i H< n Z r r BO 10 A Z i i BJ 1 A TAA
+TAG r A
+M tercio
+L d DEC A
+TAG d JO 3 A
+M mayor
+L a INT, b INT A
+TAG a H> b A
+M doble
+L l FI INT A
+TAG l BO 2 A
+M cuadrada
+L m FII INT A
+TAG m BO m A
+M mapa
+L a TX, b TX A
+FW m A
+FB m ((a) madre (b)) A
+TAG m A
+M suelta
+L u OB A
+TAG u OB "hola" A
+M principal
+FR t TX A
+Z quien "ana" OB "" A
+FB t MI saluda (quien) A
+Z quien "luis" OB "" A
+FB t MI saluda (quien) A
+V LF t 1 A
+V LF t 2 A
+FR n INT A
+FB n MI potencia (50) A
+V LF n 1 A
+FR d DEC A
+FB d MI tercio (1.0) A
+FB d MI potencia (0) A
+V LF d 1 A
+V LF d 2 BJ 6 A
+FR b LOG A
+FB b MI mayor (5, 3) A
+V LF b (0 BJ 1) A
+FR l FI INT A
+FI x 1 2 3 A
+FB l MI doble (x) A
+FZ x 1 9 A
+Z y LF l 1 A
+FZ y 1 2 A
+FI uno 1 2 3 A
+V uno A
+V LF l 1 A
+FR m FII INT A
+FII q (1 2) (3 4) A
+FB m MI cuadrada (q BO q) A
+Z z LF m 1 A
+V LF z (1, 1) JB 35, LF z (1, 2) JB 26 A
+FB m MI cuadrada (q) A
+Z z LF m 2 A
+V LF z (1, 1) BO 6, LF z (2, 2) BJ 34 A
+FR w FW A
+FB w MI mapa ("ana", "luis") A
+Z k LF w 1 A
+V k A
+FR u OB A
+FB u MI suelta (5 OB "") A
+V LF u 1 A
+V x A
+TGA

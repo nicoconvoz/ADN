@@ -3,7 +3,9 @@ M principal
 L nota TX A
 FB "notas.txt" nota A
 Z todas LF "notas.txt" (TX) A
+Z i 1 A
 G i H<= FH todas
     V i, LF todas i A
+    Z i i BJ 1 A
 TAA
 TGA

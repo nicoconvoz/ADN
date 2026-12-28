@@ -1,0 +1,8 @@
+# error: Error en la línea 7: los remeros y los saludos sólo se usan con FB, LF, FH y FL
+M f
+L n INT A
+TAG n A
+M principal
+FS b INT A
+V MI f (b) A
+TGA

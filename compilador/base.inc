@@ -85,5 +85,16 @@ B_FILE_OPEN   = 336
 B_FILE_SHUT   = 340
 B_LINES       = 344
 B_FILE_WAIT   = 348
+B_CREW        = 352             ; not a routine: what the runtime has to know if there are rowers (base.asm)
+B_GIVE        = 356
+B_ROW         = 360
+B_HIRE        = 364
+B_ANSWER      = 368
+B_ROW_COUNT   = 372
+B_ROW_WAIT    = 376
+B_BOX         = 380
+B_SAY         = 384
+B_HEARD       = 388
+B_GREETING    = 392
 
 ATOP = 96                       ; first free byte of the arena of big numbers, from rbx
