@@ -1,6 +1,6 @@
 # Bitácora
 
-## Sin publicar: los trabajos chicos viajan de a puñados (2026-12-28)
+## 1.10.0: los trabajos chicos viajan de a puñados (2026-12-28)
 
 Repartir un millón de trabajos que sólo suman 1 tardaba más con cuatro remeros que con dos. La cuenta no era el problema: cada
 trabajo pasaba solo por la puerta de la fila, y un remero se acostaba antes de que llegara el siguiente. Con los puñados solos,
@@ -37,7 +37,7 @@ contra 250); más largo, la mezcla con dos remeros empeora (262 contra 247). En 
 Lo que no resuelve: con cuatro remeros los chicos no van más rápido que con dos, porque quien reparte es uno solo y ahora el
 límite es él. Y si en un mismo bucle se alternan dos funciones, el viaje se corta en cada cambio.
 
-## Sin publicar: los trabajos grandes se parten solos (2026-12-28)
+## 1.10.0: los trabajos grandes se parten solos (2026-12-28)
 
 La otra mitad de la misma idea de Nicolás: "mientras más grande, partilo en ese tamaño". El remero hace el bucle de a tramos que
 duran un viaje. Después de cada tramo mira si hay un procesador desocupado y nada en la fila; si es así, da la mitad de lo que
