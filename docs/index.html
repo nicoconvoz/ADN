@@ -59,7 +59,7 @@ table{border-collapse:collapse;width:100%}td,th{text-align:left;padding:9px 12px
 <b>TGA</b></pre></div></section>
 <section class="band panel"><div class="in">
 <h2>El compilador arma el programa entero</h2>
-<div class="nums"><div><span class="big">87 KB</span>pesa el compilador, escrito a mano en assembler</div><div><span class="big">46 KB</span>pesa un programa chico, que corre sin instalar nada</div><div><span class="big">1 s</span>tardan mil millones de vueltas de un bucle con tres cuentas</div></div>
+<div class="nums"><div><span class="big">100 KB</span>pesa el compilador, escrito a mano en assembler</div><div><span class="big">56 KB</span>pesa un programa chico, que corre sin instalar nada</div><div><span class="big">1 s</span>tardan mil millones de vueltas de un bucle con tres cuentas</div></div>
 <p>No usa enlazador ni bibliotecas de terceros: lee el <code>.adn</code> y escribe el <code>.exe</code> de Windows de 64 bits.</p>
 <p><small>El tiempo es la mediana de cinco corridas, en una sola PC, del ejemplo <a href="https://github.com/nicoconvoz/ADN/blob/main/ejemplos/vueltas.adn">vueltas.adn</a>. En esa misma PC, cada vuelta salió unas 100 veces más rápida que en Python.</small></p>
 </div></section>
@@ -87,13 +87,17 @@ table{border-collapse:collapse;width:100%}td,th{text-align:left;padding:9px 12px
 <li>Una matriz con varias raíces se abre en capas, una para las fracciones y otra por cada raíz, y lo vacío no ocupa.</li>
 <li>Abre ventanas: <code>FV p A</code> muestra una matriz como imagen, y <code>FL s A</code> duerme hasta que pase algo con el mouse, el teclado o el reloj.</li>
 <li>La ventana cuida la vista: ninguna casilla hace más de tres destellos por segundo, aunque el programa lo intente.</li>
+<li>Varias funciones corren a la vez, cada una con su propia memoria, y se mandan saludos que no se pierden. Esperar uno no gasta nada.</li>
+<li>Un archivo se usa como una lista: <code>FB "notas.txt" nota A</code> agrega un renglón, y <code>FL "notas.txt" A</code> duerme hasta que alguien lo cambie.</li>
+<li>Dos listas se miran como dos círculos: <code>a C b</code> es lo que comparten, <code>a C P b</code> lo que sólo tiene <code>a</code>, y <code>H&lt; a</code> la ordena.</li>
+<li>La división se ajusta sola al tamaño de los números: los más chicos salen de una tabla.</li>
 <li>Un bucle averigua una sola vez, antes de empezar, si sus números pueden crecer; si no, corre sin controles.</li>
 <li>Si varios productos comparten un factor, se multiplica una sola vez, al final.</li>
 <li>Si algo divide por cero, el programa frena y dice la línea.</li></ul>
-<h2>Lo que falta</h2><p>Logaritmos y archivos. Y el ADN madre: una semilla mínima de la que crezca el programa completo.</p></div></div></section>
+<h2>Lo que falta</h2><p>Logaritmos. Y el ADN madre: una semilla mínima de la que crezca el programa completo.</p></div></div></section>
 <section class="band panel"><div class="in two"><div>
-<h2>Probalo</h2><p><a href="https://github.com/nicoconvoz/ADN/releases/latest">Bajá la versión 1.8.0</a> para Windows de 64 bits, abrí el zip y compilá un ejemplo. No está firmada, así que Windows puede avisar que no conoce al autor. También se puede <a href="https://github.com/nicoconvoz/ADN#construir-y-probar">construir desde el código</a>.</p>
-<p><small>Para citar la 1.8.0: <a href="https://doi.org/10.5281/zenodo.25698901">10.5281/zenodo.25698901</a>. El DOI de todas las versiones es <a href="https://doi.org/10.5281/zenodo.25690170">10.5281/zenodo.25690170</a>.</small></p></div>
+<h2>Probalo</h2><p><a href="https://github.com/nicoconvoz/ADN/releases/latest">Bajá la versión 1.9.0</a> para Windows de 64 bits, abrí el zip y compilá un ejemplo. No está firmada, así que Windows puede avisar que no conoce al autor. También se puede <a href="https://github.com/nicoconvoz/ADN#construir-y-probar">construir desde el código</a>.</p>
+<p><small>Para citar la 1.9.0: <a href="https://doi.org/10.5281/zenodo.25719612">10.5281/zenodo.25719612</a>. El DOI de todas las versiones es <a href="https://doi.org/10.5281/zenodo.25690170">10.5281/zenodo.25690170</a>.</small></p></div>
 <pre>.\adn.exe .\ejemplos\hola.adn
 .\ejemplos\hola.exe</pre></div></section>
 <section class="band" id="donaciones"><div class="in"><h2>Donaciones</h2>

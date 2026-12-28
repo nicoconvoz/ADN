@@ -101,8 +101,8 @@ Si eso te hace sentido y querés empujar:
 ## Citar
 
 Astorga, Nicolás. *ADN: un lenguaje de programación con alfabeto propio*. Versión 1.9.0, 2026.
-El DOI de todas las versiones es [10.5281/zenodo.25690170](https://doi.org/10.5281/zenodo.25690170), que lleva siempre a la
-última.
+[10.5281/zenodo.25719612](https://doi.org/10.5281/zenodo.25719612). El DOI de todas las versiones es
+[10.5281/zenodo.25690170](https://doi.org/10.5281/zenodo.25690170), que lleva siempre a la última.
 
 ## Licencia
 
