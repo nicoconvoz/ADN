@@ -1,0 +1,80 @@
+# espera: 319042288 963300837 785773233
+# listas prestadas casi iguales a la del trabajo anterior: del mismo largo, con un solo número distinto
+M suma
+L datos FI INT, k INT A
+Z t k A
+Z i 1 A
+G i H<= FH datos
+    Z t (t BO 31 BJ LF datos i) OJ 1000000007 A
+    Z i i BJ 1 A
+TAA
+TAG t A
+
+M mide
+L m FII INT A
+Z t FH m BO 100 BJ FH (m, 2) A
+Z i 1 A
+G i H<= FH m
+    Z j 1 A
+    G j H<= FH (m, 2)
+        Z t (t BO 31 BJ LF m (i, j)) OJ 1000000007 A
+        Z j j BJ 1 A
+    TAA
+    Z i i BJ 1 A
+TAA
+TAG t A
+
+M principal
+FI largos 1 2 3 17 218 255 256 257 300 511 513 A
+FP partes INT A
+Z w 1 A
+G w H<= FH largos
+    Z n LF largos w A
+    FI d INT A
+    Z i 1 A
+    G i H<= n
+        FB d (i BO 7) OJ 100 A
+        Z i i BJ 1 A
+    TAA
+    FI donde 1 1 1 A
+    FZ donde 2 (n BJ 1) JO 2 A
+    FZ donde 3 n A
+    Z i 1 A
+    G i H<= 3
+        FZ d (LF donde i) LF d (LF donde i) BJ 1 A
+        FB partes MI suma (d, n) A
+        Z i i BJ 1 A
+    TAA
+    Z w w BJ 1 A
+TAA
+Z h 0 A
+Z i 1 A
+G i H<= FH partes
+    Z h (h BO 131 BJ LF partes i) OJ 1000000007 A
+    Z i i BJ 1 A
+TAA
+FP ralas INT A
+Z k 1 A
+G k H<= 6
+    FI r (400) Z 5 A
+    FZ r (k BO 3) k A
+    FZ r (k BO 3 BJ 1) 9 A
+    FB ralas MI suma (r, k) A
+    Z k k BJ 1 A
+TAA
+Z g 0 A
+Z i 1 A
+G i H<= FH ralas
+    Z g (g BO 131 BJ LF ralas i) OJ 1000000007 A
+    Z i i BJ 1 A
+TAA
+FII a (1 2 3 4 5 6) (7 8 9 10 11 12) A
+FII b (1 2) (3 4) (5 6) (7 8) (9 10) (11 12) A
+FP formas INT A
+FB formas MI mide (a) A
+FB formas MI mide (b) A
+FZ b (6, 2) 13 A
+FB formas MI mide (b) A
+Z e ((LF formas 1 BO 131 BJ LF formas 2) OJ 1000000007 BO 131 BJ LF formas 3) OJ 1000000007 A
+V h, g, e A
+TGA

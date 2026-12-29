@@ -1727,8 +1727,8 @@ card_lend:
         cmp qword [rcx+D_MODE], SPARSE
         sete al
         cmp qword [rsi+D_MODE], SPARSE
-        sete dl
-        cmp al, dl
+        sete ah                         ; not dl: the length is there
+        cmp al, ah
         jne .new
         test al, al
         jz .all_there
