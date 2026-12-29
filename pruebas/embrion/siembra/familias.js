@@ -1,6 +1,7 @@
 // is it the net, or the hill that a family happened to climb? Independent families for each net, all from nothing and with the same time. New beginnings every quarter
 const fs=require('fs');const {NET,f}=require('./nadar.js');const {judge,TRAIT}=require('./agua.js');const [,,nets,fams,ms0]=process.argv;
-const note=r=>r.swim<=0?r.swim:r.flee<=0?r.swim*(1+r.ok/r.n)/4:r.swim+Math.min(r.flee,r.swim);const worst=(a,b)=>({swim:Math.min(a.swim,b.swim),flee:Math.min(a.flee,b.flee),ok:a.ok+b.ok,n:a.n+b.n});
+// three steps, and none makes up for the one before: to swim, to flee from every touch, and only then to be fast. 5e-4 is where the judge says it swims
+const note=r=>r.swim<5e-4?r.swim-5e-4:r.flee<=0?5e-4*r.ok/r.n:r.swim+Math.min(r.flee,r.swim);const worst=(a,b)=>({swim:Math.min(a.swim,b.swim),flee:Math.min(a.flee,b.flee),ok:a.ok+b.ok,n:a.n+b.n});
 for(const fam of fams.split(',').map(Number))for(const net of nets.split(',')){let s=fam*7919+17;const rnd=()=>{s=(s+0x6D2B79F5)|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296},R=(a,b)=>a+Math.floor(rnd()*(b-a+1));let az=99+fam;const th=NET[net](()=>(az=(az*1103515245+12345)%2147483648)/2147483648);
  const nudge=(v,a,b,d)=>Math.max(a,Math.min(b,v+R(-d,d))),gene=()=>[rnd()<.25?0:R(1,16),R(0,1),R(0,TRAIT.length-1),R(1,9)*(rnd()<.5?-1:1)];
  const child=(a,b)=>{const i=R(0,a.length),j=R(0,b.length);let t=(rnd()<.45?a.slice(0,i).concat(b.slice(j)):a).map(e=>rnd()<.05?gene():rnd()<.2?[e[0],e[1],e[2],nudge(e[3],-9,9,3)]:e);if(rnd()<.3)t.splice(R(0,t.length),0,gene());if(t.length>1&&rnd()<.25)t.splice(R(0,t.length-1),1);t=t.filter(e=>e[3]);return t.length?t:[gene()]};
