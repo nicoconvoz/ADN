@@ -1250,7 +1250,7 @@ G ronda H>= 0
                 Z que 0 A
                 Z v 0 A
                 S k H< FH toca T
-                    Z quien LF miem (LF mini (LF toca k), LF mini (LF toca k BJ 1) JB 1) A
+                    Z quien LF miem (LF mini (LF toca k), LF mini (LF toca k BJ 1) JB LF mini (LF toca k)) A
                     Z que LF toca (k BJ 1) A
                     Z v LF toca (k BJ 2) A
                 Y

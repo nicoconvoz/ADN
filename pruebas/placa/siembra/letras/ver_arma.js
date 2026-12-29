@@ -1,6 +1,6 @@
 const fs=require('fs');let s=fs.readFileSync(__dirname+'/siembra_letras.adn','utf8');const ed=(a,b)=>{if(s.split(a).length!==2)throw a;s=s.replace(a,()=>b)};
 ed('G ronda H>= 0\n','V "@oye", oye A\nV "@marca", marca A\nV "@codo", codo A\nV "@nariz", nariz A\nZ ronda 1 A\nG ronda H== 1\n');
-ed('            Z q 1 A\n            G q H<= hasta\n',`            S i H> 640 C i OJ 5 H== 0 T
+ed('            Z q 1 A\n            G q H<= hasta\n',`            S i OJ 4 H== 0 T
                 Z v "@g" A
                 Z k 1 A
                 G k H<= kk

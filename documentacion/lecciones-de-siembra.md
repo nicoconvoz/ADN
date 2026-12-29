@@ -91,3 +91,5 @@ por segundo. Todo sale de la familia del positro-Nico, el 2026-12-29: lo que dic
 
 - **La nota tiene que mirar lo mismo que la meta.** Se quería más músculo y más pared en promedio, y la nota premiaba ser pareja: subió de 16.037 a
   16.040 con una que hacía menos de las dos cosas. Lo vio Nicolás. Ahora la nota sale de los promedios y la corona no puede bajar en ninguno.
+- **Una jefa tiene que dar lo mismo en otra corrida.** Al pasarla, releerla y comparar número por número antes de sembrar. Así apareció que los genes
+  con letra heredados le hablaban también a un grupo ajeno. Y todo control tiene que mirar a los heredados, no sólo a los nuevos.

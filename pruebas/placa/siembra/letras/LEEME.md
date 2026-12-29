@@ -19,7 +19,7 @@ parienta más cercana. Todas miran el cuerpo que dejaron las sumas, así que el 
 
 - `siembra_letras.adn` siembra con `FP`, sin programa aparte para la placa. Lee `casa.txt` y `libro.txt`. La mitad de cada camada trae una, tres, cinco o
   diez letras nuevas; la otra mitad mezcla como siempre.
-- **Control:** 128 cuerpos con las 15 letras, armados también en JavaScript, dan iguales número por número (`ver_arma.js` y `ver.js`). La jefa,
+- **Control:** 320 cuerpos con las 15 letras, nuevas y heredadas, armados también en JavaScript, dan iguales número por número (`ver_arma.js` y `ver.js`). La jefa,
   que no tiene letras, da lo mismo que en la siembra anterior.
 - `en_la_neurona.adn` es el primer intento: las letras en la cuenta de cada neurona, en cada paso del nado. Las respuestas eran correctas, pero
   una tanda pasaba de unos 7 a 28 segundos. Se guarda por si un día hace falta un reflejo que dependa de lo que pasa al nadar.
@@ -33,3 +33,11 @@ músculo y menos pared que la jefa. «No me pintó la 60» (Nicolás). Se volvi�
 - para ser jefa no se puede hacer menos que la anterior en ninguno de los dos.
 
 `entraron.txt` guarda a todas las que ganaron una silla en las primeras 75 camadas con letras; `relevo.js` arma la casa y la biblioteca de la corrida siguiente.
+
+## La letra que le hablaba al vecino
+
+En las primeras 75 camadas, un gen con letra heredado les hablaba a sus neuronas y además a las del gen que venía detrás en la lista. El control de
+entonces sólo miraba letras recién nacidas y no lo vio. Se notó porque la jefa 33 no dio lo mismo al pasarla a otra corrida: la lista era otra, y el
+vecino también. Corregido, la 33 vuelve a dar 9489, 28209 y 30170 escribiéndole ese segundo grupo como un gen más: `C` en 13.1 y en 16.1.
+
+Por eso, en `entraron.txt`, las crías con letras heredadas no repiten sus números. Las que no tienen letras, sí.
