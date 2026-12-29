@@ -363,7 +363,7 @@ Hay un ejemplo en [placa.adn](../ejemplos/placa.adn).
   |---|---|---|
   | 10.240 partes, 6.960 millones de vueltas | 12,1 s | 5,1 s |
   | 5.120 partes, 284 millones de vueltas | 0,5 s | 1,1 s |
-  | 2.560 redes de 300 neuronas con listas, 200 pasos | 8,2 s | 2,2 s |
+  | 2.560 redes de 300 neuronas con listas, 200 pasos | 10,8 s | 2,2 a 2,5 s |
   | las mismas redes, 20 pasos | 0,9 s | 0,9 s |
   | 2.560 nados del gusano entero, con cuentas de hasta 146 bits, la primera vez | 44 s | 43 s |
   | otros 2.560 nados en el mismo programa | 42 s | 7 s |

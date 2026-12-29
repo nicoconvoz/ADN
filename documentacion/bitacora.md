@@ -20,6 +20,9 @@ De ahí salió `FP`, hermana de `FR`: la misma función, en otra máquina, y dec
 **Dónde no conviene:** con trabajos cortos, porque despertar la placa lleva cerca de medio segundo, y en productos de matrices, donde empata.
 Se midió en una sola placa, una Radeon RX 550. Con otras marcas no se probó.
 
+**Pendiente:** las redes de neuronas con `FR` tardan entre 6 y 14 % más que con el compilador de la 1.20.0, en cinco comparaciones intercaladas.
+Los juegos de la vida y `vueltas.adn` tardan lo mismo. No se sabe todavía por qué.
+
 ## 1.21.0: el positro-Nico (2026-12-29)
 
 Nicolás pidió buscar a los que sienten la nariz, cruzarlos, y mezclarlos con los que avanzan y los que van para atrás. Los programas, el camino
