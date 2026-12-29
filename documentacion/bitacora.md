@@ -2,7 +2,25 @@
 
 Antes de sembrar, premiar o cruzar: [lecciones de siembra](lecciones-de-siembra.md).
 
-## Sin publicar: el positro-Nico (2026-12-29)
+## 1.21.0: ADN en la placa de video (2026-12-29)
+
+«¿Por qué no podemos compensar con memoria lo que usamos con procesador, o con GPU?» y «hacé ADN para la placa, con letras propias» (Nicolás).
+De ahí salió `FP`, hermana de `FR`: la misma función, en otra máquina, y decide quien programa. Los detalles están en la
+[referencia](lenguaje.md#fp-la-fila-de-la-placa-de-video) y las pruebas previas en [placa](../pruebas/placa/).
+
+1. **Las cuentas, con pausa.** Una ráfaga larga hizo que Windows reiniciara el controlador siete veces en una hora, y dos tandas volvieron
+   equivocadas sin aviso. Desde entonces cada trabajo va por tramos y cada respuesta trae una marca que tiene que coincidir.
+2. **Las listas.** Cada trabajo empieza con poco lugar y vuelve a empezar con el doble si no le alcanza.
+3. **Los números, a medida.** Sale una exploración que sólo anota qué tan grande se hace cada cuenta, y el programa se arma con esos anchos.
+4. **La velocidad.** No faltaban registros ni sobraban datos: la placa saltaba a una función en cada cuenta. Puestas en el lugar, el nado bajó
+   de 13 a 7 segundos.
+5. **Lo armado se guarda** al lado del programa. Abrirlo otra vez bajó de 43 a 11 segundos.
+6. **Las matrices.** El producto perdía contra el procesador, 13,1 s contra 7,9. Con la puerta de los bucles de Nicolás empata, 7,6.
+
+**Dónde no conviene:** con trabajos cortos, porque despertar la placa lleva cerca de medio segundo, y en productos de matrices, donde empata.
+Se midió en una sola placa, una Radeon RX 550. Con otras marcas no se probó.
+
+## 1.21.0: el positro-Nico (2026-12-29)
 
 Nicolás pidió buscar a los que sienten la nariz, cruzarlos, y mezclarlos con los que avanzan y los que van para atrás. Los programas, el camino
 completo y los genes están en [positronico](../pruebas/embrion/siembra/positronico/).
@@ -34,7 +52,7 @@ completo y los genes están en [positronico](../pruebas/embrion/siembra/positron
 **Lo que falta.** No se probó con el control en JavaScript, ni con otras cantidades de parientas, ni con hilos cortados. Los 50 por grupo, las cien
 copias y los 32 comienzos son criterio, no medición.
 
-## Sin publicar: sangre nueva (2026-12-28)
+## 1.21.0: sangre nueva (2026-12-28)
 
 Nacieron otros cien mil con genes distintos; viajaron 582. Se cruzaron junto con los 564 de antes, con las mismas reglas de la 1.20.0.
 

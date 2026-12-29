@@ -14,7 +14,7 @@ FASM, con el OpenCL que ya trae Windows con el controlador.
 
 - **El resultado es idéntico:** la huella de 256 gusanos y 775 pasos es −290282182 en los dos.
 - **Pocos trabajos no la llenan:** 640 tardan lo mismo que 2.560.
-- **Preparar la cuenta tarda** entre 2 y 8 segundos cada vez; falta probar guardarla armada.
+- **Preparar la cuenta tarda** entre 2 y 8 segundos cada vez. `FP` ya la guarda armada al lado del programa.
 - **Windows corta una ráfaga de más de dos segundos:** hay que partir los trabajos largos.
 - **Falta medir** el cuerpo y el agua del gusano, que usan números de más de 64 bits.
 

@@ -339,6 +339,7 @@ remero; hay tantos remeros despiertos como procesadores. Hay un ejemplo en [reme
 
 `FP partes INT A` declara una fila igual a la de `FR`, pero sus trabajos los hace la placa de video, miles a la vez. `FB`, `LF`,
 `FH` y `FL` se escriben igual. Quien programa decide a dónde va cada fila; el compilador no lo cambia por su cuenta.
+Hay un ejemplo en [placa.adn](../ejemplos/placa.adn).
 
 - **La placa hace los trabajos hechos de cuentas, de listas y de matrices:** reciben `INT`, `LOG`, listas (`FI`) o matrices de ellos, responden `INT` o `LOG`, y
   usan `Z`, `W`, `I`, `S`, `G`, `TAG`, las cinco operaciones, comparaciones, `C`, `NQ`, `P` y otras funciones iguales a ésas que no se

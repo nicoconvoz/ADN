@@ -34,6 +34,20 @@ También se puede [construir](#construir-y-probar).
 .\ejemplos\suma.exe
 ```
 
+## La placa de video
+
+Una fila `FR` reparte trabajos entre los procesadores. Con `FP` van a la placa de video, miles a la vez:
+
+```
+FP mundos INT A
+FB mundos MI vida (i, 300) A
+V LF mundos 1 A
+```
+
+No hay otro lenguaje que aprender: es la misma función, y la respuesta es la misma, número por número. Los dos mil juegos de la vida de
+[placa.adn](ejemplos/placa.adn) tardaron 13 segundos en el procesador y 3,3 en la placa; desde la segunda vez, 2,5. Lo que la placa no puede
+hacer lo hacen los procesadores. [Qué puede y cuándo conviene](documentacion/lenguaje.md#fp-la-fila-de-la-placa-de-video).
+
 ## El ADN madre
 
 Se escriben dos secuencias, la forma y los datos, y de una célula madre crece el programa. Cada vez que se compila nace otro:
@@ -82,6 +96,7 @@ node pruebas/azar.js          # expresiones al azar comparadas contra otro motor
 node pruebas/azar_listas.js   # listas y matrices al azar
 node pruebas/azar_matrices.js # cuentas con matrices enteras
 node pruebas/azar_placa.js    # matrices en la placa de video, contra el procesador
+bash pruebas/placa.sh         # que la placa trabaje de verdad, y que un archivo guardado roto sólo cueste tiempo
 node pruebas/azar_inmensas.js # matrices con más lugares de los que cuenta el procesador
 powershell -ExecutionPolicy Bypass -File pruebas/memoria.ps1 # la memoria no crece con las vueltas
 powershell -ExecutionPolicy Bypass -File pruebas/ventana.ps1 # la ventana de verdad, y que nada destelle
@@ -144,9 +159,9 @@ Si eso te hace sentido y querés empujar:
 
 ## Citar
 
-Astorga, Nicolás. *ADN: un lenguaje de programación con alfabeto propio*. Versión 1.20.0, 2026.
-[10.5281/zenodo.25735348](https://doi.org/10.5281/zenodo.25735348). El DOI de todas las versiones es
-[10.5281/zenodo.25690170](https://doi.org/10.5281/zenodo.25690170), que lleva siempre a la última.
+Astorga, Nicolás. *ADN: un lenguaje de programación con alfabeto propio*. Versión 1.21.0, 2026.
+El DOI de todas las versiones es [10.5281/zenodo.25690170](https://doi.org/10.5281/zenodo.25690170), que lleva siempre a la
+última.
 
 ## Licencia
 

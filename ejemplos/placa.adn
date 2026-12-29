@@ -1,0 +1,58 @@
+# Dos mil juegos de la vida a la vez, en la placa de video. Con FR en lugar de FP los hacen los remeros, y dice lo mismo
+M vida
+L semilla INT, vueltas INT A
+FII a (32, 32) Z 0 A
+Z azar semilla BO 7919 BJ 1 A
+Z x 2 A
+G x H< 32
+    Z y 2 A
+    G y H< 32
+        Z azar (azar BO 1103515245 BJ 12345) OJ 2147483648 A
+        FZ a (x, y) azar JO 65536 OJ 2 A
+        Z y y BJ 1 A
+    TAA
+    Z x x BJ 1 A
+TAA
+Z b a A
+Z v 0 A
+Z vivas 0 A
+G v H< vueltas
+    Z vivas 0 A
+    Z x 2 A
+    G x H< 32
+        Z y 2 A
+        G y H< 32
+            Z arriba LF a (x JB 1, y JB 1) BJ LF a (x JB 1, y) BJ LF a (x JB 1, y BJ 1) A
+            Z abajo LF a (x BJ 1, y JB 1) BJ LF a (x BJ 1, y) BJ LF a (x BJ 1, y BJ 1) A
+            Z vecinas arriba BJ abajo BJ LF a (x, y JB 1) BJ LF a (x, y BJ 1) A
+            Z viva 0 A
+            S vecinas H== 3 NQ (vecinas H== 2 C LF a (x, y) H== 1) T Z viva 1 A TAA
+            FZ b (x, y) viva A
+            Z vivas vivas BJ viva A
+            Z y y BJ 1 A
+        TAA
+        Z x x BJ 1 A
+    TAA
+    Z a b A
+    Z v v BJ 1 A
+TAA
+TAG vivas A
+
+M principal
+FP mundos INT A
+Z i 1 A
+G i H<= 2000
+    FB mundos MI vida (i, 300) A
+    Z i i BJ 1 A
+TAA
+Z total 0 A
+Z mejor 1 A
+Z i 1 A
+G i H<= 2000
+    Z total total BJ LF mundos i A
+    S LF mundos i H> LF mundos mejor T Z mejor i A TAA
+    Z i i BJ 1 A
+TAA
+V "Quedaron vivas", total, "células en 2000 mundos" A
+V "El más poblado es el", mejor, "con", LF mundos mejor A
+TGA
