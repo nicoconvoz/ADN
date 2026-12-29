@@ -661,3 +661,19 @@ de la mitad a la cola, algo más de una por segundo.
 - **Los músculos:** quedaron casi todos en la mitad de atrás. En el real llegan a la cabeza.
 - **El nado:** es de nuestro gusano, no del real. La fuerza y los tiempos de los músculos son criterio. Avanza un largo de su cuerpo en unos
   150 segundos. Tocado en 90 momentos, se echó atrás las 90 veces, y sin tocarlo, ninguna.
+
+### Gusanos libres
+
+Con el mismo cuerpo y la misma agua, y sin juez:
+
+- **[nacer.adn](../ejemplos/nacer.adn)** hace nacer cien mil gusanos con genes al azar; tarda unos diez minutos con dos núcleos. Los que viajan
+  quedan en `viajeros.txt`. Si se corre otra vez, nacen otros y se suman.
+- **[cruzar.adn](../ejemplos/cruzar.adn)** lee ese archivo. Cuanto más lejos llegó uno, más veces es padre; la cría lleva el principio de un
+  padre y el final del otro. No se inventan genes. La última camada queda en `camada.txt`.
+
+De cien mil viajaron 564. A la novena generación nadaban los 500, todos marcha atrás, y llegaron a 0,0132 largos por segundo de promedio, el
+doble que el gusano de la ventana. Ninguna neurona le habla a otra: cada una siente el doblez, mueve su músculo, y la onda viaja por el cuerpo.
+Por eso nada igual aunque cambien los hilos. No siente el toque.
+
+**[sembrar.adn](../ejemplos/sembrar.adn)** es el otro camino: ahí sí hay una nota, por nadar y por huir. Las 24 mejores quedan en `tierra.txt`
+y la próxima siembra arranca de ellas.

@@ -858,6 +858,7 @@ G generacion H<= 60
     Z generacion generacion BJ 1 A
 TAA
 # la última camada queda anotada igual que los primeros
+S FH "camada.txt" H> 0 T FJ "camada.txt" A TAA
 Z i 1 A
 G i H<= 500
     Z genes "" A

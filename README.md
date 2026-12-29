@@ -69,6 +69,10 @@ nervios, se estiran y salen nadando. Nadie les dice dónde ir ni cómo moverse. 
 
 [Qué sale del gusano real y qué encontró la suerte](documentacion/lenguaje.md#el-embrión).
 
+Ese cuerpo también se puede soltar al agua. [nacer.adn](ejemplos/nacer.adn) hace nacer cien mil gusanos con genes al azar, sin elegir a
+ninguno, y [cruzar.adn](ejemplos/cruzar.adn) deja que tengan hijos los que viajaron. En nueve generaciones nadaban los 500, y llegaron al doble
+de velocidad que el de la ventana. [Lo que apareció](documentacion/lenguaje.md#gusanos-libres).
+
 ## Construir y probar
 
 ```bash
@@ -139,9 +143,9 @@ Si eso te hace sentido y querés empujar:
 
 ## Citar
 
-Astorga, Nicolás. *ADN: un lenguaje de programación con alfabeto propio*. Versión 1.19.0, 2026.
-[10.5281/zenodo.25734220](https://doi.org/10.5281/zenodo.25734220). El DOI de todas las versiones es
-[10.5281/zenodo.25690170](https://doi.org/10.5281/zenodo.25690170), que lleva siempre a la última.
+Astorga, Nicolás. *ADN: un lenguaje de programación con alfabeto propio*. Versión 1.20.0, 2026.
+El DOI de todas las versiones es [10.5281/zenodo.25690170](https://doi.org/10.5281/zenodo.25690170), que lleva siempre a la
+última.
 
 ## Licencia
 

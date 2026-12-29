@@ -742,6 +742,8 @@ TAA
 # nacen, viven y nadie los juzga
 V FH neu, "neuronas esperando" A
 Z azar 2026 A
+# si ya nacieron otros, la suerte sigue de ahí y salen distintos
+S FH "viajeros.txt" H> 0 T Z azar azar BJ FH "viajeros.txt" A TAA
 Z nacidos 0 A
 # lo que se vio, sin ponerle nota: quietos, se mueven en el lugar, avanzan, retroceden
 FI vistos (4) Z 0 A

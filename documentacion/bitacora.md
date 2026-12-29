@@ -1,6 +1,6 @@
 # Bitácora
 
-## Sin publicar: dejarlos libres (2026-12-28)
+## 1.20.0: dejarlos libres (2026-12-28)
 
 La siembra con juez se pasó a ADN ([sembrar.adn](../ejemplos/sembrar.adn)): ~1.830 semillas por minuto contra ~1.480 en JavaScript. Dio un
 gusano que nada y huye en 96 de 96 pruebas con 13 a 20 parientas, a 0,0029 largos por segundo. Con uno de cada diez hilos cortado al azar huye

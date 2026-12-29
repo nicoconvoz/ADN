@@ -12,6 +12,8 @@
 | `siembra/vueltas.js` | más vueltas: cada red se alimenta sólo de sus propias hijas |
 | `siembra/familias.js` | familias de cero, con el mismo tiempo para cada red |
 | `siembra/examen.js` | el último examen, con enteros: arranques nuevos, el toque en cualquier momento y el control sin toque |
+| `siembra/examen.adn` | el examen de otros cableados: de 13 a 20 parientas, y con hilos cortados al azar. Lee `tierra.txt` |
+| `siembra/viajera.json` | el genoma que apareció al cruzar a los que viajan |
 | `siembra/nado_entero.js` | la campeona (`campeona.json`) con enteros, como en ADN |
 | `sin_ventana.js` | saca la ventana del ejemplo, para la prueba 141 |
 | `siembra/prueba.js` | el mismo embrión que ADN, célula por célula, y sus hilos contra el mapa real |
