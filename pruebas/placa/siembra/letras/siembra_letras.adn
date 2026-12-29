@@ -1028,7 +1028,7 @@ FI fp INT A
 FI camada INT A
 FI dueno INT A
 Z piso 30000 BO 32 A
-Z azar 69 A
+Z azar 70 A
 FI hcambio INT A
 FI hclase INT A
 Z ronda 0 A
@@ -1048,10 +1048,11 @@ G ronda H>= 0
     Z hclase LF hclase (1, 0) A
     Z total 1280 A
     S ronda H== 0 T Z total FH padres JO kk A TAA
-    Z primera 1 A
-    Z i 2 A
+    # la que desafía a la jefa: la de mejor nota entre las que no hacen menos que ella ni en músculo ni en pared
+    Z primera jefe A
+    Z i 1 A
     G i H<= FH fijas
-        S LF fijas i H> LF fijas primera T Z primera i A TAA
+        S LF fijas i H> LF fijas primera C LF fm i H>= LF fm jefe C LF fp i H>= LF fp jefe T Z primera i A TAA
         Z i i BJ 1 A
     TAA
     Z i 1 A
@@ -1279,7 +1280,7 @@ G ronda H>= 0
             Z q 1 A
             G q H<= hasta
                 Z comienzo 900000 BJ q A
-                S etapa H== 1 NQ q H> 32 T Z comienzo 170000000 BJ ronda BO 50 BJ q A TAA
+                S etapa H== 1 NQ q H> 32 T Z comienzo 180000000 BJ ronda BO 50 BJ q A TAA
                 Z j (w JB 1) BO hasta BJ q A
                 FB fila MI nado (fuerza, oye, moye, codo, nariz, mcodo, mlado, LF hlazos i, comienzo, 250 BJ (comienzo BO 97) OJ 150) A
                 S j OJ 157 H== sorteo T
@@ -1377,7 +1378,11 @@ G ronda H>= 0
             Z q q BJ 1 A
         TAA
         S j H== 1 T Z sn nueva A TAA
-        S ronda H> 0 C j H== 2 C fija H> record C nueva H> sn T
+        # si hizo todo en los 32, la nota sale de los promedios, que son la meta. La corona nunca retrocede
+        S st H== 32 T Z fija MI raiz (sm BO sp) A TAA
+        Z corona fija H> record A
+        S ronda H> 0 T Z corona corona C nueva H> sn C sm JO 32 H>= LF fm jefe C sp JO 32 H>= LF fp jefe A TAA
+        S ronda H> 0 C j H== 2 C corona T
             Z record fija A
             Z jefe primera A
             Z sn nueva A
@@ -1403,7 +1408,7 @@ G ronda H>= 0
                         S LF padres ((k JB 1) BO kk BJ q) P LF hijos ((i JB 1) BO kk BJ q) T Z v v BJ 1 A TAA
                         Z q q BJ 1 A
                     TAA
-                    S v H< cerca C (k P jefe NQ fija H> record C nueva H> sn) T
+                    S v H< cerca C (k P jefe NQ corona) T
                         Z cerca v A
                         Z sitio k A
                     TAA
@@ -1476,7 +1481,7 @@ G ronda H>= 0
                 FB camada 0 A
                 FB dueno 0 A
             TAA
-            S fija H> record C (ronda H== 0 NQ nueva H> sn) T
+            S corona T
                 Z record fija A
                 Z jefe sitio A
                 Z sn nueva A

@@ -23,3 +23,13 @@ parienta más cercana. Todas miran el cuerpo que dejaron las sumas, así que el 
   que no tiene letras, da lo mismo que en la siembra anterior.
 - `en_la_neurona.adn` es el primer intento: las letras en la cuenta de cada neurona, en cada paso del nado. Las respuestas eran correctas, pero
   una tanda pasaba de unos 7 a 28 segundos. Se guarda por si un día hace falta un reflejo que dependa de lo que pasa al nadar.
+
+## La corona no retrocede
+
+La nota junta músculo y pared en cada uno de los 32 comienzos y después suma, así que premiaba a la más pareja. En la camada 60 ganó una con menos
+músculo y menos pared que la jefa. «No me pintó la 60» (Nicolás). Se volvió a la jefa 33, y desde entonces:
+
+- si hizo todo en los 32 comienzos, la nota sale de los promedios de músculo y pared, que son la meta;
+- para ser jefa no se puede hacer menos que la anterior en ninguno de los dos.
+
+`entraron.txt` guarda a todas las que ganaron una silla en las primeras 75 camadas con letras; `relevo.js` arma la casa y la biblioteca de la corrida siguiente.

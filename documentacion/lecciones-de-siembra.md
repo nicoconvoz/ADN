@@ -86,3 +86,8 @@ por segundo. Todo sale de la familia del positro-Nico, el 2026-12-29: lo que dic
 - **La placa puede volver con una tanda entera equivocada y sin avisar.** Pasó dos veces. Por eso cada tanda se controla con 16 nados al azar rehechos
   en el procesador, y se mira el registro de Windows (suceso 4101).
 - **Leer lo ya anotado:** el límite de Windows estaba escrito en el LEEME de la placa desde la primera prueba, y se pasó por alto.
+
+## La corona
+
+- **La nota tiene que mirar lo mismo que la meta.** Se quería más músculo y más pared en promedio, y la nota premiaba ser pareja: subió de 16.037 a
+  16.040 con una que hacía menos de las dos cosas. Lo vio Nicolás. Ahora la nota sale de los promedios y la corona no puede bajar en ninguno.
