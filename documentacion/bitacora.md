@@ -1,5 +1,37 @@
 # Bitácora
 
+## Sin publicar: dejarlos libres (2026-12-28)
+
+La siembra con juez se pasó a ADN ([sembrar.adn](../ejemplos/sembrar.adn)): ~1.830 semillas por minuto contra ~1.480 en JavaScript. Dio un
+gusano que nada y huye en 96 de 96 pruebas con 13 a 20 parientas, a 0,0029 largos por segundo. Con uno de cada diez hilos cortado al azar huye
+4 de 12. Se agregaron cortes al examen y una regla contra los repetidos, y la siembra se trabó: catorce vueltas sin subir. La regla nueva no
+dejaba entrar a otra semilla con la misma nota.
+
+«Estás metiendo mucha mano. Dejalo ser libre, más velocidad y ver qué pasa» (Nicolás). Se sacó el juez:
+
+- **[nacer.adn](../ejemplos/nacer.adn):** cien mil gusanos de la suerte. Casi la mitad se mueve. Viajan 564: 191 avanzan y 373 van para atrás.
+- **[cruzar.adn](../ejemplos/cruzar.adn):** «tomamos los mejores que nacieron y los cruzamos». Cuanto más lejos llegó uno, más veces es padre. La
+  cría lleva el principio de uno y el final del otro. No se inventan genes y los padres mueren.
+
+| Generación | Avanzan | Van para atrás | Se quedan | Promedio, largos/s |
+|---|---|---|---|---|
+| 1 | 20 | 37 | 443 | 0,0003 |
+| 5 | 0 | 417 | 83 | 0,0090 |
+| 9 | 0 | 500 | 0 | 0,0124 |
+| 30 | 0 | 500 | 0 | 0,0132 |
+
+La campeona de la 1.19.0 nada a 0,0066 y tiene 15 genes. En la última camada quedan tres genomas de 16 genes, casi iguales. Catorce de esos
+genes ya estaban juntos en un solo gusano nacido de la suerte, que viajaba a 0,0040.
+
+**Ninguna neurona le habla a otra.** El gen de mandar vale cero. Cada neurona siente cuánto se dobla el cuerpo y mueve su músculo; ese músculo
+dobla el cuerpo, y eso lo siente la de al lado. La onda viaja por el cuerpo, no por los hilos. Por eso nada igual, número por número, con 11,
+16 o 20 parientas. El control aparte da lo mismo en 5 de 5 comienzos, y en un nado de 3.000 pasos no se cansa.
+
+- **No siente el toque:** tocado y sin tocar hace lo mismo. Nadie se lo pidió; sólo contaba viajar.
+- **Dejó de mejorar** cerca de la generación 20. Cruzar mezcla lo que hay, y ya quedaba casi un solo genoma.
+- **Es una sola cruza.** En una prueba con 19 padres ganaron los que avanzan, así que la dirección depende de quién nació.
+- **El 500 de crías y las 60 generaciones son criterio, no medición.**
+
 ## 1.19.0: tres agujeros en el juez del nado (2026-12-28)
 
 Se sembraron más vueltas para que el gusano fuera más rápido. Salió uno un 45 % más veloz que «escapaba siempre», y no era cierto.
