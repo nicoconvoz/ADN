@@ -1,0 +1,72 @@
+M gusano
+L s INT, pasos INT A
+FI vida INT A
+FI oyen INT A
+FI manda (211) Z 0 A
+FI grita (211) Z 0 A
+Z i 1 A
+G i H<= 211
+    FB vida ((i BO 7919 BJ s BO 104729) OJ 2001 JB 1000) BO 100 A
+    Z i i BJ 1 A
+TAA
+Z i 0 A
+G i H< 1055
+    FB oyen (i BO 7919 BJ 13) OJ 211 BJ 1 A
+    Z i i BJ 1 A
+TAA
+Z p 0 A
+G p H< pasos
+    Z i 1 A
+    G i H<= 211
+        Z c LF vida i A
+        Z q 1000000 A
+        S c H<= JB 3000000 T Z q JB 1000000 A TAA
+        S c H< 3000000 C c H> JB 3000000 T
+            Z y c JO 1000 A
+            Z q y BO (27000000 BJ y BO y) BO 1000 JO (27000000 BJ 9 BO y BO y) A
+        TAA
+        FZ manda i q A
+        FZ grita i (i BO 37 OJ 21 JB 10) BO q A
+        Z i i BJ 1 A
+    TAA
+    Z i 1 A
+    Z k 1 A
+    G i H<= 211
+        Z sale 0 A
+        Z j 0 A
+        G j H< 5
+            Z sale sale BJ LF grita (LF oyen k) A
+            Z k k BJ 1 A
+            Z j j BJ 1 A
+        TAA
+        Z sale sale BO 1000 JO 2236 BJ (i OJ 7 JB 3) BO 1000000 BJ (i OJ 5 JB 2) BO LF manda i A
+        Z v LF vida i A
+        FZ vida i v BJ (sale JO 40 JB v) BO 40 JO (5 BO (40 BJ i OJ 9)) A
+        Z i i BJ 1 A
+    TAA
+    Z p p BJ 1 A
+TAA
+Z t 0 A
+Z i 1 A
+G i H<= 211
+    Z t (t BO 31 BJ LF vida i) OJ 1000000007 A
+    Z i i BJ 1 A
+TAA
+TAG t A
+
+M principal
+FR partes INT A
+Z cuantos 256 A
+Z i 1 A
+G i H<= cuantos
+    FB partes MI gusano (i, 775) A
+    Z i i BJ 1 A
+TAA
+Z h 0 A
+Z i 1 A
+G i H<= cuantos
+    Z h (h BO 31 BJ LF partes i) OJ 1000000007 A
+    Z i i BJ 1 A
+TAA
+V "huella", h, "| primero", LF partes 1 A
+TGA
