@@ -1,5 +1,37 @@
 # Bitácora
 
+## Sin publicar: el positro-Nico (2026-12-29)
+
+Nicolás pidió buscar a los que sienten la nariz, cruzarlos, y mezclarlos con los que avanzan y los que van para atrás. Los programas, el camino
+completo y los genes están en [positronico](../pruebas/embrion/siembra/positronico/).
+
+1. **Los que sienten.** De los mismos 200.000 gusanos, 1.778 retroceden si se les toca la nariz y 1.582 avanzan. La mayoría estaba quieta y se
+   había contado como dormida.
+2. **La primera mezcla no dio ninguno.** Las narices campeonas tienen el cuerpo duro, y sumadas a un corredor lo frenan.
+3. **«Se cortan los genes. Deja que sume y que reste».** El corte caía en el mismo lugar en los dos padres, así que la cría medía el promedio y
+   nunca crecía. Con un corte libre en cada padre, el mejor pasó de 14 a 29 genes en 24 tandas y nadó a 0,0312, récord.
+4. **«Apenas haya ganadores, fusionarlos».** Sin camadas: el que gana entra y ya es padre. Con dos grupos, los que frenan y los que retroceden,
+   apareció uno que avanza y escapa.
+5. **«No lo fusiones, deja que encuentre una mejor forma de sí mismo».** Copias suyas con una semilla: un gen que llega, se repite, se pierde o
+   cambia, u otro cableado. Sin tope para la fuerza de un gen ni para las parientas.
+6. **«Si baja no lo uses».** De 97 pasos, el mejor era el 81. Ahora tiene que ganar en comienzos nuevos y superar su marca en 32 que no cambian.
+
+| | Avanza, largos/s | Tocado retrocede | Hace todo |
+|---|---|---|---|
+| La campeona de la ventana (1.19.0) | 0,0067 | 0,0023 | 4 de 4 |
+| El fusionado | 0,0153 | 0,0044 | 4 de 4 en los comienzos que lo eligieron; con otros fallaba |
+| **El positro-Nico** | **0,0176** | **0,0076** | **16 de 16** |
+
+**Qué dicen sus genes.** Tiene 53, pero los que dicen lo mismo se suman: son 24 perillas. Se apagó cada una por separado:
+
+- **La nariz:** seis perillas que no cambian nada del nado. Sin ellas pierde la reversa.
+- **El hilo:** las neuronas que se hablan llevan el susto al cuerpo. Sin él nada más rápido, a 0,0207, y no escapa.
+- **El motor:** sin la fuerza a los músculos o sin sentir el doblez, el cuerpo se queda duro.
+- **Ninguna alcanza sola,** y varias cambian de efecto según las otras.
+
+**Lo que falta.** No se probó con el control en JavaScript, ni con otras cantidades de parientas, ni con hilos cortados. Los 50 por grupo, las cien
+copias y los 32 comienzos son criterio, no medición.
+
 ## Sin publicar: sangre nueva (2026-12-28)
 
 Nacieron otros cien mil con genes distintos; viajaron 582. Se cruzaron junto con los 564 de antes, con las mismas reglas de la 1.20.0.
