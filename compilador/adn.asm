@@ -3562,6 +3562,7 @@ card_own    dd ?
 card_sites  dd ?
 card_id     dd ?
 card_inner  dd ?
+card_calling dd ?
 card_since  dd ?
 card_price  dd ?
 card_nargs  dd ?

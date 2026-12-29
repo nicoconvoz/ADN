@@ -361,10 +361,10 @@ remero; hay tantos remeros despiertos como procesadores. Hay un ejemplo en [reme
   | 5.120 partes, 284 millones de vueltas | 0,5 s | 1,1 s |
   | 2.560 redes de 300 neuronas con listas, 200 pasos | 8,2 s | 2,2 s |
   | las mismas redes, 20 pasos | 0,9 s | 0,9 s |
-  | 2.560 nados del gusano entero, con cuentas de hasta 146 bits, la primera vez | 44 s | 40 s |
-  | otros 2.560 nados en el mismo programa | 42 s | 13 s |
+  | 2.560 nados del gusano entero, con cuentas de hasta 146 bits, la primera vez | 44 s | 43 s |
+  | otros 2.560 nados en el mismo programa | 42 s | 7 s |
 
-  La primera vez de los nados incluye explorar y armar el programa a medida, unos 24 s. Para una sola tanda empata; desde la segunda gana.
+  La primera vez de los nados incluye explorar y armar el programa a medida, unos 36 s. Para una sola tanda empata; desde la segunda gana.
   Los 42 s son los 44 sin el arranque del programa.
 
   Si otro programa usa la placa a la vez, se reparte: con otro trabajando, el primero tardó 20 s.

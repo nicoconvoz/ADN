@@ -1,3 +1,9 @@
+#define FI __attribute__((always_inline))
+#ifdef MIDE
+#define FN
+#else
+#define FN FI
+#endif
 #define E(i) e[(i)*64]
 #define U int*F,int*N,__global long*h,__global const long*c,__global int*w
 #define X F,N,h,c,w
@@ -34,30 +40,30 @@ typedef int T0;typedef long U0;typedef long T1;typedef ulong U1;
 #define V(k) V_(W##k)
 #define V_(a) V__(a)
 #define V__(a) T##a
-void ER(int v,int*F){if(!*F)*F=v;}
-void WX(int k,int*F,int*N){if(!*F){*F=8;N[4]=k;}}
-int TH(int4 l,long i,int*F){if((ulong)(i-1)<(ulong)l.y)return 1;ER(1,F);return 0;}
-ulong CE(int g,int at,U){return (ulong)(g?c[at]:HP(at));}
-int PR(int4*l,int n,int kept,int s,U){int t=N[2],x=(*l).x;if(n<=(*l).z)return 1;if((*l).z&&x+(*l).z*s==t)t=x;
+FI void ER(int v,int*F){if(!*F)*F=v;}
+FN void WX(int k,int*F,int*N){if(!*F){*F=8;N[4]=k;}}
+FI int TH(int4 l,long i,int*F){if((ulong)(i-1)<(ulong)l.y)return 1;ER(1,F);return 0;}
+FI ulong CE(int g,int at,U){return (ulong)(g?c[at]:HP(at));}
+FN int PR(int4*l,int n,int kept,int s,U){int t=N[2],x=(*l).x;if(n<=(*l).z)return 1;if((*l).z&&x+(*l).z*s==t)t=x;
  if(n>(N[3]-t)/s){ER(4,F);return 0;}if(t!=x)for(int k=0;k<kept*s;k++)HP(t+k)=HP(x+k);
  N[0]-=kept*s>>2;(*l).x=t;(*l).z=n;N[2]=t+n*s;return 1;}
-int W(int cost,U){if(*F)return 1;N[0]-=cost;if(N[0]<-N[1]){ER(2,F);return 1;}return 0;}
-void PJ(int4*l,int*F){if(((*l).w&2)||!(*l).y)ER(1,F);else (*l).y--;}
-long IZ1(ulong a){return (long)a;}
-long HI1(ulong a){return (long)a;}
-ulong RD1(int s,int g,int at,int j,ulong z,U){return j<s?CE(g,at+j,X):z;}
-void WR1(int at,ulong v,U){HP(at)=(long)v;}
+FI int W(int cost,U){if(*F)return 1;N[0]-=cost;if(N[0]<-N[1]){ER(2,F);return 1;}return 0;}
+FN void PJ(int4*l,int*F){if(((*l).w&2)||!(*l).y)ER(1,F);else (*l).y--;}
+FN long IZ1(ulong a){return (long)a;}
+FN long HI1(ulong a){return (long)a;}
+FN ulong RD1(int s,int g,int at,int j,ulong z,U){return j<s?CE(g,at+j,X):z;}
+FN void WR1(int at,ulong v,U){HP(at)=(long)v;}
 #ifndef MIDE
-long A1(long a,long b,int k,int*F,int*N){long r=(long)((ulong)a+(ulong)b);if(((a^r)&(b^r))<0)WX(k,F,N);return r;}
-long S1(long a,long b,int k,int*F,int*N){long r=(long)((ulong)a-(ulong)b);if(((a^b)&(a^r))<0)WX(k,F,N);return r;}
-long ML1_1(long a,long b,int k,int*F,int*N){long r=(long)((ulong)a*(ulong)b);if(mul_hi(a,b)!=(r>>63))WX(k,F,N);return r;}
-long D1(long a,long b,int rest,int k,int*F,int*N){if(b==0){ER(1,F);return 0;}if(b==-1){if(rest)return 0;return S1(0,a,k,F,N);}
+FN long A1(long a,long b,int k,int*F,int*N){long r=(long)((ulong)a+(ulong)b);if(((a^r)&(b^r))<0)WX(k,F,N);return r;}
+FN long S1(long a,long b,int k,int*F,int*N){long r=(long)((ulong)a-(ulong)b);if(((a^b)&(a^r))<0)WX(k,F,N);return r;}
+FN long ML1_1(long a,long b,int k,int*F,int*N){long r=(long)((ulong)a*(ulong)b);if(mul_hi(a,b)!=(r>>63))WX(k,F,N);return r;}
+FN long D1(long a,long b,int rest,int k,int*F,int*N){if(b==0){ER(1,F);return 0;}if(b==-1){if(rest)return 0;return S1(0,a,k,F,N);}
  if(a==(int)a&&b==(int)b)return rest?(int)a%(int)b:(int)a/(int)b;return rest?a%b:a/b;}
-int A0(int a,int b,int k,int*F,int*N){int r=(int)((uint)a+(uint)b);if(((a^r)&(b^r))<0)WX(k,F,N);return r;}
-int S0(int a,int b,int k,int*F,int*N){int r=(int)((uint)a-(uint)b);if(((a^b)&(a^r))<0)WX(k,F,N);return r;}
-int ML0_0(int a,int b,int k,int*F,int*N){int r=(int)((uint)a*(uint)b);if(mul_hi(a,b)!=(r>>31))WX(k,F,N);return r;}
-int D0(int a,int b,int rest,int k,int*F,int*N){if(b==0){ER(1,F);return 0;}if(b==-1){if(rest)return 0;return S0(0,a,k,F,N);}return rest?a%b:a/b;}
-int NR1(long a,int k,int*F,int*N){if(a!=(int)a)WX(k,F,N);return (int)a;}
+FN int A0(int a,int b,int k,int*F,int*N){int r=(int)((uint)a+(uint)b);if(((a^r)&(b^r))<0)WX(k,F,N);return r;}
+FN int S0(int a,int b,int k,int*F,int*N){int r=(int)((uint)a-(uint)b);if(((a^b)&(a^r))<0)WX(k,F,N);return r;}
+FN int ML0_0(int a,int b,int k,int*F,int*N){int r=(int)((uint)a*(uint)b);if(mul_hi(a,b)!=(r>>31))WX(k,F,N);return r;}
+FN int D0(int a,int b,int rest,int k,int*F,int*N){if(b==0){ER(1,F);return 0;}if(b==-1){if(rest)return 0;return S0(0,a,k,F,N);}return rest?a%b:a/b;}
+FN int NR1(long a,int k,int*F,int*N){if(a!=(int)a)WX(k,F,N);return (int)a;}
 #define ML0_1(x,y,k,F,N) ((long)(int)(x)*(long)(int)(y))
 #define ML1_0(x,y,k,F,N) NR1(ML1_1(x,y,k,F,N),k,F,N)
 #define Q0(x,o,y) ((x)o(y))
@@ -80,46 +86,46 @@ int NR1(long a,int k,int*F,int*N){if(a!=(int)a)WX(k,F,N);return (int)a;}
 #define SE1(r) ((long)(r)^20261229L)
 #define I1(x) (x)
 #if MAXW>1
-int ZE1(ulong a){return a==0;}
-int BL1(ulong a){return 64-(int)clz(a);}
-ulong LO1(ulong a){return a;}
-ulong WU1(ulong a){return a;}
-ulong AC1(ulong a,ulong b,int*c){ulong r=a+b,s=r+(ulong)*c;*c=(r<a)|(s<r);return s;}
-ulong SL1(ulong a,int n){return n>63?0:a<<n;}
-ulong SR1(ulong a,int n){return n>63?0:a>>n;}
-ulong DS1(ulong*a,ulong d,ulong r){ulong x=*a,q;if(x==0&&r==0)return 0;r=(r<<32)|(x>>32);q=r/d;r=r%d;r=(r<<32)|(x&0xffffffffUL);*a=(q<<32)|(r/d);return r%d;}
-ulong2 MF1(ulong a,ulong b){return (ulong2)(a*b,mul_hi(a,b));}
-ulong2 SM1(long a,long b){return (ulong2)((ulong)a*(ulong)b,(ulong)mul_hi(a,b));}
+FN int ZE1(ulong a){return a==0;}
+FN int BL1(ulong a){return 64-(int)clz(a);}
+FN ulong LO1(ulong a){return a;}
+FN ulong WU1(ulong a){return a;}
+FN ulong AC1(ulong a,ulong b,int*c){ulong r=a+b,s=r+(ulong)*c;*c=(r<a)|(s<r);return s;}
+FN ulong SL1(ulong a,int n){return n>63?0:a<<n;}
+FN ulong SR1(ulong a,int n){return n>63?0:a>>n;}
+FN ulong DS1(ulong*a,ulong d,ulong r){ulong x=*a,q;if(x==0&&r==0)return 0;r=(r<<32)|(x>>32);q=r/d;r=r%d;r=(r<<32)|(x&0xffffffffUL);*a=(q<<32)|(r/d);return r%d;}
+FN ulong2 MF1(ulong a,ulong b){return (ulong2)(a*b,mul_hi(a,b));}
+FN ulong2 SM1(long a,long b){return (ulong2)((ulong)a*(ulong)b,(ulong)mul_hi(a,b));}
 #define WIDE(Q,P) \
 typedef ulong##Q U##Q;typedef ulong##Q T##Q;\
-long HI##Q(U##Q a){return HI##P(a.hi);}\
-int ZE##Q(U##Q a){return ZE##P(a.lo|a.hi);}\
-int BL##Q(U##Q a){return ZE##P(a.hi)?BL##P(a.lo):64*P+BL##P(a.hi);}\
-ulong LO##Q(U##Q a){return LO##P(a.lo);}\
-U##Q WU##Q(ulong a){U##Q r=(U##Q)(0);r.lo=WU##P(a);return r;}\
-U##Q AC##Q(U##Q a,U##Q b,int*c){U##Q r;r.lo=AC##P(a.lo,b.lo,c);r.hi=AC##P(a.hi,b.hi,c);return r;}\
-U##Q NE##Q(U##Q a){int c=1;return AC##Q(~a,(U##Q)(0),&c);}\
-U##Q SL##Q(U##Q a,int n){U##Q r;if(n==0)return a;if(n>=64*P){r.lo=(U##P)(0);r.hi=SL##P(a.lo,n-64*P);}else{r.lo=SL##P(a.lo,n);r.hi=SL##P(a.hi,n)|SR##P(a.lo,64*P-n);}return r;}\
-U##Q SR##Q(U##Q a,int n){U##Q r;if(n==0)return a;if(n>=64*P){r.hi=(U##P)(0);r.lo=SR##P(a.hi,n-64*P);}else{r.hi=SR##P(a.hi,n);r.lo=SR##P(a.lo,n)|SL##P(a.hi,64*P-n);}return r;}\
-ulong DS##Q(U##Q*a,ulong d,ulong r){U##P x=(*a).hi;r=DS##P(&x,d,r);(*a).hi=x;x=(*a).lo;r=DS##P(&x,d,r);(*a).lo=x;return r;}\
-U##Q WD##Q(U##P a){U##Q r;r.lo=a;r.hi=(U##P)((ulong)(HI##P(a)>>63));return r;}\
-int FI##Q(U##Q a){return ZE##P(a.hi^(U##P)((ulong)(HI##P(a.lo)>>63)));}\
-long IZ##Q(U##Q a){return FI##Q(a)?IZ##P(a.lo):0;}\
-U##P NR##Q(U##Q a,int k,int*F,int*N){if(!FI##Q(a))WX(k,F,N);return a.lo;}
+FN long HI##Q(U##Q a){return HI##P(a.hi);}\
+FN int ZE##Q(U##Q a){return ZE##P(a.lo|a.hi);}\
+FN int BL##Q(U##Q a){return ZE##P(a.hi)?BL##P(a.lo):64*P+BL##P(a.hi);}\
+FN ulong LO##Q(U##Q a){return LO##P(a.lo);}\
+FN U##Q WU##Q(ulong a){U##Q r=(U##Q)(0);r.lo=WU##P(a);return r;}\
+FN U##Q AC##Q(U##Q a,U##Q b,int*c){U##Q r;r.lo=AC##P(a.lo,b.lo,c);r.hi=AC##P(a.hi,b.hi,c);return r;}\
+FN U##Q NE##Q(U##Q a){int c=1;return AC##Q(~a,(U##Q)(0),&c);}\
+FN U##Q SL##Q(U##Q a,int n){U##Q r;if(n==0)return a;if(n>=64*P){r.lo=(U##P)(0);r.hi=SL##P(a.lo,n-64*P);}else{r.lo=SL##P(a.lo,n);r.hi=SL##P(a.hi,n)|SR##P(a.lo,64*P-n);}return r;}\
+FN U##Q SR##Q(U##Q a,int n){U##Q r;if(n==0)return a;if(n>=64*P){r.hi=(U##P)(0);r.lo=SR##P(a.hi,n-64*P);}else{r.hi=SR##P(a.hi,n);r.lo=SR##P(a.lo,n)|SL##P(a.hi,64*P-n);}return r;}\
+FN ulong DS##Q(U##Q*a,ulong d,ulong r){U##P x=(*a).hi;r=DS##P(&x,d,r);(*a).hi=x;x=(*a).lo;r=DS##P(&x,d,r);(*a).lo=x;return r;}\
+FN U##Q WD##Q(U##P a){U##Q r;r.lo=a;r.hi=(U##P)((ulong)(HI##P(a)>>63));return r;}\
+FN int FI##Q(U##Q a){return ZE##P(a.hi^(U##P)((ulong)(HI##P(a.lo)>>63)));}\
+FN long IZ##Q(U##Q a){return FI##Q(a)?IZ##P(a.lo):0;}\
+FN U##P NR##Q(U##Q a,int k,int*F,int*N){if(!FI##Q(a))WX(k,F,N);return a.lo;}
 #define WIDE2(Q,P,G) \
-U##G MF##Q(U##Q a,U##Q b){U##G r,t;int c=0;U##Q p=MF##P(a.lo,b.hi);r.lo=MF##P(a.lo,b.lo);r.hi=MF##P(a.hi,b.hi);\
+FN U##G MF##Q(U##Q a,U##Q b){U##G r,t;int c=0;U##Q p=MF##P(a.lo,b.hi);r.lo=MF##P(a.lo,b.lo);r.hi=MF##P(a.hi,b.hi);\
 t=(U##G)(0);t.lo.hi=p.lo;t.hi.lo=p.hi;r=AC##G(r,t,&c);p=MF##P(a.hi,b.lo);t.lo.hi=p.lo;t.hi.lo=p.hi;c=0;return AC##G(r,t,&c);}\
-U##G SM##Q(U##Q a,U##Q b){int s=(HI##Q(a)<0)!=(HI##Q(b)<0);if(HI##Q(a)<0)a=NE##Q(a);if(HI##Q(b)<0)b=NE##Q(b);{U##G r=MF##Q(a,b);return s?NE##G(r):r;}}\
-U##Q A##Q(U##Q a,U##Q b,int k,int*F,int*N){int c=0;U##Q r=AC##Q(a,b,&c);if(((HI##Q(a)^HI##Q(r))&(HI##Q(b)^HI##Q(r)))<0)WX(k,F,N);return r;}\
-U##Q S##Q(U##Q a,U##Q b,int k,int*F,int*N){int c=1;U##Q r=AC##Q(a,~b,&c);if(((HI##Q(a)^HI##Q(b))&(HI##Q(a)^HI##Q(r)))<0)WX(k,F,N);return r;}\
-int CM##Q(U##Q a,U##Q b){int c=1;U##Q r=AC##Q(a,~b,&c);if(ZE##Q(r))return 0;if((HI##Q(a)<0)!=(HI##Q(b)<0))return HI##Q(a)<0?-1:1;return c?1:-1;}\
-U##Q D##Q(U##Q a,U##Q b,int rest,int k,int*F,int*N){int sa=HI##Q(a)<0,sb=HI##Q(b)<0;U##Q q=(U##Q)(0),r,d;\
+FN U##G SM##Q(U##Q a,U##Q b){int s=(HI##Q(a)<0)!=(HI##Q(b)<0);if(HI##Q(a)<0)a=NE##Q(a);if(HI##Q(b)<0)b=NE##Q(b);{U##G r=MF##Q(a,b);return s?NE##G(r):r;}}\
+FN U##Q A##Q(U##Q a,U##Q b,int k,int*F,int*N){int c=0;U##Q r=AC##Q(a,b,&c);if(((HI##Q(a)^HI##Q(r))&(HI##Q(b)^HI##Q(r)))<0)WX(k,F,N);return r;}\
+FN U##Q S##Q(U##Q a,U##Q b,int k,int*F,int*N){int c=1;U##Q r=AC##Q(a,~b,&c);if(((HI##Q(a)^HI##Q(b))&(HI##Q(a)^HI##Q(r)))<0)WX(k,F,N);return r;}\
+FN int CM##Q(U##Q a,U##Q b){int c=1;U##Q r=AC##Q(a,~b,&c);if(ZE##Q(r))return 0;if((HI##Q(a)<0)!=(HI##Q(b)<0))return HI##Q(a)<0?-1:1;return c?1:-1;}\
+FN U##Q D##Q(U##Q a,U##Q b,int rest,int k,int*F,int*N){int sa=HI##Q(a)<0,sb=HI##Q(b)<0;U##Q q=(U##Q)(0),r,d;\
 if(ZE##Q(b)){ER(1,F);return q;}if(sa)a=NE##Q(a);if(sb)b=NE##Q(b);\
 if(BL##Q(b)<=32){q=a;r=WU##Q(DS##Q(&q,LO##Q(b),0));}\
 else{int n=BL##Q(a)-BL##Q(b);r=a;if(n>=0){d=SL##Q(b,n);for(;n>=0;n--){int c=1;U##Q t=AC##Q(r,~d,&c);if(c)r=t;q=AC##Q(q,q,&c);d=SR##Q(d,1);}}}\
 if(rest)return sa?NE##Q(r):r;if(sa!=sb)return NE##Q(q);if(HI##Q(q)<0)WX(k,F,N);return q;}\
-ulong##Q RD##Q(int s,int g,int at,int j,ulong z,U){U##Q r;r.lo=RD##P(s,g,at,j,z,X);r.hi=RD##P(s,g,at,j+P,z,X);return r;}\
-void WR##Q(int at,U##Q v,U){WR##P(at,v.lo,X);WR##P(at+P,v.hi,X);}
+FN ulong##Q RD##Q(int s,int g,int at,int j,ulong z,U){U##Q r;r.lo=RD##P(s,g,at,j,z,X);r.hi=RD##P(s,g,at,j+P,z,X);return r;}\
+FN void WR##Q(int at,U##Q v,U){WR##P(at,v.lo,X);WR##P(at+P,v.hi,X);}
 WIDE(2,1)
 WIDE(4,2)
 WIDE2(2,1,4)
@@ -217,13 +223,13 @@ WIDE2(8,4,16)
 #define IQ(a,x) IR(a,x)
 #define IR(a,x) I##a(x)
 #define LISTS(Q) \
-U##Q LR##Q(int s,int g,int4 l,long i,int k,U){if(!TH(l,i,F))return (U##Q)(0);{int at=l.x+((int)i-1)*s;ulong z=s==1&&Q==1?0:(ulong)((long)CE(g,at+s-1,X)>>63);\
+FN U##Q LR##Q(int s,int g,int4 l,long i,int k,U){if(!TH(l,i,F))return (U##Q)(0);{int at=l.x+((int)i-1)*s;ulong z=s==1&&Q==1?0:(ulong)((long)CE(g,at+s-1,X)>>63);\
 U##Q r=RD##Q(s,g,at,0,z,X);if(s>Q){for(int j=Q;j<s;j++)if(CE(g,at+j,X)!=z){WX(k,F,N);break;}if((HI##Q(r)>>63)!=(long)z)WX(k,F,N);}return r;}}\
-void PB##Q(int4*l,U##Q v,U){int n=(*l).y;if((*l).w&2){ER(1,F);return;}if(n==(*l).z&&!PR(l,n?2*n:2,n,Q,X))return;WR##Q((*l).x+n*Q,v,X);(*l).y=n+1;}\
-void PZ##Q(int4 l,long i,U##Q v,U){if(TH(l,i,F))WR##Q(l.x+((int)i-1)*Q,v,X);}\
-void PG##Q(int4*l,long n,U##Q v,U){if(n<1||n>0x3ffffff){ER(1,F);return;}if(!PR(l,(int)n,0,Q,X))return;\
+FN void PB##Q(int4*l,U##Q v,U){int n=(*l).y;if((*l).w&2){ER(1,F);return;}if(n==(*l).z&&!PR(l,n?2*n:2,n,Q,X))return;WR##Q((*l).x+n*Q,v,X);(*l).y=n+1;}\
+FN void PZ##Q(int4 l,long i,U##Q v,U){if(TH(l,i,F))WR##Q(l.x+((int)i-1)*Q,v,X);}\
+FN void PG##Q(int4*l,long n,U##Q v,U){if(n<1||n>0x3ffffff){ER(1,F);return;}if(!PR(l,(int)n,0,Q,X))return;\
 for(int k=0;k<(int)n;k++)WR##Q((*l).x+k*Q,v,X);N[0]-=(int)n*Q>>2;(*l).y=(int)n;(*l).w=2|Q<<4;}\
-void PC##Q(int4*l,int4 s,int k,U){int n=s.y;if(!PR(l,n,0,Q,X))return;\
+FN void PC##Q(int4*l,int4 s,int k,U){int n=s.y;if(!PR(l,n,0,Q,X))return;\
 for(int j=0;j<n;j++)WR##Q((*l).x+j*Q,LR##Q(s.w>>4,s.w&1,s,j+1,k,X),X);N[0]-=n*Q>>2;(*l).y=n;(*l).w=(s.w&2)|Q<<4;}
 LISTS(1)
 #if MAXW>1
@@ -280,29 +286,30 @@ LISTS(8)
 #define LY8(x,k) (x)
 #else
 #pragma OPENCL EXTENSION cl_khr_fp64 : enable
-double NT(int k,double v,U){double a=fabs(v);if(a>=1073741824.0){int n=a<4611686018427387904.0?1:a<8.5e37?2:a<2.89e76?4:a<3.35e153?8:16;if(w[k]<n)atomic_max(w+k,n);}return v;}
-double DM(double a,double b,int rest,int*F){double q,r;if(b==0.0){ER(1,F);return 0.0;}q=trunc(a/b);r=fma(-q,b,a);
- if(r!=0.0&&(r<0.0)!=(a<0.0)){double s=(a<0.0)==(b<0.0)?1.0:-1.0;q-=s;r+=s*b;}if(!rest)return q;return fabs(r)<fabs(b)?r:0.0;}
+FN double NT(int k,double v,U){double a=fabs(v);if(a>=1073741824.0){int n=a<4611686018427387904.0?1:a<8.5e37?2:a<2.89e76?4:a<3.35e153?8:16;if(w[k]<n)atomic_max(w+k,n);}return v;}
+FN double DM(double a,double b,int*F){double q,r;if(b==0.0){ER(1,F);return 0.0;}q=trunc(a/b);r=fma(-q,b,a);
+ if(r!=0.0&&(r<0.0)!=(a<0.0)){double s=(a<0.0)==(b<0.0)?1.0:-1.0;q-=s;r+=s*b;}return fabs(r)<fabs(b)?r:0.0;}
 #undef V
 #define V(k) double
 #define A(k,i,x,y,j) NT(k,(double)(x)+(double)(y),X)
 #define S(k,i,x,y,j) NT(k,(double)(x)-(double)(y),X)
 #define M(k,i,x,y,j) NT(k,(double)(x)*(double)(y),X)
-#define D(k,i,x,y,j) NT(k,DM(x,y,0,F),X)
-#define O(k,i,x,y,j) NT(k,DM(x,y,1,F),X)
+FI double DL(double a,double b,int*F){if(b==0.0){ER(1,F);return 0.0;}return trunc(a/b);}
+#define D(k,i,x,y,j) NT(k,DL(x,y,F),X)
+#define O(k,i,x,y,j) NT(k,DM(x,y,F),X)
 #define Q(i,x,o,y,j) ((x)o(y))
 #define TO(k,x,i) NT(k,x,X)
 #define IN(x,i) ((long)(x))
-double LR(int g,int4 l,long i,U){return TH(l,i,F)?as_double((long)CE(g,l.x+(int)i-1,X)):0.0;}
+FN double LR(int g,int4 l,long i,U){return TH(l,i,F)?as_double((long)CE(g,l.x+(int)i-1,X)):0.0;}
 #define LO(k,l,x,i) LR(0,l,IN(x,i),X)
 #define LC(k,l,x,i) LR(1,l,IN(x,i),X)
 #define LB(k,l,x,i) NT(k,LR(l.w&1,l,IN(x,i),X),X)
 #define PN(k,l) {(*(l)).y=0;(*(l)).w=16;}
-void PB_(int4*l,double v,U){int n=(*l).y;if((*l).w&2){ER(1,F);return;}if(n==(*l).z&&!PR(l,n?2*n:2,n,1,X))return;HP((*l).x+n)=as_long(v);(*l).y=n+1;}
-void PZ_(int4 l,long i,double v,U){if(TH(l,i,F))HP(l.x+(int)i-1)=as_long(v);}
-void PG_(int4*l,long n,double v,U){if(n<1||n>0x3ffffff){ER(1,F);return;}if(!PR(l,(int)n,0,1,X))return;
+FN void PB_(int4*l,double v,U){int n=(*l).y;if((*l).w&2){ER(1,F);return;}if(n==(*l).z&&!PR(l,n?2*n:2,n,1,X))return;HP((*l).x+n)=as_long(v);(*l).y=n+1;}
+FN void PZ_(int4 l,long i,double v,U){if(TH(l,i,F))HP(l.x+(int)i-1)=as_long(v);}
+FN void PG_(int4*l,long n,double v,U){if(n<1||n>0x3ffffff){ER(1,F);return;}if(!PR(l,(int)n,0,1,X))return;
  for(int k=0;k<(int)n;k++)HP((*l).x+k)=as_long(v);N[0]-=(int)n>>2;(*l).y=(int)n;(*l).w=18;}
-void PC_(int4*l,int4 s,int k,U){int n=s.y;if(!PR(l,n,0,1,X))return;
+FN void PC_(int4*l,int4 s,int k,U){int n=s.y;if(!PR(l,n,0,1,X))return;
  for(int j=0;j<n;j++)HP((*l).x+j)=as_long(NT(k,LR(s.w&1,s,j+1,X),X));N[0]-=n>>2;(*l).y=n;(*l).w=(s.w&2)|16;}
 #define PB(k,l,x,i) PB_(l,NT(k,x,X),X);
 #define PZ(k,l,n,j,x,i) PZ_(l,IN(n,j),NT(k,x,X),X);

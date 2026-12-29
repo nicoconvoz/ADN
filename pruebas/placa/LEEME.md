@@ -36,8 +36,24 @@ para saber qué tamaño pide cada cuenta, y escribe el programa de la placa. Cad
 - **Dos cuidados con el compilador de la placa:** los números anchos van en vectores y no en estructuras, y todas las listas de una función van en
   una sola tira. De la otra manera daba resultados equivocados sin avisar.
 - **Hecho el primer paso:** el compilador traduce solo las funciones de cuentas de una fila `FP`. También las listas y los números de hasta 512
-  bits, así que **el nado entero corre con `FP`, sin este borrador**: 2.560 nados iguales a los del procesador, 40 s la primera vez y 13 s las
+  bits, así que **el nado entero corre con `FP`, sin este borrador**: 2.560 nados iguales a los del procesador, 43 s la primera vez y 7 s las
   siguientes. El borrador sigue siendo más rápido, 3,75 s, porque se ajustó a mano para el gusano.
+
+### Qué frenaba a `FP` en el nado
+
+Un nado solo tardaba lo mismo que 2.560: el freno era la fila de pasos de cada trabajo, no el tránsito de datos.
+
+| Prueba, sólo cuentas | Segundos |
+|---|---|
+| Cada cuenta como función aparte (647 llamadas) | 12,3 |
+| Las cuentas en línea, y las divisiones por un número fijo pasan solas a multiplicaciones | 6,0 |
+| Números de 32 bits donde alcanzan | no cambió |
+| Pausar sólo en el bucle de afuera | 6 % menos; se dejó de lado, y con llamadas la placa daba avisos falsos |
+| Anotar el desborde sin desvíos | no cambió |
+| Sin controlar anchos ni lugares, sólo para saber cuánto cuestan | 3,3 |
+
+Los controles se quedan: son los que aseguran que la respuesta es la misma. Lo que más pesa ahora es preparar la primera tanda, 36 s entre explorar
+y armar; falta probar guardar el programa armado.
 
 Repetirlo: `node escribe.js 512`, `copy nado.cl nado_limpio.cl`, `node tira.js`, armar `corre.asm`, correrlo y `node lee.js`.
 

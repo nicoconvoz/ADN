@@ -329,6 +329,7 @@ macro expect kind { cmp [tok], kind
 card_function:
         mov [ncard_vars], 0
         mov [card_inner], 0
+        mov [card_calling], 0
         mov eax, [card_sites]
         mov [card_since], eax
         mov [card_loops], 0
@@ -527,7 +528,10 @@ card_function:
 .all_known:
         mov [card_heads_end], rdi
         mov rdi, [rsp]
-        say 'V('
+        cmp [card_calling], 0           ; the card is slow to go to a function and back. One that calls no other goes where it is
+        jne .apart                      ; called; the rest do not, or a chain of them would make the text grow without end
+        say 'FN '
+.apart: say 'V('
         mov eax, [r12+12]
         call card_number
         say ') f'
@@ -1374,7 +1378,8 @@ card_value:
         mov edx, eax
         pop rax
         mov [rax+12], edx
-.known: sub rax, [card_calls]
+.known: mov [card_calling], 1
+        sub rax, [card_calls]
         shr rax, 4
         cmp eax, [card_which]           ; the card does not let a function call itself
         je card_refuse
