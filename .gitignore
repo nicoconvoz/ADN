@@ -8,3 +8,5 @@ pruebas/embrion/datos/
 pruebas/embrion/siembra/*.json
 pruebas/embrion/siembra/*.txt
 !pruebas/embrion/siembra/campeona.json
+# lo que deja el sembrador
+tierra.txt
