@@ -68,6 +68,14 @@ por segundo. Todo sale de la familia del positro-Nico, el 2026-12-29: lo que dic
 - Si atar 3, 5 o 10 genes para que viajen juntos, con fuerza propia, rinde más que mezclarlos sueltos. Idea de Nicolás. La mezcla gen por gen puede
   desarmar equipos que funcionan juntos; es una sospecha hasta comparar cuántas crías de cada clase ganan lugar.
 
+## No perder a nadie
+
+- **La silla de la jefa no se toca.** Entrar a la mesa echa a la más parecida, y en la camada 38 la más parecida era la jefa recién coronada: una
+  hermana con mejor nota pero menos pared se sentó en su lugar. Ahora sólo la puede reemplazar quien le gane la corona.
+- **Anotar los genes de todas las que entran, no sólo la foto de cada cinco camadas.** La jefa perdida no estaba en ninguna foto. Se recuperó porque la
+  siembra es repetible: mismo comienzo, mismas camadas.
+- **Los combos dados vuelta también sirven.** Dos combos de la biblioteca aplicados al revés dieron el mejor músculo de la familia, 0,00932.
+
 ## La placa
 
 - **Comparar siempre contra el procesador, valor por valor.** El programa de la placa se armó sin quejas y daba mal dos veces; se encontró mirando

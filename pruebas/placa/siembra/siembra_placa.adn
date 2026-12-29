@@ -918,7 +918,7 @@ Z nados LF "nados.txt" (INT) A
 V "@c", claves A
 V "@m", marca A
 Z quietos 4 A
-Z caben 16 A
+Z caben 20 A
 FI fijas INT A
 FI fv INT A
 FI fm INT A
@@ -1255,7 +1255,7 @@ G ronda H>= 0
                         S LF padres ((k JB 1) BO kk BJ q) P LF hijos ((i JB 1) BO kk BJ q) T Z v v BJ 1 A TAA
                         Z q q BJ 1 A
                     TAA
-                    S v H< cerca T
+                    S v H< cerca C (k P jefe NQ fija H> record C nueva H> sn) T
                         Z cerca v A
                         Z sitio k A
                     TAA
@@ -1269,11 +1269,14 @@ G ronda H>= 0
                 Z entran entran BJ 1 A
                 S LF hclase i H> 0 T
                     S LF hclase i H> 100 T Z usados usados BJ 1 A Y Z nuevos nuevos BJ 1 A TAA
+                    Z renglon "" A
                     Z k 1 A
                     G k H<= kk
                         FB libro LF hcambio ((i JB 1) BO kk BJ k) A
+                        Z renglon renglon OB LF hcambio ((i JB 1) BO kk BJ k) OB " " A
                         Z k k BJ 1 A
                     TAA
+                    FB "combos.txt" renglon A
                 TAA
             TAA
             S sitio H> FH fijas T
@@ -1295,6 +1298,19 @@ G ronda H>= 0
             FZ fm sitio sm JO 32 A
             FZ fp sitio sp JO 32 A
             FZ camada sitio ronda A
+            Z genes "" OB LF hlazos i OB " " A
+            Z q 0 A
+            Z v "" A
+            Z k 1 A
+            G k H<= kk
+                Z u LF hijos ((i JB 1) BO kk BJ k) A
+                S u P 0 T
+                    Z q q BJ 1 A
+                    Z v v OB " " OB LF claves (k BO 3 JB 2) OB " " OB LF claves (k BO 3 JB 1) OB " " OB LF claves (k BO 3) OB " " OB u A
+                TAA
+                Z k k BJ 1 A
+            TAA
+            FB "entraron.txt" ronda OB " " OB fija JO 32 OB " " OB sm JO 32 OB " " OB sp JO 32 OB " " OB sv JO 32 OB " " OB genes OB q OB v A
             FZ plazos sitio LF hlazos i A
             Z k 1 A
             G k H<= kk
