@@ -81,6 +81,7 @@ bash pruebas/correr.sh        # programas de prueba, cada uno con su resultado e
 node pruebas/azar.js          # expresiones al azar comparadas contra otro motor
 node pruebas/azar_listas.js   # listas y matrices al azar
 node pruebas/azar_matrices.js # cuentas con matrices enteras
+node pruebas/azar_placa.js    # matrices en la placa de video, contra el procesador
 node pruebas/azar_inmensas.js # matrices con más lugares de los que cuenta el procesador
 powershell -ExecutionPolicy Bypass -File pruebas/memoria.ps1 # la memoria no crece con las vueltas
 powershell -ExecutionPolicy Bypass -File pruebas/ventana.ps1 # la ventana de verdad, y que nada destelle

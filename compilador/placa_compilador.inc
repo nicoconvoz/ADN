@@ -17,10 +17,16 @@
 ; are all together in c, once each. The others are in h, where each work has the same room (N[3]) and takes from it as it needs (N[2]):
 ; a list that grows doubles its place, and what a called function took goes back when it answers. Nobody says how much room there has
 ; to be: if it is not enough (F = 4) the work starts again with twice as much (placa.inc).
+;
+; A matrix, or anything with more dimensions, is a list with its places row by row, and next to it goes a vector, d, with its sizes: 4, 8
+; or 16 numbers, and 1 in the ones that it does not have. Nobody has to look for them in the memory of the card, which is slow.
+; What is done with whole ones is in placa_matrices.inc.
 
 CV_ALONE = 0                     ; a variable of the card, in card_vars after its name: a number,
 CV_LENT = 1                     ; a list that somebody gives,
-CV_OWN   = 2                     ; a list of its own. The rest of that number is its site
+CV_OWN   = 2                     ; a list of its own. Then, its site, and above
+CV_RANK  = 24                    ; how many dimensions a list has
+CARD_RANKS = 16                  ; the card keeps them side by side in a vector, and there is none larger
 
 CARD_ROOM = 128                 ; bytes written for each byte read, at most: "G a H< b TAA" is 12 and becomes some 300
 
@@ -134,7 +140,7 @@ is_card_row:                            ; the current token names one of them: n
         jmp find_word
 
 card_prepare:
-        push rbx r12 r13 r14 r15
+        push rbx rbp r12 r13 r14 r15
         mov [ncard_rows], 0
         mov [ncard_funcs], 0
         mov [card_bytes], 0
@@ -240,7 +246,7 @@ card_prepare:
         call card_translate
         add r15, C_ENTRY
         jmp .each
-.end:   pop r15 r14 r13 r12 rbx
+.end:   pop r15 r14 r13 r12 rbp rbx
         ret
 
 ; r15 = a function of the list: its translation, if it has one
@@ -365,10 +371,10 @@ card_function:
         push rax
         call next_token
         mov [card_kind], CV_ALONE
+        mov [card_rank], 0
         cmp [tok], K_F
         jne .single
-        cmp dword [tok_val], 1
-        jne card_refuse
+        call card_ranks
         mov [card_kind], CV_LENT
         call next_token
 .single:
@@ -455,7 +461,11 @@ card_function:
         jmp .one_more
 .two:   say '='
         call card_put_place
-        say '+2'
+        say '+'
+        call card_shape_of
+        shr eax, 1
+        add eax, 2
+        call card_number
 .one_more:
         inc ebx
         jmp .where
@@ -497,6 +507,28 @@ card_function:
         say ')),as_int2(E('
         call card_put_place
         say '+1)));'
+        call card_shape_of
+        jz .loaded
+        mov r14d, eax
+        call card_put_shape
+        say '=(int'
+        mov eax, r14d
+        call card_number
+        say ')('
+        xor r12d, r12d
+.size:  say 'as_int2(E('
+        call card_put_place
+        say '+'
+        lea eax, [r12+2]
+        call card_number
+        say '))'
+        inc r12d
+        lea eax, [r12*2]
+        cmp eax, r14d
+        je .sizes
+        say ','
+        jmp .size
+.sizes: say ');'
 .loaded:
         inc ebx
         jmp .load
@@ -547,6 +579,10 @@ card_function:
         jae .named
         call .declare
         say ','
+        call .sized
+        jz .no_shape
+        say ','
+.no_shape:
         inc r14d
         jmp .name
 .named: say 'U)'
@@ -572,8 +608,21 @@ card_function:
         jae .front
         call .declare
         say '=0;'
+        call .sized
+        jz .no_sizes
+        say '=0;'
+.no_sizes:
         inc r14d
         jmp .local
+.sized: push rbx                        ; its sizes, if it has more than one: then, no zero flag
+        mov ebx, r14d
+        call card_shape_of
+        jz .unshaped
+        call card_put_shape
+        test rsp, rsp
+.unshaped:
+        pop rbx
+        ret
 .declare:
         push rbx
         mov ebx, r14d
@@ -602,6 +651,29 @@ card_kind_of:                           ; ebx = a variable -> eax
         mov eax, [rax+12]
         and eax, 3
         ret
+
+card_shape_of:                          ; ebx = a variable -> eax = the numbers of its vector of sizes, zero flag = it has none
+        mov eax, ebx
+        call card_rank_of
+        cmp eax, 2
+        jb .none
+        dec eax                         ; 4, 8 or 16
+        or eax, 3
+        bsr ecx, eax
+        mov eax, 2
+        shl eax, cl
+        ret
+.none:  xor eax, eax
+        ret
+
+card_put_shape:                         ; ebx = a variable, eax = the numbers of its vector: what declares it
+        push rax
+        say 'int'
+        pop rax
+        call card_number
+        say ' '
+        mov eax, ebx
+        jmp card_put_sizes
 
 card_put_place:                         ; ebx = a variable: P and its number, where it is kept between stretches
         mov byte [rdi], 'P'
@@ -640,17 +712,50 @@ card_places:                            ; what is lent does not change
         mov eax, ebx
         call card_number
         say '.zw);'
+        call card_shape_of
+        jz .lent
+        push r12 r13
+        mov r12d, eax
+        xor r13d, r13d
+.size:  say 'E('
+        call card_put_place
+        say '+'
+        mov eax, r13d
+        shr eax, 1
+        add eax, 2
+        call card_number
+        say ')=as_long('
+        mov eax, ebx
+        call card_put_sizes
+        say '.s'
+        call .one
+        call .one
+        say ');'
+        cmp r13d, r12d
+        jb .size
+        pop r13 r12
 .lent:  inc ebx
         jmp .save
 .end:   say 'E(PT)=N[2];'
         ret
+.one:   mov eax, r13d
+        inc r13d
+        jmp card_digit
 
-card_new:                               ; the current token is a variable, new or not, of card_kind -> eax = its number
+card_digit:                             ; eax = one of the numbers of a vector: 0 to f
+        lea rdx, [t_card_digits]
+        mov al, [rdx+rax]
+        stosb
+        ret
+
+card_new:                               ; the current token is a variable, new or not, of card_kind and card_rank -> eax = its number
         call card_known
         jc .new
-        mov ecx, [card_kind]
+        mov ecx, [card_rank]
+        shl ecx, CV_RANK
+        or ecx, [card_kind]
         mov r8d, [rdx+12]
-        and r8d, 3
+        and r8d, not (((1 shl CV_RANK) - 1) and -4)
         cmp ecx, r8d
         jne card_refuse
         ret
@@ -663,6 +768,9 @@ card_new:                               ; the current token is a variable, new o
         inc [card_sites]
         shl edx, 2
         or edx, [card_kind]
+        mov ecx, [card_rank]
+        shl ecx, CV_RANK
+        or edx, ecx
         mov [rax+12], edx
         call add_word
         pop rax
@@ -704,7 +812,25 @@ card_site:                              ; eax = a variable -> eax = its site
         shl rax, 4
         add rax, [card_vars]
         mov eax, [rax+12]
+        and eax, (1 shl CV_RANK) - 1
         shr eax, 2
+        ret
+
+card_rank_of:                           ; eax = a variable -> eax = its dimensions
+        mov eax, eax
+        shl rax, 4
+        add rax, [card_vars]
+        mov eax, [rax+12]
+        shr eax, CV_RANK
+        ret
+
+card_ranks:                             ; the current token is F and a Roman numeral -> card_rank
+        mov rax, [tok_val]
+        dec rax
+        cmp rax, CARD_RANKS
+        jae card_refuse
+        inc eax
+        mov [card_rank], eax
         ret
 
 card_new_site:                          ; -> eax
@@ -724,6 +850,12 @@ card_put_id:                            ; the site of the last value
 
 card_put_list:                          ; eax
         mov byte [rdi], 'l'
+        inc rdi
+        mov eax, eax
+        jmp card_number
+
+card_put_sizes:                         ; eax
+        mov byte [rdi], 'd'
         inc rdi
         mov eax, eax
         jmp card_number
@@ -792,21 +924,21 @@ card_block:
         mov eax, [tok_len]
         push rax
         call next_token
-        mov [card_kind], CV_ALONE
-        call card_is_list
+        call whole_in_it
         jc .value
-        mov [card_kind], CV_OWN
-        call card_put_list
-        say ')'
-        call next_token
+        pop rax
+        mov [whole_len], eax
+        pop [whole_name]
+        call card_whole
         expect K_A
-        jmp .kept
+        jmp .done
 .value: call card_or
         expect K_A
         call card_put_id
         say ');'
         mov [card_kind], CV_ALONE
-.kept:  mov rax, [tok_ptr]              ; its name again, for a moment
+        mov [card_rank], 0
+        mov rax, [tok_ptr]              ; its name again, for a moment
         mov ecx, [tok_len]
         pop rdx
         mov [tok_len], edx
@@ -818,32 +950,19 @@ card_block:
         mov [tok_len], ecx
         pop [tok_ptr]
         push rdi
-        cmp [card_kind], CV_OWN
-        je .copy
         push rax
         call card_put_var
         say '=TO('
         pop rax
         call card_site
         call card_number
-        jmp .to
-.copy:  mov [card_own], 1
-        push rax
-        say 'PC('
-        mov eax, [rsp]
-        call card_site
-        call card_number
-        say ',&'
-        pop rax
-        call card_put_list
-.to:    say ','
+        say ','
         pop rdx
         mov rax, r13
         call card_front
         jmp .done
 
-.list:  cmp dword [tok_val], 1
-        jne card_refuse
+.list:  call card_ranks
         call next_token
         cmp [tok], K_NAME
         jne card_refuse
@@ -865,6 +984,8 @@ card_block:
         test al, al
         jnz .sized
 .values:
+        cmp [card_rank], 1
+        ja .rows
         say 'PN('
         mov eax, [rsp]
         call .list_of
@@ -879,7 +1000,12 @@ card_block:
         cmp [tok], K_A
         jne .one
         jmp .written
-.sized: say 'PG('
+.rows:  mov eax, [rsp]
+        call card_rows_of
+        jmp .written
+.sized: cmp [card_rank], 1
+        ja .sizes
+        say 'PG('
         mov eax, [rsp]
         call .list_of
         say ','
@@ -892,6 +1018,9 @@ card_block:
         call card_or
         call card_put_id
         say ')'
+        jmp .written
+.sizes: mov eax, [rsp]
+        call card_sizes_of
 .written:
         pop r11
         expect K_A
@@ -918,11 +1047,11 @@ card_block:
         call card_site
         call card_number
         say ','
-        pop rax
+        mov eax, [rsp]
         call card_put_list
         say ','
-        call card_value
-        call card_put_id
+        pop rax
+        call card_index
         jmp .put
 .more:  say 'PB('
         call .which
@@ -952,6 +1081,7 @@ card_block:
         cmp [tok], K_NAME
         jne card_refuse
         mov [card_kind], CV_ALONE
+        mov [card_rank], 0
         call card_new
         call card_put_var
         say '=0;'
@@ -1401,7 +1531,18 @@ card_value:
         je .last
         call card_is_list
         jc .single
+        push rax
         call card_put_list
+        mov eax, [rsp]
+        call card_rank_of
+        cmp eax, 1
+        pop rax
+        je .no_sizes
+        push rax
+        say ','
+        pop rax
+        call card_put_sizes
+.no_sizes:
         call next_token
         jmp .given
 .single:
@@ -1456,8 +1597,8 @@ card_value:
         call card_put_list
         say ','
         call next_token
-        call card_value
-        call card_put_id
+        mov eax, [rsp+8]
+        call card_index
         say ')'
         pop rax
         mov [card_id], eax
@@ -1465,13 +1606,50 @@ card_value:
         ret
 .length:
         call next_token
+        cmp [tok], K_OPEN
+        je .which
         call card_list
         push rax
         say '(long)'
         pop rax
-        call card_put_list
-        say '.y'
+        call card_put_size
         mov [card_id], 0
+        jmp next_token
+.which: call next_token                 ; FH (list, which)
+        call card_list
+        push rax
+        call next_token
+        expect K_COMMA
+        say 'GH(IN('
+        call card_or
+        call card_put_id
+        say '),'
+        mov eax, [rsp]
+        call card_rank_of
+        cmp eax, 1
+        je .only
+        call card_number
+        say ',GX(d'
+        pop rax
+        push rbx
+        mov ebx, eax
+        call card_number
+        call card_shape_of
+        pop rbx
+        push rax
+        say ','
+        pop rax
+        call card_number
+        say '),F)'
+        jmp .measured
+.only:  say '1,(int16)('
+        pop rax
+        call card_put_size
+        say '),F)'
+.measured:
+        mov [card_id], 0
+        cmp [tok], K_CLOSE
+        jne card_refuse
         jmp next_token
 .name:  call card_known
         jc card_refuse
@@ -1502,6 +1680,8 @@ card_value:
         cmp [tok], K_CLOSE
         jne card_refuse
         jmp next_token
+
+include 'placa_matrices.inc'
 
 ; ---------------------------------------------------------------- with the rest of the compiler
 
@@ -1586,6 +1766,7 @@ card_hire:
         pop r8
         ret
 
+t_card_digits db '0123456789abcdef'
 t_card_signs:                           ; by the condition code of the comparison
         db '    ', '    ', '==!=', '    ', '    ', '    ', '< >=', '<=> '
 t_card_tools:

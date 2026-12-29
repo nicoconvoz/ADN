@@ -1,0 +1,458 @@
+# matrices en la placa: prestadas, propias, de muchas dimensiones, cuentas enteras, anchas y ralas. Cada función con FR y con FP
+# espera: lee 60 0
+# espera: cubos 60 0
+# espera: hondo 40 0
+# espera: escrita 40 0
+# espera: presta 40 0
+# espera: cuentas 60 0
+# espera: producto 80 0
+# espera: llama 50 0
+# espera: listas 60 0
+# espera: anchas 40 0
+# espera: grandes 30 0
+# espera: rala 40 0
+# espera: potencia 64 0
+# espera: puerta 24 0
+# espera: logicos 20 0
+
+M lee
+L m FII INT, i INT A
+TAG LF m (i OJ 3 BJ 1, i OJ 4 BJ 1) BO 100 BJ FH m BO 10 BJ FH (m, 2) JB FH (m, i OJ 2 BJ 1) A
+
+M cubos
+L c FIII INT, i INT A
+Z s 0 A
+Z x 1 A
+G x H<= FH (c, 1)
+    Z y 1 A
+    G y H<= FH (c, 2)
+        Z z 1 A
+        G z H<= FH (c, 3)
+            Z s s BO 3 BJ LF c (x, y, z) BO i A
+            Z s s OJ 1000003 A
+            Z z z BJ 1 A
+        TAA
+        Z y y BJ 1 A
+    TAA
+    Z x x BJ 1 A
+TAA
+TAG s A
+
+M hondo
+L i INT A
+FV h (2, 1, 3, 2, i OJ 3 BJ 1) Z i A
+FZ h (2, 1, 3, 1, FH (h, 5)) i BO 7 A
+FZ h (1, 1, 2, 2, 1) JB LF h (2, 1, 3, 1, FH (h, 5)) A
+FX diez (1, 2, 1, 2, 1, 2, 1, 2, 1, 2) Z 5 A
+FZ diez (1, 2, 1, 1, 1, 2, 1, 1, 1, 2) i A
+TAG LF h (1, 1, 2, 2, 1) BO 1000 BJ LF h (2, 1, 3, 2, 1) BJ FH (h, 3) BJ LF diez (1, 2, 1, 1, 1, 2, 1, 1, 1, 2) BO LF diez (1, 1, 1, 1, 1, 1, 1, 1, 1, 1) BJ FH (diez, 10) A
+
+M escrita
+L i INT A
+FII a (1 2 3) (4 (i BO i) 6) A
+FIII b ((1 2) (3 i)) ((5 6) (7 8)) A
+Z c a A
+FZ c (2, 3) LF c (2, 2) BJ LF b (1, 2, 2) A
+Z a (c) A
+FZ c (1, 1) 99 A
+TAG LF a (2, 3) BO 10000 BJ LF a (1, 1) BO 100 BJ LF b (2, 1, 1) BJ FH a BJ FH (b, 3) A
+
+M traza
+L m FII INT, cuanto INT A
+Z t 0 A
+Z i 1 A
+G i H<= FH m
+    Z t t BJ LF m (i, i) BO cuanto A
+    Z i i BJ 1 A
+TAA
+TAG t A
+
+M presta
+L m FII INT, i INT A
+FII propia (i OJ 4 BJ 2, i OJ 4 BJ 2) Z i JB 7 A
+FZ propia (2, 1) 1000 A
+TAG MI traza (m, i) BO 10 BJ MI traza (propia, 3) A
+
+M cuentas
+L m FII INT, i INT A
+Z a m BO i A
+Z b (m BJ a) BO (JB 3) JB m JO (i BJ 1) A
+Z c JB b BJ 2 BO a OJ 7 A
+Z a a JB c A
+TAG LF a (1, 2) BO 7919 BJ LF b (2, 1) BO 104729 BJ LF c (3, 3) A
+
+M producto
+L a FII INT, b FII INT, i INT A
+Z c a BO b A
+Z d (c BJ c BO i) BO a BO b JB c A
+Z c c BO c A
+Z d d BO i OJ 1000003 A
+Z s 0 A
+Z x 1 A
+G x H<= FH d
+    Z y 1 A
+    G y H<= FH (d, 2)
+        Z s (s BO 31 BJ LF d (x, y) JB LF c (y, x)) OJ 1000003 A
+        Z y y BJ 1 A
+    TAA
+    Z x x BJ 1 A
+TAA
+TAG s BO 10 BJ FH (c, 2) A
+
+M dentro
+L a FII INT, b FII INT, i INT A
+Z p a BO (b BO i) A
+TAG LF p (1, 1) JB LF p (3, 3) A
+
+M llama
+L a FII INT, b FII INT, i INT A
+Z s 0 A
+Z k 1 A
+G k H<= i OJ 5 BJ 1
+    Z s s BJ MI dentro (a, b, k) A
+    Z k k BJ 1 A
+TAA
+TAG s A
+
+M listas
+L x FI INT, i INT A
+Z y x BO i BJ x A
+FB y i A
+Z z y JB y BO 2 A
+FJ z A
+FI nada INT A
+Z n nada BO 5 JO 0 A
+FB n i A
+Z n n BJ n A
+TAG LF y (FH y) BO 1000 BJ LF z 3 BJ FH z BJ LF n 1 BJ FH (y, 1) A
+
+M anchas
+L m FII INT, i INT A
+Z a m BO 1000000007 BO i A
+Z b a BO a BO m A
+Z b b BO b A
+TAG LF b (1, 2) JB LF b (3, 1) BJ LF a (2, 2) A
+
+M grandes
+L m FII INT, i INT A
+Z p m BO m A
+TAG LF p (1, 2) BO i JB LF p (2, 1) A
+
+M rala
+L m FII INT, i INT A
+TAG LF m (i, i) BJ LF m (7, 90) BO i BJ LF m (i BJ 1, i) A
+
+M potencia
+L n INT, i INT A
+FII m (n, n) Z 1 A
+Z x 1 A
+G x H<= n
+    FZ m (x, n BJ 1 JB x) i BJ x A
+    Z x x BJ 1 A
+TAA
+Z r m A
+Z v 1 A
+G v H< 30
+    Z r r BO m OJ 1000003 A
+    Z v v BJ 1 A
+TAA
+TAG LF r (1, n) BO 1000003 BJ LF r (n, 2) A
+
+M puerta
+L x FII INT, i INT A
+FII b (4, 5) Z 2147483640 BJ i A
+FZ b (i OJ 4 BJ 1, i OJ 5 BJ 1) JB 2147483656 BJ i A
+Z c x BO b A
+FII d (5, 4) Z 1518500245 BJ i A
+Z e d BO (x BJ x) A
+Z f b BO d A
+TAG LF c (1, 1) BJ LF c (4, i OJ 5 BJ 1) BO 3 JB LF e (5, 4) BJ LF f (i OJ 4 BJ 1, 2) A
+
+M logicos
+L v FII LOG, i INT A
+FII w (2, 2) Z no A
+FZ w (1, 2) LF v (1, i OJ 2 BJ 1) A
+S LF w (1, 2) C P LF w (2, 2) T TAG i A TAA
+TAG JB i A
+
+M compara
+L nombre TX, a FI INT, b FI INT A
+Z distintos 0 A
+Z i 1 A
+G i H<= FH a
+    S LF a i P LF b i T Z distintos distintos BJ 1 A TAA
+    Z i i BJ 1 A
+TAA
+V nombre, FH b, distintos A
+TAG A
+
+M principal
+FII uno (1 2 3 4) (5 (JB 6) 7 8) (9 10 11 (JB 12)) A
+FII otra (3 1 2) ((JB 1) 4 5) (2 2 2) (7 (JB 8) 9) A
+FII cuadro (2 (JB 3) 4) (5 6 (JB 7)) (8 1 9) A
+FII enormes (100000000000000000000000 (JB 5)) (7 (JB 300000000000000000000000000)) A
+FIII dado ((1 2 3) (4 5 6)) ((7 8 9) (10 11 12)) A
+FII casi (100, 100) Z 4 A
+FZ casi (7, 90) 1000 A
+FZ casi (3, 3) JB 50 A
+FII filo (4, 4) Z 1073741823 A
+FZ filo (2, 2) JB 2147483648 A
+FZ filo (3, 1) 2147483647 A
+FI corta 4 (JB 5) 6 A
+FII dudas (si no) (no si) A
+FR rlee INT A
+FP plee INT A
+Z i 1 A
+G i H<= 60
+    FB rlee MI lee (uno, i) A
+    FB plee MI lee (uno, i) A
+    Z i i BJ 1 A
+TAA
+FR rcubos INT A
+FP pcubos INT A
+Z i 1 A
+G i H<= 60
+    FB rcubos MI cubos (dado, i) A
+    FB pcubos MI cubos (dado, i) A
+    Z i i BJ 1 A
+TAA
+FR rhondo INT A
+FP phondo INT A
+Z i 1 A
+G i H<= 40
+    FB rhondo MI hondo (i) A
+    FB phondo MI hondo (i) A
+    Z i i BJ 1 A
+TAA
+FR rescrita INT A
+FP pescrita INT A
+Z i 1 A
+G i H<= 40
+    FB rescrita MI escrita (i) A
+    FB pescrita MI escrita (i) A
+    Z i i BJ 1 A
+TAA
+FR rpresta INT A
+FP ppresta INT A
+Z i 1 A
+G i H<= 40
+    FB rpresta MI presta (cuadro, i) A
+    FB ppresta MI presta (cuadro, i) A
+    Z i i BJ 1 A
+TAA
+FR rcuentas INT A
+FP pcuentas INT A
+Z i 1 A
+G i H<= 60
+    FB rcuentas MI cuentas (cuadro, i) A
+    FB pcuentas MI cuentas (cuadro, i) A
+    Z i i BJ 1 A
+TAA
+FR rproducto INT A
+FP pproducto INT A
+Z i 1 A
+G i H<= 80
+    FB rproducto MI producto (uno, otra, i) A
+    FB pproducto MI producto (uno, otra, i) A
+    Z i i BJ 1 A
+TAA
+FR rllama INT A
+FP pllama INT A
+Z i 1 A
+G i H<= 50
+    FB rllama MI llama (uno, otra, i) A
+    FB pllama MI llama (uno, otra, i) A
+    Z i i BJ 1 A
+TAA
+FR rlistas INT A
+FP plistas INT A
+Z i 1 A
+G i H<= 60
+    FB rlistas MI listas (corta, i) A
+    FB plistas MI listas (corta, i) A
+    Z i i BJ 1 A
+TAA
+FR ranchas INT A
+FP panchas INT A
+Z i 1 A
+G i H<= 40
+    FB ranchas MI anchas (cuadro, i) A
+    FB panchas MI anchas (cuadro, i) A
+    Z i i BJ 1 A
+TAA
+FR rgrandes INT A
+FP pgrandes INT A
+Z i 1 A
+G i H<= 30
+    FB rgrandes MI grandes (enormes, i) A
+    FB pgrandes MI grandes (enormes, i) A
+    Z i i BJ 1 A
+TAA
+FR rrala INT A
+FP prala INT A
+Z i 1 A
+G i H<= 40
+    FB rrala MI rala (casi, i) A
+    FB prala MI rala (casi, i) A
+    Z i i BJ 1 A
+TAA
+FR rpotencia INT A
+FP ppotencia INT A
+Z i 1 A
+G i H<= 64
+    FB rpotencia MI potencia (12, i) A
+    FB ppotencia MI potencia (12, i) A
+    Z i i BJ 1 A
+TAA
+FR rpuerta INT A
+FP ppuerta INT A
+Z i 1 A
+G i H<= 24
+    FB rpuerta MI puerta (filo, i) A
+    FB ppuerta MI puerta (filo, i) A
+    Z i i BJ 1 A
+TAA
+FR rlogicos INT A
+FP plogicos INT A
+Z i 1 A
+G i H<= 20
+    FB rlogicos MI logicos (dudas, i) A
+    FB plogicos MI logicos (dudas, i) A
+    Z i i BJ 1 A
+TAA
+FI xlee INT A
+FI ylee INT A
+Z i 1 A
+G i H<= 60
+    FB xlee LF rlee i A
+    FB ylee LF plee i A
+    Z i i BJ 1 A
+TAA
+MI compara ("lee", xlee, ylee) A
+FI xcubos INT A
+FI ycubos INT A
+Z i 1 A
+G i H<= 60
+    FB xcubos LF rcubos i A
+    FB ycubos LF pcubos i A
+    Z i i BJ 1 A
+TAA
+MI compara ("cubos", xcubos, ycubos) A
+FI xhondo INT A
+FI yhondo INT A
+Z i 1 A
+G i H<= 40
+    FB xhondo LF rhondo i A
+    FB yhondo LF phondo i A
+    Z i i BJ 1 A
+TAA
+MI compara ("hondo", xhondo, yhondo) A
+FI xescrita INT A
+FI yescrita INT A
+Z i 1 A
+G i H<= 40
+    FB xescrita LF rescrita i A
+    FB yescrita LF pescrita i A
+    Z i i BJ 1 A
+TAA
+MI compara ("escrita", xescrita, yescrita) A
+FI xpresta INT A
+FI ypresta INT A
+Z i 1 A
+G i H<= 40
+    FB xpresta LF rpresta i A
+    FB ypresta LF ppresta i A
+    Z i i BJ 1 A
+TAA
+MI compara ("presta", xpresta, ypresta) A
+FI xcuentas INT A
+FI ycuentas INT A
+Z i 1 A
+G i H<= 60
+    FB xcuentas LF rcuentas i A
+    FB ycuentas LF pcuentas i A
+    Z i i BJ 1 A
+TAA
+MI compara ("cuentas", xcuentas, ycuentas) A
+FI xproducto INT A
+FI yproducto INT A
+Z i 1 A
+G i H<= 80
+    FB xproducto LF rproducto i A
+    FB yproducto LF pproducto i A
+    Z i i BJ 1 A
+TAA
+MI compara ("producto", xproducto, yproducto) A
+FI xllama INT A
+FI yllama INT A
+Z i 1 A
+G i H<= 50
+    FB xllama LF rllama i A
+    FB yllama LF pllama i A
+    Z i i BJ 1 A
+TAA
+MI compara ("llama", xllama, yllama) A
+FI xlistas INT A
+FI ylistas INT A
+Z i 1 A
+G i H<= 60
+    FB xlistas LF rlistas i A
+    FB ylistas LF plistas i A
+    Z i i BJ 1 A
+TAA
+MI compara ("listas", xlistas, ylistas) A
+FI xanchas INT A
+FI yanchas INT A
+Z i 1 A
+G i H<= 40
+    FB xanchas LF ranchas i A
+    FB yanchas LF panchas i A
+    Z i i BJ 1 A
+TAA
+MI compara ("anchas", xanchas, yanchas) A
+FI xgrandes INT A
+FI ygrandes INT A
+Z i 1 A
+G i H<= 30
+    FB xgrandes LF rgrandes i A
+    FB ygrandes LF pgrandes i A
+    Z i i BJ 1 A
+TAA
+MI compara ("grandes", xgrandes, ygrandes) A
+FI xrala INT A
+FI yrala INT A
+Z i 1 A
+G i H<= 40
+    FB xrala LF rrala i A
+    FB yrala LF prala i A
+    Z i i BJ 1 A
+TAA
+MI compara ("rala", xrala, yrala) A
+FI xpotencia INT A
+FI ypotencia INT A
+Z i 1 A
+G i H<= 64
+    FB xpotencia LF rpotencia i A
+    FB ypotencia LF ppotencia i A
+    Z i i BJ 1 A
+TAA
+MI compara ("potencia", xpotencia, ypotencia) A
+FI xpuerta INT A
+FI ypuerta INT A
+Z i 1 A
+G i H<= 24
+    FB xpuerta LF rpuerta i A
+    FB ypuerta LF ppuerta i A
+    Z i i BJ 1 A
+TAA
+MI compara ("puerta", xpuerta, ypuerta) A
+FI xlogicos INT A
+FI ylogicos INT A
+Z i 1 A
+G i H<= 20
+    FB xlogicos LF rlogicos i A
+    FB ylogicos LF plogicos i A
+    Z i i BJ 1 A
+TAA
+MI compara ("logicos", xlogicos, ylogicos) A
+TGA

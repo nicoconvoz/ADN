@@ -47,7 +47,9 @@ CT_OWN   = 16                   ; 1 = it has lists of its own,
 CT_SITES = 20                   ; how many widths there are to say,
 CT_ARGS  = 24
 CT_VARS  = 28                   ; and its variables, the arguments first:
-CT_TABLE = 32                   ; what each one is (CV_*) and its site. Then, the text
+CT_TABLE = 32                   ; what each one is (CV_*), its site and its dimensions. Then, the text
+CT_RANK  = 24                   ; where the dimensions are
+CT_SITE  = (1 shl CT_RANK) - 1
 
 ; The file:
 SV_MAGIC = 0
@@ -413,6 +415,7 @@ card_measure:
         mov eax, [r12+rcx*4+CT_TABLE]
         test al, 3
         jnz .list
+        and eax, CT_SITE
         shr eax, 2
         mov eax, [r9+rax*4]
         cmp qword [r15+CA_SCOUT], 0
@@ -423,7 +426,8 @@ card_measure:
         mov eax, 1
 .add:   add edx, eax
         jmp .next
-.list:  add edx, 2
+.list:  call card_extra
+        lea edx, [rdx+rax+2]
         jmp .next
 .end:   mov eax, [r9+4]                 ; the answer goes over them
         cmp eax, 1
@@ -431,6 +435,21 @@ card_measure:
         cmp edx, eax
         cmovb edx, eax
         mov [r15+CA_PLACES], rdx
+        ret
+
+card_extra:                             ; eax = a list of the table -> eax = places for its sizes, two in each one. Keeps the rest
+        shr eax, CT_RANK
+        cmp eax, 2
+        jb .none
+        dec eax
+        or eax, 3
+        push rcx
+        bsr ecx, eax
+        mov eax, 1
+        shl eax, cl
+        pop rcx
+        ret
+.none:  xor eax, eax
         ret
 
 ; The work of this cabin ends: the rows that it did not ask for go too
@@ -1215,6 +1234,7 @@ card_run:
         mov rax, [r8+rcx*8+J_VALUES]
         mov r9d, [r9+rcx*8+8]
         mov edx, [r12+rcx*4+CT_TABLE]
+        and edx, CT_SITE
         shr edx, 2                      ; its site
         cmp r9d, 0FFh
         ja .lend
@@ -1240,7 +1260,11 @@ card_run:
         mov rdx, [rsp+96]
         mov r8, [r15+CA_LIST+rdi*8]
         jc .cannot
-        add r10, 2*64*8
+        mov eax, [r12+rcx*4+CT_TABLE]
+        call card_extra
+        add eax, 2
+        shl eax, 9
+        add r10, rax
         jmp .given
 .cannot:
         cmp eax, C_WIDE
@@ -1694,18 +1718,29 @@ card_lend:
         jz .new
         mov rcx, [rax+rcx*8+J_VALUES]   ; the same one of the work before
         mov rdi, [rcx+D_PTR]
-        mov eax, SPARSE
-        cmp [rcx+D_MODE], rax
-        je .new
-        cmp [rsi+D_MODE], rax
-        je .new
         mov r8, rsi
         mov rsi, rcx
         call .length
         mov rsi, r8
-        mov rcx, [rsp+80]
-        cmp rdx, rcx
+        cmp rdx, [rsp+80]
         jne .new
+        cmp qword [rcx+D_MODE], SPARSE
+        sete al
+        cmp qword [rsi+D_MODE], SPARSE
+        sete dl
+        cmp al, dl
+        jne .new
+        test al, al
+        jz .all_there
+        mov rax, [rcx+D_DEF]            ; only what differs is kept: the same table and the same rest
+        cmp rax, [rsi+D_DEF]
+        jne .new
+        mov rdx, [rcx+D_CAP]
+        cmp rdx, [rsi+D_CAP]
+        jne .new
+        add rdx, rdx
+.all_there:
+        mov rcx, rdx
         push rsi
         mov rsi, [rsi+D_PTR]
         cmp eax, eax
@@ -1813,7 +1848,32 @@ card_lend:
         or eax, ecx
         shl rax, 32
         mov [r14+64*8], rax
-        clc
+        shr r12d, 8                     ; and its sizes
+        cmp r12d, 2
+        jb .sized
+        lea edx, [r12-1]
+        or edx, 3
+        xor ecx, ecx
+        lea r8, [r14+2*64*8]
+.size:  mov eax, 1
+        cmp ecx, r12d
+        jae .put_size
+        mov eax, [rsi+rcx*8+D_DIMS]
+.put_size:
+        mov [r8], eax
+        add r8, 4
+        inc ecx
+        test ecx, 1
+        jnz .size
+        add r8, 64*8-8
+        cmp ecx, edx
+        jb .size
+        cmp ecx, 4                      ; 4, 8 or 16: up to where the vector ends
+        je .sized
+        lea eax, [rcx-1]
+        test ecx, eax
+        jnz .size
+.sized: clc
         jmp .end
 .later: mov eax, C_LATER
         jmp .no

@@ -3558,6 +3558,17 @@ card_loops  dd ?
 card_tags   dd ?
 card_mark   dd ?
 card_kind   dd ?
+card_rank   dd ?
+whole_kind  dd ?                ; placa_matrices.inc
+whole_temps dd ?
+whole_pins  dd ?
+whole_last  dd ?
+whole_op    dd ?
+whole_left_one dd ?
+whole_right_one dd ?
+whole_len   dd ?
+whole_gate  dd ?
+whole_counts rd 16
 card_own    dd ?
 card_sites  dd ?
 card_id     dd ?
@@ -3574,6 +3585,7 @@ card_calls  dq ?
 card_vars   dq ?
 card_aside  dq ?
 card_start  dq ?
+whole_name  dq ?
 card_heads  dq ?
 card_table  dq ?
 card_heads_end dq ?

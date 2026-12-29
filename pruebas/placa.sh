@@ -16,7 +16,7 @@ vez(){                                  # how it is called, and whether somethin
   elif [ "$2" = 0 ] && [ "$(dice traídos)" != 0 ]; then echo "MAL $n, $1 -> nothing should come from there"; mal=1
   else echo "bien $n, $1: $(tail -1 "$sal/dice")"; fi
 }
-for f in 14[4-9]_placa*.adn; do
+for f in 150_placa*.adn 14[4-9]_placa*.adn; do
   n=${f%.adn}; hecho="$sal/$n.exe.placa"
   "$adn" "$f" "$(cygpath -w "$sal/$n.exe")" </dev/null >/dev/null || { echo "MAL $n -> compile"; mal=1; continue; }
   ADN_PLACA=0 timeout 40 "$sal/$n.exe" </dev/null >"$sal/sin" 2>/dev/null || { echo "MAL $n -> without the card"; mal=1; }

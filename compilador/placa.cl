@@ -53,6 +53,22 @@ FN long IZ1(ulong a){return (long)a;}
 FN long HI1(ulong a){return (long)a;}
 FN ulong RD1(int s,int g,int at,int j,ulong z,U){return j<s?CE(g,at+j,X):z;}
 FN void WR1(int at,ulong v,U){HP(at)=(long)v;}
+FN long GI(int d,long p,long i,int*F){if((ulong)(i-1)>=(ulong)d){ER(1,F);return 0;}return p*d+i-1;}
+FN int GZ(long i,int*F){if(i<1||i>0x3ffffff){ER(1,F);return 1;}return (int)i;}
+FI long GT(long a,long b){long v=a*b;return v>0x3ffffff?0x4000000:v;}
+FI long GV4(int4 d){return GT(GT(d.s0,d.s1),GT(d.s2,d.s3));}
+FI long GV8(int8 d){return GT(GV4(d.lo),GV4(d.hi));}
+FI long GV16(int16 d){return GT(GV8(d.lo),GV8(d.hi));}
+FN long GH(long i,int r,int16 d,int*F){if(i<1||i>r){ER(1,F);return 0;}switch((int)i){case 1:return d.s0;case 2:return d.s1;case 3:return d.s2;case 4:return d.s3;
+ case 5:return d.s4;case 6:return d.s5;case 7:return d.s6;case 8:return d.s7;case 9:return d.s8;case 10:return d.s9;case 11:return d.sa;case 12:return d.sb;
+ case 13:return d.sc;case 14:return d.sd;case 15:return d.se;}return d.sf;}
+#define GX(d,n) GX##n(d)
+#define GX4(d) (int16)(d,(int4)(1),(int8)(1))
+#define GX8(d) (int16)(d,(int8)(1))
+#define GX16(d) (d)
+FN void PE_(int4*l,long n,int kept,int s,U){if(n>0x3ffffff){ER(1,F);return;}if(!PR(l,(int)n,0,s,X))return;(*l).y=(int)n;(*l).w=kept|s<<4;}
+#define LP(m,q,t) if(Q==0||Q==m)for(;;){if(Q==m)Q=0;N[0]-=q;if(N[0]<0){P=m;Q=-1;break;}if(*F||!(t))break;
+#define LN(q,t) for(;;){if(W(q,X)||!(t))break;
 #ifndef MIDE
 FN long A1(long a,long b,int k,int*F,int*N){long r=(long)((ulong)a+(ulong)b);if(((a^r)&(b^r))<0)WX(k,F,N);return r;}
 FN long S1(long a,long b,int k,int*F,int*N){long r=(long)((ulong)a-(ulong)b);if(((a^b)&(a^r))<0)WX(k,F,N);return r;}
@@ -262,6 +278,12 @@ LISTS(8)
 #define PC(k,l,s) PV(W##k,l,s,k)
 #define PV(a,l,s,k) PW(a,l,s,k)
 #define PW(a,l,s,k) PC##a(l,s,k,X);
+#define PE(k,l,n,f) PE_(l,n,f,PX(W##k),X);
+FN ulong GO(int4 l,U){ulong m=0;if(l.w>>4!=1)return ~0UL;for(int j=0;j<l.y;j++){long v=(long)CE(l.w&1,l.x+j,X);m|=(ulong)(v^(v>>63));}N[0]-=l.y;return m;}
+FN int GM_(int4 a,int4 b,int f,int m,int n,U){if(*F||(long)f*n*7<=((long)f+n)*10)return 0;{ulong p=GO(a,X),q=GO(b,X);
+ return p<0x7fffffffUL&&q<0x7fffffffUL&&(p+1)*(q+1)<=0x7fffffffffffffffUL/(ulong)m;}}
+#define GM(a,b,f,m,n) GM_(a,b,f,m,n,X)
+#define QD(k,g,a,o,b) {long q=0;for(int u=0;u<m;u++)q+=(long)(int)CE(g,a.x+y+u-1,X)*(int)CE(o,b.x+u*n+x-1,X);r=TO(k,q,0);}
 #define LD(k,p) LV(W##k,p)
 #define LV(a,p) LW(a,p)
 #define LW(a,p) LD##a(p)
@@ -315,6 +337,9 @@ FN void PC_(int4*l,int4 s,int k,U){int n=s.y;if(!PR(l,n,0,1,X))return;
 #define PZ(k,l,n,j,x,i) PZ_(l,IN(n,j),NT(k,x,X),X);
 #define PG(k,l,n,j,x,i) PG_(l,IN(n,j),NT(k,x,X),X);
 #define PC(k,l,s) PC_(l,s,k,X);
+#define PE(k,l,n,f) PE_(l,n,f,1,X);
+#define GM(a,b,f,m,n) 0
+#define QD(k,g,a,o,b) ;
 #define LD(k,p) as_double(E(p))
 #define ST(k,p,v) E(p)=as_long(v);
 #define SA(k) {E(1)=0;}

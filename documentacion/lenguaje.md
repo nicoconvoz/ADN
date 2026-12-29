@@ -340,15 +340,18 @@ remero; hay tantos remeros despiertos como procesadores. Hay un ejemplo en [reme
 `FP partes INT A` declara una fila igual a la de `FR`, pero sus trabajos los hace la placa de video, miles a la vez. `FB`, `LF`,
 `FH` y `FL` se escriben igual. Quien programa decide a dónde va cada fila; el compilador no lo cambia por su cuenta.
 
-- **La placa hace los trabajos hechos de cuentas y de listas:** reciben `INT`, `LOG` o listas de ellos (`FI`), responden `INT` o `LOG`, y
+- **La placa hace los trabajos hechos de cuentas, de listas y de matrices:** reciben `INT`, `LOG`, listas (`FI`) o matrices de ellos, responden `INT` o `LOG`, y
   usan `Z`, `W`, `I`, `S`, `G`, `TAG`, las cinco operaciones, comparaciones, `C`, `NQ`, `P` y otras funciones iguales a ésas que no se
-  llamen a sí mismas. Con listas: `FI`, `LF`, `FZ`, `FB`, `FJ`, `FH` y la copia con `Z`.
+  llamen a sí mismas. Con listas: `FI`, `LF`, `FZ`, `FB`, `FJ`, `FH` y la copia con `Z`. Con matrices, de hasta 16 dimensiones: leer,
+  escribir, `FH (m, 2)`, copiar, y las cuentas enteras, como `Z c a BO b BJ a BO 2 A`.
+- **Un producto de matrices tiene su puerta** (Nicolás): se mira una vez qué tan grande puede ser un total y, si entra en 64 bits, adentro no se
+  controla nada. También va por tramos, así que uno grande no traba la pantalla.
 - **El lugar para las listas se ajusta solo:** cada trabajo empieza con poco, y si no le alcanza vuelve a empezar con el doble. Una lista
   prestada viaja una sola vez aunque la usen miles de trabajos seguidos.
 - **El tamaño de los números también se ajusta solo.** Empiezan con 64 bits. Si a un trabajo no le alcanza, sale primero una exploración: el
   mismo programa, que sólo anota qué tan grande se hace cada cuenta. Después se arma a medida, con 32, 64, 128, 256 o 512 bits por
   número, y lo ancho va sólo donde hace falta. Cada cuenta controla que entró; si algo no se vio al explorar, se ensancha y sigue.
-- **Lo demás lo hacen los remeros, sin avisar y con la misma respuesta:** textos, decimales, matrices, una lista como respuesta, `V`, números que
+- **Lo demás lo hacen los remeros, sin avisar y con la misma respuesta:** textos, decimales, una lista o una matriz como respuesta, `V`, números que
   pasan de 512 bits o una computadora sin placa. Un error, como dividir por cero, se dice igual y con su línea.
 - **Los trabajos se juntan** y salen todos cuando se pide la primera respuesta, con `FL`, o cuando termina quien los pidió.
 - **La pantalla no se traba:** un trabajo largo va por tramos, y entre uno y otro la placa atiende a los demás programas.
@@ -364,7 +367,11 @@ remero; hay tantos remeros despiertos como procesadores. Hay un ejemplo en [reme
   | 2.560 nados del gusano entero, con cuentas de hasta 146 bits, la primera vez | 44 s | 43 s |
   | otros 2.560 nados en el mismo programa | 42 s | 7 s |
   | los primeros 2.560, al abrir el programa otra vez | 44 s | 11 s |
+  | 2.560 juegos de la vida de 24 × 24, 600 vueltas, lugar por lugar | 18,9 s | 2,6 s |
+  | 2.560 matrices de 24 × 24, 1.000 veces `Z r (r BO 3 BJ m BO i JB r JO 7) OJ 1000003 A` | 16,4 s | 5,3 s |
+  | 2.560 matrices de 24 × 24, 800 productos cada una | 8,0 s | 7,6 s |
 
+  Los productos enteros empatan, porque en el procesador ya va por instrucciones de a varios.
   La primera vez de los nados incluye explorar y armar el programa a medida, unos 32 s. Los 42 s son los 44 sin el arranque del programa.
 
   Si otro programa usa la placa a la vez, se reparte: con otro trabajando, el primero tardó 20 s.
