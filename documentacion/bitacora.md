@@ -1,5 +1,27 @@
 # Bitácora
 
+## Sin publicar: sangre nueva (2026-12-28)
+
+Nacieron otros cien mil con genes distintos; viajaron 582. Se cruzaron junto con los 564 de antes, con las mismas reglas de la 1.20.0.
+
+| Generación | Avanzan | Van para atrás | Se quedan | Promedio, largos/s |
+|---|---|---|---|---|
+| 1 | 22 | 44 | 434 | 0,0004 |
+| 3 | 291 | 34 | 175 | 0,0111 |
+| 9 | 459 | 0 | 41 | 0,0201 |
+| 30 | 480 | 0 | 20 | 0,0227 |
+| 60 | 498 | 0 | 2 | 0,0264 |
+
+**Esta vez ganaron los que avanzan.** Los de la marcha atrás, que habían ganado la primera cruza, desaparecieron en ocho generaciones. La
+dirección no sale del cuerpo: depende de quién nació.
+
+- **El más repetido de la última camada** nada a 0,0278: un largo de su cuerpo en 36 segundos, cuatro veces más rápido que el de la 1.19.0.
+  Tiene 8 genes, contra 15.
+- **Seis de esos genes nacieron juntos** en un solo gusano, por pura suerte. Sin cruzarse con nadie ya nadaba a 0,0184.
+- **Tampoco se hablan sus neuronas,** y nada igual con 5, 16 o 20 parientas. No tiene ningún gen para el toque.
+- **El control aparte** da los mismos números en 5 de 5 comienzos. En un nado de 60 segundos mantiene la velocidad, entre 0,0261 y 0,0275.
+- **Todavía subía** en la generación 60, y quedaban 74 genomas distintos.
+
 ## 1.20.0: dejarlos libres (2026-12-28)
 
 La siembra con juez se pasó a ADN ([sembrar.adn](../ejemplos/sembrar.adn)): ~1.830 semillas por minuto contra ~1.480 en JavaScript. Dio un
