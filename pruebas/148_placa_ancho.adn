@@ -1,0 +1,225 @@
+# números de más de 64 bits en la placa: en el medio de una cuenta, en variables, en listas, prestados y como respuesta
+# espera: factorial 120 0
+# espera: medio 300 0
+# espera: signos 300 0
+# espera: potencia 100 0
+# espera: serie 120 0
+# espera: cadena 100 0
+# espera: prestados 100 0
+# espera: 815915283247897734345611269596115894272000000000 -170141183460469231731687303715884105728
+
+M factorial
+L n INT A
+Z r 1 A
+G n H> 1
+    Z r r BO n A
+    Z n n JB 1 A
+TAA
+TAG r A
+
+# sólo el medio de la cuenta es enorme
+M medio
+L a INT, b INT A
+TAG a BO b BO a JO (b BO 1000003 BJ 7) BJ a BO b BO b OJ 999999999989 A
+
+# todos los signos, y comparaciones entre enormes
+M signos
+L i INT, grande INT A
+Z a (i JB 150) BO grande BJ i A
+Z b (i OJ 7 JB 3) BO 123456789012345 BJ 1 A
+Z q a JO b A
+Z r a OJ b A
+Z suma 0 A
+S q BO b BJ r H== a T Z suma suma BJ 1 A TAA
+S a H< b T Z suma suma BJ 2 A TAA
+S a H>= JB b T Z suma suma BJ 4 A TAA
+S r P 0 T Z suma suma BJ 8 A TAA
+S JB a H== 0 JB a T Z suma suma BJ 16 A TAA
+TAG suma BO 1000 BJ r OJ 1000 A
+
+# una potencia con módulo de 100 bits: la función que se llama recibe y responde números anchos
+M por
+L a INT, b INT, m INT A
+TAG a BO b OJ m A
+
+M potencia
+L base INT, veces INT, m INT A
+Z r 1 A
+Z b base OJ m A
+G veces H> 0
+    S veces OJ 2 H== 1 T Z r MI por (r, b, m) A TAA
+    Z b MI por (b, b, m) A
+    Z veces veces JO 2 A
+TAA
+TAG r A
+
+# una lista que se llena de números anchos, y otra función que la lee
+M ultimo
+L x FI INT, desde INT A
+TAG LF x (FH x JB desde) A
+
+M serie
+L n INT A
+FI f 1 1 A
+FI chica (4) Z 5 A
+Z i 0 A
+G i H< n
+    FB f MI ultimo (f, 0) BJ MI ultimo (f, 1) A
+    Z i i BJ 1 A
+TAA
+Z g f A
+FZ g 1 LF g (FH g) JB LF chica 2 A
+TAG LF g 1 BJ LF f 2 A
+
+# hasta donde llegue: pasado cierto ancho siguen los remeros
+M cadena
+L n INT A
+Z x 3 A
+Z i 0 A
+G i H< n JO 10
+    Z x x BO x BJ n A
+    Z i i BJ 1 A
+TAA
+TAG x OJ 1000003 A
+
+M prestados
+L x FI INT, i INT, y INT A
+TAG (LF x (i OJ FH x BJ 1) JB y) JO (i BJ 1) A
+
+M compara
+L nombre TX, a FI INT, b FI INT A
+Z distintos 0 A
+Z i 1 A
+G i H<= FH a
+    S LF a i P LF b i T Z distintos distintos BJ 1 A TAA
+    Z i i BJ 1 A
+TAA
+V nombre, FH b, distintos A
+TAG A
+
+M principal
+FI anchos 1000000000000000000000000000001 5 JB 99999999999999999999999999999999999999 A
+FR r0 INT A
+FP p0 INT A
+Z i 1 A
+G i H<= 120
+    FB r0 MI factorial (i) A
+    FB p0 MI factorial (i) A
+    Z i i BJ 1 A
+TAA
+FR r1 INT A
+FP p1 INT A
+Z i 1 A
+G i H<= 300
+    FB r1 MI medio (i BO 1234567891, i BO 987654321987) A
+    FB p1 MI medio (i BO 1234567891, i BO 987654321987) A
+    Z i i BJ 1 A
+TAA
+FR r2 INT A
+FP p2 INT A
+Z i 1 A
+G i H<= 300
+    FB r2 MI signos (i, 170141183460469231731687303715) A
+    FB p2 MI signos (i, 170141183460469231731687303715) A
+    Z i i BJ 1 A
+TAA
+FR r3 INT A
+FP p3 INT A
+Z i 1 A
+G i H<= 100
+    FB r3 MI potencia (i BO 7 BJ 2, i BO 1000003, 1267650600228229401496703205653) A
+    FB p3 MI potencia (i BO 7 BJ 2, i BO 1000003, 1267650600228229401496703205653) A
+    Z i i BJ 1 A
+TAA
+FR r4 INT A
+FP p4 INT A
+Z i 1 A
+G i H<= 120
+    FB r4 MI serie (i) A
+    FB p4 MI serie (i) A
+    Z i i BJ 1 A
+TAA
+FR r5 INT A
+FP p5 INT A
+Z i 1 A
+G i H<= 100
+    FB r5 MI cadena (i) A
+    FB p5 MI cadena (i) A
+    Z i i BJ 1 A
+TAA
+FR r6 INT A
+FP p6 INT A
+Z i 1 A
+G i H<= 100
+    FB r6 MI prestados (anchos, i, i BO 1000000000000000000000000000000) A
+    FB p6 MI prestados (anchos, i, i BO 1000000000000000000000000000000) A
+    Z i i BJ 1 A
+TAA
+FI x0 INT A
+FI y0 INT A
+Z i 1 A
+G i H<= 120
+    FB x0 LF r0 i A
+    FB y0 LF p0 i A
+    Z i i BJ 1 A
+TAA
+MI compara ("factorial", x0, y0) A
+FI x1 INT A
+FI y1 INT A
+Z i 1 A
+G i H<= 300
+    FB x1 LF r1 i A
+    FB y1 LF p1 i A
+    Z i i BJ 1 A
+TAA
+MI compara ("medio", x1, y1) A
+FI x2 INT A
+FI y2 INT A
+Z i 1 A
+G i H<= 300
+    FB x2 LF r2 i A
+    FB y2 LF p2 i A
+    Z i i BJ 1 A
+TAA
+MI compara ("signos", x2, y2) A
+FI x3 INT A
+FI y3 INT A
+Z i 1 A
+G i H<= 100
+    FB x3 LF r3 i A
+    FB y3 LF p3 i A
+    Z i i BJ 1 A
+TAA
+MI compara ("potencia", x3, y3) A
+FI x4 INT A
+FI y4 INT A
+Z i 1 A
+G i H<= 120
+    FB x4 LF r4 i A
+    FB y4 LF p4 i A
+    Z i i BJ 1 A
+TAA
+MI compara ("serie", x4, y4) A
+FI x5 INT A
+FI y5 INT A
+Z i 1 A
+G i H<= 100
+    FB x5 LF r5 i A
+    FB y5 LF p5 i A
+    Z i i BJ 1 A
+TAA
+MI compara ("cadena", x5, y5) A
+FI x6 INT A
+FI y6 INT A
+Z i 1 A
+G i H<= 100
+    FB x6 LF r6 i A
+    FB y6 LF p6 i A
+    Z i i BJ 1 A
+TAA
+MI compara ("prestados", x6, y6) A
+FP dos INT A
+FB dos MI factorial (40) A
+FB dos MI medio (0, 1) A
+V LF dos 1, 0 JB 170141183460469231731687303715884105728 A
+TGA

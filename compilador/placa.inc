@@ -14,10 +14,15 @@
 ; go again. For its own lists each work has some room there. Nobody says how much: it starts small, and the works for which it was not
 ; enough start again with twice as much, until the card has no more.
 ;
+; Numbers have 64 bits there while that is enough. When some work goes past them, a scout goes first: the same program with numbers
+; that only know how large they are (floating point), so it is light, and writes down how wide each count, variable and list gets to
+; be. With that the program is built to measure: twice, four or eight times as wide where it is needed, and half where that is enough,
+; which is faster. Nobody guesses, and every count still checks its width. Past 512 bits, the rowers do it.
+;
 ; ADN_PLACA=0: there is no card. ADN_PLACA_DICE=1: says in the errors how much it did there.
 
 CARD_BATCH = 10240              ; works at the same time. Criterion: 4 times what this card starts at once, 2560
-CARD_FIRST = 1024               ; turns of the first stretch. Criterion
+CARD_FIRST = 8192               ; counts of each work in the first stretch: a turn of a loop pays for the ones that it has. Criterion
 CARD_SHORT = 60                 ; milliseconds. Measured with 16 between two readings of the clock
 CARD_LONG  = 250                ; 8 times less than what Windows waits
 CARD_SEAL  = 20261229
@@ -28,6 +33,15 @@ C_ROWER = -2                    ; the card cannot
 C_ROOM  = -3                    ; its lists need more room
 C_TURNS = -4                    ; a function that it calls needs more turns, and its lists already changed
 C_LATER = -5                    ; there was no place in this trip
+C_WIDE  = -6                    ; a count did not fit in its width: the place after says which one
+CARD_WIDEST = 8                 ; numbers of 64 bits side by side
+CARD_SCOUTS = 2560              ; works that a scout goes for: what this card starts at once
+
+CT_OWN   = 8                    ; a translation, after its length: 1 = it has lists of its own,
+CT_SITES = 12                   ; how many widths there are to say,
+CT_ARGS  = 16
+CT_VARS  = 20                   ; and its variables, the arguments first:
+CT_TABLE = 24                   ; what each one is (CV_*) and its site. Then, the text
 
 CA_READY = 0                    ; 1 = there is a card, 2 = there is not
 CA_TELL = 8
@@ -47,7 +61,9 @@ CL_RANGE = CA_API+88
 CL_READ = CA_API+96
 CL_WRITE = CA_API+104
 CL_INFO = CA_API+112
-CA_PLAT = CA_API+120
+CL_FREE = CA_API+120
+CL_FREE_TEXT = CA_API+128
+CA_PLAT = CA_API+136
 CA_DEV = CA_PLAT+8
 CA_CTX = CA_PLAT+16
 CA_QUEUE = CA_PLAT+24
@@ -67,7 +83,9 @@ CA_JOBS = CA_PLAT+128           ; to tell: works that ended there,
 CA_BACK = CA_PLAT+136           ; the ones for the rowers,
 CA_STEPS = CA_PLAT+144          ; stretches,
 CA_WORST = CA_PLAT+152          ; and the longest one
-CA_MOST = CA_PLAT+160           ; bytes that the card gives at once
+CA_SCOUTS = CA_PLAT+160         ; times that a scout went first,
+CA_WORKED = CA_PLAT+296         ; milliseconds in the stretches,
+CA_BUILDS = CA_PLAT+304         ; and building
 CA_PROG = CA_PLAT+168           ; of this trip: its program, 0 = none,
 CA_ROOM = CA_PLAT+176           ; places for the lists of each work,
 CA_HEAP = CA_PLAT+184           ; there,
@@ -79,17 +97,26 @@ CA_PREV = CA_PLAT+224           ; the work before and its places,
 CA_PREV_AT = CA_PLAT+232
 CA_PEAK = CA_PLAT+240           ; the longest stretch, and the most turns in one
 CA_TURNS = CA_PLAT+248
-CA_LINE = CA_PLAT+256
+CA_MOST = CA_PLAT+256           ; bytes that the card gives at once
+CA_KERNEL = CA_PLAT+264         ; of this trip,
+CA_SCOUT = CA_PLAT+272          ; 1 = it is a scout,
+CA_NEED_AT = CA_PLAT+280        ; and there, where it writes
+CA_LINE = CA_PLAT+312
 CA_LIST = CA_LINE+256
 CA_SIZE = CA_LIST+CARD_BATCH*8
 
 P_NEXT = 0                      ; a translation, already built
 P_TEXT = 8
-P_KERNEL = 16                   ; 0 = the driver did not want it
-P_PLACES = 24
+P_KERNEL = 16                   ; 0 = it has to be built
+P_SCOUT = 24                    ; the one that measures
 P_TURNS = 32
 P_ROOM = 40                     ; places for lists, 0 = it has none of its own
-P_SIZE = 48
+P_BAD = 48                      ; 1 = the driver did not want it
+P_GOING = 56                    ; 1 = the next trip is for the scout
+P_NEED = 64                     ; the width that each site needs, as far as it is known: 0 = 32 bits,
+P_BUILT = 72                    ; and the one that it has
+P_KNOWN = 80                    ; 1 = a scout already went. Until then all of them have 64
+P_SIZE = 88
 
 macro card_enter { push rbp
   mov rbp, rsp
@@ -143,6 +170,11 @@ card_go:
         adc r14d, r14d                  ; 1 = nothing was done there
         jnz .known
         call card_more
+        cmp qword [r15+CA_SCOUT], 0
+        je .known
+        mov rax, [r15+CA_AREA]          ; now it is known how wide: nobody has its answer yet
+        call free_text
+        jmp .group
 .known:
         crew_lock
         xor r12d, r12d
@@ -155,15 +187,9 @@ card_go:
         je .rower
         cmp qword [rdx], C_DONE
         jne .next                       ; it stays for the next trip
-        mov rax, [rdx+64*8]
-        mov rcx, rax
-        xor rcx, CARD_SEAL
-        cmp rcx, [rdx+128*8]
-        jne .rower
-        cmp dword [rdi+R_TYPE], 1
-        jne .answer
-        shl rax, 2
-.answer:
+        mov ecx, [rdi+R_TYPE]
+        call card_answer
+        jc .rower
         mov [rsi+J_ANSWER], rax
         mov qword [rsi+J_STATE], 2
         dec qword [rdi+R_LEFT]
@@ -228,12 +254,31 @@ card_limit:
         test r12, r12
         jz .end
         call card_program
-        cmp qword [rax+P_KERNEL], 0
-        je .end
-        mov rcx, [rax+P_ROOM]
-        add rcx, [rax+P_PLACES]
+        mov r14, rax
+        mov edx, dword [r14+P_GOING]
+        mov [r15+CA_SCOUT], rdx
+        test edx, edx
+        jz .whole
+        mov edi, CARD_SCOUTS
+        inc qword [r15+CA_SCOUTS]
+.whole: lea rsi, [r14+P_KERNEL]
+        lea rcx, [r14+P_SCOUT]
+        cmovnz rsi, rcx
+        cmp qword [rsi], 0
+        jne .built
+        cmp qword [r14+P_BAD], 0
+        jne .end
+        call card_build
+        mov [rsi], rax
+        test rax, rax
+        jz .end
+.built: mov rax, [rsi]
+        mov [r15+CA_KERNEL], rax
+        call card_measure
+        mov rcx, [r14+P_ROOM]
+        add rcx, [r15+CA_PLACES]
         shl rcx, 3
-        mov r8, rax
+        mov r8, r14
         mov rax, [r15+CA_MOST]
         xor edx, edx
         div rcx
@@ -262,13 +307,30 @@ card_more:
         jae .no
         or r13d, 1
         jmp .next
-.turns: cmp qword [rdx], C_TURNS
+.turns: cmp qword [rdx], C_WIDE
+        je .wide
+        cmp qword [rdx], C_TURNS
         jne .next
         cmp qword [r15+CA_PEAK], CARD_LONG
         ja .no
         bt qword [r15+CA_TURNS], 28
         jc .no
         or r13d, 2
+        jmp .next
+.wide:  mov eax, [rdx+64*8]             ; the site that was not wide enough
+        mov r8, [r14+P_BUILT]
+        mov r8d, [r8+rax*4]
+        cmp r8d, CARD_WIDEST
+        jae .no
+        add r8d, r8d
+        mov r9d, 1
+        cmovz r8d, r9d
+        mov r9, [r14+P_NEED]
+        lea r9, [r9+rax*4]
+        cmp [r9], r8d
+        jae .noted
+        mov [r9], r8d
+.noted: or r13d, 4
         jmp .next
 .no:    movsxd rax, edi
         mov [rdx], rax
@@ -279,11 +341,59 @@ card_more:
         jz .same
         shl qword [r14+P_ROOM], 1
 .same:  test r13d, 2
-        jz .end
+        jz .widths
         mov rax, [r15+CA_TURNS]
         add rax, rax
         mov [r14+P_TURNS], rax
+.widths:
+        cmp qword [r15+CA_SCOUT], 0
+        je .was_whole
+        test r13d, 3                    ; it goes again if some of them could not end
+        jnz .end
+        mov qword [r14+P_GOING], 0
+        mov qword [r14+P_KNOWN], 1
+        jmp .old
+.was_whole:
+        test r13d, 4
+        jz .end
+        mov qword [r14+P_GOING], 1
+.old:   xor ecx, ecx                    ; the program that there was has other widths
+        xchg rcx, [r14+P_KERNEL]
+        mov qword [r14+P_TURNS], CARD_FIRST ; and other prices
+        test rcx, rcx
+        jz .end
+        call qword [r15+CL_FREE]
 .end:   card_leave
+
+; r12 = a translation, r14 = its program, CA_SCOUT: how many places each work needs -> CA_PLACES
+card_measure:
+        mov r9, [r14+P_BUILT]
+        mov ecx, [r12+CT_VARS]
+        mov edx, 3                      ; how it is, its seal, and how much of its room is taken
+.next:  dec ecx
+        js .end
+        mov eax, [r12+rcx*4+CT_TABLE]
+        test al, 3
+        jnz .list
+        shr eax, 2
+        mov eax, [r9+rax*4]
+        cmp qword [r15+CA_SCOUT], 0
+        jne .narrow
+        test eax, eax
+        jnz .add
+.narrow:
+        mov eax, 1
+.add:   add edx, eax
+        jmp .next
+.list:  add edx, 2
+        jmp .next
+.end:   mov eax, [r9+4]                 ; the answer goes over them
+        cmp eax, 1
+        adc eax, 2
+        cmp edx, eax
+        cmovb edx, eax
+        mov [r15+CA_PLACES], rdx
+        ret
 
 ; The work of this cabin ends: the rows that it did not ask for go too
 card_rest:
@@ -424,7 +534,7 @@ card_buffer:                            ; edx = what for, r8 = bytes, r9 = from 
         call qword [r15+CL_BUFFER]
         leave_api
 
-; r12 = a translation -> rax = its program, already built
+; r12 = a translation -> rax = its program
 card_program:
         card_enter
         mov rax, [r15+CA_PROGS]
@@ -442,46 +552,150 @@ card_program:
         mov [rax+P_NEXT], rcx
         mov [r15+CA_PROGS], rax
         mov [rax+P_TEXT], r12
-        mov ecx, [r12+8]
-        mov [rax+P_PLACES], rcx
         mov qword [rax+P_TURNS], CARD_FIRST
-        cmp dword [r12+12], 0
+        cmp dword [r12+CT_OWN], 0
         je .no_lists
         mov qword [rax+P_ROOM], CARD_LISTS
 .no_lists:
-        lea rax, [r12+16]
-        mov [rsp+80], rax
-        mov rax, [r12]
-        sub rax, 8
-        mov [rsp+88], rax
+        mov ecx, [r12+CT_SITES]
+        shl rcx, 3
+        mov r8, [rbx+LINE]
+        call take
+        mov [rsi+P_NEED], rax
+        mov ecx, [r12+CT_SITES]
+        lea rdx, [rax+rcx*4]
+        mov [rsi+P_BUILT], rdx
+        mov rax, rsi
+.end:   card_leave
+
+; r12 = a translation, r14 = its program: builds it, with the width of each site before, or the scout -> rax = 0 if it cannot
+card_build:
+        card_enter
+        mov ecx, [r12+CT_SITES]
+        shl rcx, 5
+        add rcx, 100
+        mov r8, [rbx+LINE]
+        call take
+        mov r13, rax
+        mov rdi, rax
+        xor r8d, r8d                    ; the site
+        mov r9d, 1                      ; the widest one
+        cmp qword [r15+CA_SCOUT], 0
+        je .site
+        lea rsi, [card_scout]
+        mov ecx, card_scout_end - card_scout
+        rep movsb
+.site:  mov ecx, 1
+        cmp qword [r15+CA_SCOUT], 0
+        jne .width
+        cmp qword [r14+P_KNOWN], 0
+        je .not_known
+        mov rax, [r14+P_NEED]
+        mov ecx, [rax+r8*4]
+.not_known:
+        mov eax, CARD_WIDEST
+        cmp ecx, eax
+        cmova ecx, eax
+        mov rax, [r14+P_BUILT]
+        mov [rax+r8*4], ecx
+.width: cmp r9d, ecx
+        cmovb r9d, ecx
+        push rcx
+        lea rsi, [card_define]
+        mov ecx, 9
+        rep movsb
+        mov eax, r8d
+        call card_digits
+        mov al, ' '
+        stosb
+        pop rax
+        call card_digits
+        mov al, 10
+        stosb
+        inc r8d
+        cmp r8d, [r12+CT_SITES]
+        jb .site
+        lea rsi, [card_widest]
+        mov ecx, 13
+        rep movsb
+        mov eax, r9d
+        call card_digits
+        mov al, 10
+        stosb
+        sub rdi, r13
+        mov [rsp+64], r13
+        mov [rsp+80], rdi
+        mov eax, [r12+CT_VARS]
+        lea rdx, [r12+rax*4+CT_TABLE]
+        mov [rsp+72], rdx
+        mov rcx, [r12]
+        lea rax, [rax*4+CT_TABLE-8]
+        sub rcx, rax
+        mov [rsp+88], rcx
         mov rcx, [r15+CA_CTX]
-        mov edx, 1
-        lea r8, [rsp+80]
-        lea r9, [rsp+88]
+        mov edx, 2
+        lea r8, [rsp+64]
+        lea r9, [rsp+80]
         lea rax, [r15+CA_ERR]
         mov [rsp+32], rax
         call qword [r15+CL_SOURCE]
-        test rax, rax
-        jz .done
         mov rdi, rax
-        mov rcx, rax
+        mov rax, r13
+        call free_text
+        xor esi, esi
+        test rdi, rdi
+        jz .bad
+        mov rcx, rdi
         mov edx, 1
         lea r8, [r15+CA_DEV]
         xor r9d, r9d
         mov [rsp+32], r9
         mov [rsp+40], r9
+        call [GetTickCount64]
+        sub [r15+CA_BUILDS], rax
+        mov rcx, rdi
+        mov edx, 1
+        lea r8, [r15+CA_DEV]
+        xor r9d, r9d
         call qword [r15+CL_BUILD]
-        test eax, eax
-        jz .built
+        mov [rsp+96], eax
+        call [GetTickCount64]
+        add [r15+CA_BUILDS], rax
+        cmp dword [rsp+96], 0
+        je .built
         call card_blame
-        jmp .done
+        jmp .let
 .built: mov rcx, rdi
         lea rdx, [card_kernel]
         lea r8, [r15+CA_ERR]
         call qword [r15+CL_KERNEL]
-        mov [rsi+P_KERNEL], rax
-.done:  mov rax, rsi
-.end:   card_leave
+        mov rsi, rax
+.let:   mov rcx, rdi                    ; the kernel holds it
+        call qword [r15+CL_FREE_TEXT]
+        test rsi, rsi
+        jnz .end
+.bad:   mov qword [r14+P_BAD], 1
+.end:   mov rax, rsi
+        card_leave
+
+card_digits:                            ; eax -> rdi
+        mov eax, eax
+        push rcx rdx r8
+        xor ecx, ecx
+        mov r8d, 10
+.digit: xor edx, edx
+        div r8
+        push rdx
+        inc ecx
+        test rax, rax
+        jnz .digit
+.put:   pop rax
+        add al, '0'
+        stosb
+        dec ecx
+        jnz .put
+        pop r8 rdx rcx
+        ret
 
 ; The works of CA_LIST, all with the program CA_PROG. Carry = nothing was done
 card_run:
@@ -491,8 +705,7 @@ card_run:
         jz .no
         mov rax, [r14+P_ROOM]
         mov [r15+CA_ROOM], rax
-        mov rcx, [r14+P_PLACES]
-        mov [r15+CA_PLACES], rcx
+        mov rcx, [r15+CA_PLACES]
         mov rax, [r15+CA_COUNT]
         add rax, 63
         and rax, -64
@@ -514,6 +727,8 @@ card_run:
         mov [r15+CA_PEAK], rax
         mov [r15+CA_TURNS], rax
         mov [r15+CA_LAST], rax
+        mov [r15+CA_NEED_AT], rax
+        mov r12, [r14+P_TEXT]
         ; what each one gets
         xor edi, edi
 .work:  mov rax, rdi
@@ -531,32 +746,46 @@ card_run:
         jae .full
         mov rax, [r8+rcx*8+J_VALUES]
         mov r9d, [r9+rcx*8+8]
+        mov edx, [r12+rcx*4+CT_TABLE]
+        shr edx, 2                      ; its site
         cmp r9d, 0FFh
         ja .lend
-        cmp r9d, 1
-        jne .put
-        test al, 1
-        jnz .bad                        ; it does not fit there
-        sar rax, 2
-.put:   mov [r10], rax
-        add r10, 64*8
+        mov [rsp+80], rcx
+        mov r11d, 64*8
+        call card_width
+        call card_put
+        jc .narrow
+        mov eax, 1
+        cmp ecx, eax
+        cmovl ecx, eax
+        shl ecx, 9
+        add r10, rcx
+        mov rcx, [rsp+80]
 .given: inc rcx
         jmp .arg
 .lend:  mov [rsp+80], rcx
         mov [rsp+88], r10
+        mov [rsp+96], rdx
         call card_lend
         mov rcx, [rsp+80]
         mov r10, [rsp+88]
+        mov rdx, [rsp+96]
         mov r8, [r15+CA_LIST+rdi*8]
         jc .cannot
         add r10, 2*64*8
         jmp .given
 .cannot:
+        cmp eax, C_WIDE
+        je .narrow
         cmp eax, C_LATER
         jne .bad
         test rdi, rdi                   ; not even alone
         jz .bad
         mov qword [r13], C_LATER
+        jmp .next
+.narrow:
+        mov qword [r13], C_WIDE
+        mov [r13+64*8], rdx
         jmp .next
 .bad:   mov qword [r13], C_ROWER
         jmp .next
@@ -618,6 +847,25 @@ card_run:
         mov r8d, 4
         lea r9, [r15+CA_ROOM]
         call .give
+        cmp qword [r15+CA_SCOUT], 0
+        je .no_scout
+        mov r8d, [r12+CT_SITES]
+        shl r8, 2
+        mov edx, 33
+        mov r9, [r14+P_NEED]
+        call card_buffer
+        mov [r15+CA_NEED_AT], rax
+        test rax, rax
+        jz .less
+.no_scout:
+        mov edx, 7
+        mov r8d, 8
+        lea r9, [r15+CA_NEED_AT]
+        call .give
+        mov edx, 8
+        mov r8d, 4
+        lea r9, [r15+CA_PLACES]
+        call .give
 .stretch:
         mov qword [r15+CA_LEFT], 0
         mov rax, [r14+P_TURNS]
@@ -642,7 +890,7 @@ card_run:
         call [GetTickCount64]
         mov [r15+CA_SINCE], rax
         mov rcx, [r15+CA_QUEUE]
-        mov rdx, [r14+P_KERNEL]
+        mov rdx, [r15+CA_KERNEL]
         mov r8d, 1
         xor r9d, r9d
         lea rax, [r15+CA_ITEMS]
@@ -666,6 +914,7 @@ card_run:
         call [GetTickCount64]
         sub rax, [r15+CA_SINCE]
         inc qword [r15+CA_STEPS]
+        add [r15+CA_WORKED], rax
         cmp rax, [r15+CA_PEAK]
         jbe .no_peak
         mov [r15+CA_PEAK], rax
@@ -695,6 +944,15 @@ card_run:
         mov rdx, rsi
         mov r8, [r15+CA_BUF]
         mov r9, [r15+CA_AREA]
+        call .move
+        jnz .broken
+        cmp qword [r15+CA_SCOUT], 0
+        je .done
+        mov rax, [r15+CL_READ]
+        mov edx, [r12+CT_SITES]
+        shl rdx, 2
+        mov r8, [r15+CA_NEED_AT]
+        mov r9, [r14+P_NEED]
         call .move
         jnz .broken
 .done:  call .release
@@ -728,6 +986,8 @@ card_run:
         call .let
         mov rcx, [r15+CA_GIVEN_AT]
         call .let
+        mov rcx, [r15+CA_NEED_AT]
+        call .let
         leave
         mov rax, [r15+CA_GIVEN]
         test rax, rax
@@ -741,7 +1001,7 @@ card_run:
         add rsp, 40
         ret
 .give:  enter_api                       ; edx = argument, r8 = its bytes, r9 = where
-        mov rcx, [r14+P_KERNEL]
+        mov rcx, [r15+CA_KERNEL]
         call qword [r15+CL_ARG]
         leave_api
 .move:  enter_api                       ; rax = read or write, rdx = bytes, r8 = there, r9 = here. Waits. Zero flag = done
@@ -759,13 +1019,204 @@ card_run:
         test eax, eax
         leave_api
 
-; rax = a list, r9d = its type, rcx = which argument, r10 = its places, r13 = the ones of its work: it goes to the strip.
+; edx = a site -> ecx = its width, -1 = for the scout
+card_width:
+        mov rcx, [r14+P_BUILT]
+        mov ecx, [rcx+rdx*4]
+        cmp qword [r15+CA_SCOUT], 0
+        je .end
+        or ecx, -1
+.end:   ret
+
+; rax = value of type r9b, ecx = width, r10 = where, r11 = bytes from one place to the next, edx = site: digits of 64 bits, the lowest
+; first, negative as the processor does. For the scout, how large it is, and it is written down how wide. Carry = it does not fit.
+; Keeps the rest
+card_put:
+        push rcx rdx rsi rdi r8 r10
+        cmp r9b, 1
+        jne .short
+        test al, 1
+        jnz .long
+        sar rax, 2
+.short: movsxd rdi, eax
+        test ecx, ecx
+        js .light
+        jnz .written
+        cmp rdi, rax
+        jne .no
+.written:
+        mov [r10], rax
+        sar rax, 63
+.sign:  dec ecx
+        jle .fits
+        add r10, r11
+        mov [r10], rax
+        jmp .sign
+.light: cvtsi2sd xmm0, rax
+        cmp rdi, rax
+        je .scout
+        mov rcx, [r14+P_NEED]
+        lea rcx, [rcx+rdx*4]
+        cmp dword [rcx], 0
+        jne .scout
+        mov dword [rcx], 1
+.scout: movq [r10], xmm0
+.fits:  clc
+.end:   pop r10 r8 rdi rsi rdx rcx
+        ret
+.long:  dec rax
+        mov rsi, rax
+        mov rdi, [rax]
+        mov r8, rdi                     ; its sign, at the top
+        only_count rdi
+        cmp qword [rsi+rdi*8], 0        ; with the sign it may need one more
+        mov rax, rdi
+        jge .room
+        inc rax
+.room:  test ecx, ecx
+        js .how_large
+        cmp rax, rcx
+        ja .no
+        xor eax, eax                    ; from ~digit plus one, if it is negative
+        sar r8, 63
+        sub eax, r8d                    ; the one that is added
+.digit: add rsi, 8
+        xor edx, edx
+        dec rdi
+        js .zero
+        mov rdx, [rsi]
+.zero:  xor rdx, r8
+        add rdx, rax
+        setc al
+        movzx eax, al
+        mov [r10], rdx
+        add r10, r11
+        dec ecx
+        jnz .digit
+        jmp .fits
+.how_large:
+        mov ecx, 1
+.twice: cmp rcx, rax
+        jae .wide
+        add ecx, ecx
+        jmp .twice
+.wide:  mov rax, [r14+P_NEED]
+        cmp [rax+rdx*4], ecx
+        jae .noted
+        mov [rax+rdx*4], ecx
+.noted: pxor xmm0, xmm0
+        mov eax, 1 shl 16
+        cvtsi2sd xmm2, rax
+        mulsd xmm2, xmm2
+.part:  mulsd xmm0, xmm2                ; 32 bits at a time, from the highest
+        mov eax, [rsi+rdi*8+4]
+        cvtsi2sd xmm1, rax
+        addsd xmm0, xmm1
+        mulsd xmm0, xmm2
+        mov eax, [rsi+rdi*8]
+        cvtsi2sd xmm1, rax
+        addsd xmm0, xmm1
+        dec rdi
+        jnz .part
+        test r8, r8
+        jns .scout
+        pxor xmm1, xmm1
+        subsd xmm1, xmm0
+        movapd xmm0, xmm1
+        jmp .scout
+.no:    stc
+        jmp .end
+
+; rdx = the places of a work that ended, ecx = type of the row -> rax = its answer, or carry if the seal is not right
+card_answer:
+        card_enter
+        mov r14, [r15+CA_PROG]
+        mov r8, [r14+P_BUILT]
+        mov r8d, [r8+4]
+        cmp r8d, 1
+        adc r8d, 0
+        mov rax, CARD_SEAL
+        xor r9d, r9d
+.digit: mov r10, r9
+        shl r10, 9
+        mov r11, [rdx+r10+2*64*8]
+        mov [rsp+32+r9*8], r11
+        xor rax, r11
+        inc r9d
+        cmp r9d, r8d
+        jb .digit
+        cmp rax, [rdx+64*8]
+        jne .no
+        mov rax, [rsp+32]
+        cmp ecx, 1
+        jne .good
+        mov r12, r11
+        and r12, [card_top_bit]         ; its sign
+        jns .positive
+        mov ecx, 1                      ; ~ and one more, from the lowest
+        xor r9d, r9d
+.negate:
+        not qword [rsp+32+r9*8]
+        add [rsp+32+r9*8], rcx
+        setc cl
+        movzx ecx, cl
+        inc r9d
+        cmp r9d, r8d
+        jb .negate
+.positive:
+        mov edi, r8d
+.high:  dec edi
+        jz .last
+        cmp qword [rsp+32+rdi*8], 0
+        je .high
+.last:  inc edi                         ; digits
+        cmp edi, 1
+        jne .big
+        mov rax, [rsp+32]
+        mov rcx, SMALL_TOP
+        cmp rax, rcx
+        jb .small
+        jne .big
+        test r12, r12
+        jns .big
+.small: test r12, r12
+        jns .shift
+        neg rax
+.shift: shl rax, 2
+.good:  clc
+        jmp .end
+.big:   lea rcx, [rdi*8+8]
+        mov r8, [rbx+LINE]
+        call take
+        mov rcx, rdi
+        or rcx, r12
+        mov [rax], rcx
+.copy:  mov rcx, [rsp+24+rdi*8]
+        mov [rax+rdi*8], rcx
+        dec edi
+        jnz .copy
+        inc rax
+        clc
+        jmp .end
+.no:    stc
+.end:   card_leave
+
+; rax = a list, r9d = its type, edx = its site, rcx = which argument, r10 = its places, r13 = the ones of its work: it goes to the strip.
 ; Carry = it cannot, and eax = why
 card_lend:
         card_enter
         mov rsi, rax
         mov r12d, r9d
-        mov r14, r10
+        mov [rsp+72], rdx
+        mov [rsp+64], r10
+        mov r8, rcx
+        call card_width
+        mov [rsp+88], rcx               ; its width,
+        mov eax, 1
+        cmp ecx, eax
+        cmovl ecx, eax
+        mov [rsp+96], rcx               ; and places for each one
+        mov rcx, r8
         call .length
         mov [rsp+80], rdx
         cmp rdx, WIDE
@@ -793,13 +1244,14 @@ card_lend:
         repe cmpsq
         pop rsi
         jne .new
-        mov rax, r14
+        mov rax, [rsp+64]
         sub rax, r13
         add rax, [r15+CA_PREV_AT]
         mov rax, [rax]
         jmp .there
-.new:   mov rax, [r15+CA_GIVEN_LEN]
-        add rax, [rsp+80]
+.new:   mov rax, [rsp+80]
+        imul rax, [rsp+96]
+        add rax, [r15+CA_GIVEN_LEN]
         mov rcx, [r15+CA_MOST]
         shr rcx, 3
         cmp rax, rcx
@@ -816,25 +1268,23 @@ card_lend:
         mov r8, [rbx+LINE]
         call resize
         mov [r15+CA_GIVEN], rax
-.fits:  mov r8, [r15+CA_GIVEN]
-        mov rax, [r15+CA_GIVEN_LEN]
-        lea r8, [r8+rax*8]
-        mov rdi, r8
-        mov rcx, [rsp+80]
+.fits:  xor edi, edi
         cmp qword [rsi+D_MODE], SPARSE
-        je .sparse
-        push rsi
-        mov rsi, [rsi+D_PTR]
-        rep movsq
-        pop rsi
-        jmp .raw
-.sparse:                                ; only what differs is kept
+        jne .whole
+        mov rcx, [rsp+80]               ; only what differs is kept: all of it, for a moment
+        shl rcx, 3
+        mov r8, [rbx+LINE]
+        call take
+        mov r8, rax
+        mov rdi, rax
+        mov rcx, [rsp+80]
         mov rax, [rsi+D_DEF]
         rep stosq
+        mov rdi, r8
         mov rcx, [rsi+D_CAP]
         mov r9, [rsi+D_PTR]
 .entry: dec rcx
-        js .raw
+        js .whole
         mov rax, [r9]
         test rax, rax
         jz .empty
@@ -842,31 +1292,57 @@ card_lend:
         mov [r8+rax*8-8], rdx
 .empty: add r9, 16
         jmp .entry
-.raw:   cmp r12b, 1                     ; integers: two bits less, if all of them fit
-        jne .placed
-        xor edx, edx
-        mov rcx, [rsp+80]
-.whole: dec rcx
-        js .wholes
-        mov rax, [r8+rcx*8]
-        or rdx, rax
-        sar rax, 2
-        mov [r8+rcx*8], rax
-        jmp .whole
-.wholes:
-        test dl, 1
-        jnz .never
-.placed:
+.whole: push rsi
+        push rdi
+        test rdi, rdi
+        cmovz rdi, [rsi+D_PTR]
+        mov rsi, rdi
+        mov rdi, [rsp+16+80]
+        mov r10, [r15+CA_GIVEN]
         mov rax, [r15+CA_GIVEN_LEN]
+        lea r10, [r10+rax*8]
+        mov r8, [rsp+16+96]
+        shl r8, 3
+        mov rcx, [rsp+16+88]
+        mov rdx, [rsp+16+72]
+        mov r9d, r12d
+        mov r11d, 8
+.one:   dec rdi
+        js .all
+        lodsq
+        call card_put
+        jc .narrow
+        add r10, r8
+        jmp .one
+.narrow:
+        pop rax
+        pop rsi
+        call .forget
+        mov eax, C_WIDE
+        jmp .no
+.forget:
+        test rax, rax
+        jnz free_text
+        ret
+.all:   pop rax
+        pop rsi
+        call .forget
         mov rcx, [rsp+80]
-        add [r15+CA_GIVEN_LEN], rcx
+        mov rdx, rcx
+        imul rdx, [rsp+96]
+        mov rax, [r15+CA_GIVEN_LEN]
+        add [r15+CA_GIVEN_LEN], rdx
         shl rcx, 32
         or rax, rcx
-.there: mov [r14], rax
+.there: mov r14, [rsp+64]
+        mov [r14], rax
         mov eax, 1
         mov ecx, 3
         cmp qword [rsi+D_MODE], LIST
         cmovne eax, ecx
+        mov ecx, [rsp+96]
+        shl ecx, 4
+        or eax, ecx
         shl rax, 32
         mov [r14+64*8], rax
         clc
@@ -933,10 +1409,14 @@ card_tell:
 .next:  lodsb
         test al, al
         jz .end
-        cmp al, 4
+        cmp al, 7
         ja .letter
         movzx eax, al
-        mov rax, [r15+rax*8+CA_JOBS-8]
+        lea rdx, [r15+rax*8+CA_JOBS-8]
+        cmp eax, 6                      ; the last two are not with the others
+        jb .there
+        lea rdx, [r15+rax*8+CA_WORKED-6*8]
+.there: mov rax, [rdx]
         xor ecx, ecx
         mov r8d, 10
 .digit: xor edx, edx
@@ -961,7 +1441,13 @@ card_tell:
         pop rdi rsi
 .none:  ret
 
-card_told db 'placa: ', 1, ' hechos, ', 2, ' para los remeros, ', 3, ' tramos, el más largo ', 4, ' ms', 10, 0
+card_told db 'placa: ', 1, ' hechos, ', 2, ' para los remeros, ', 3, ' tramos, el más largo ', 4, ' ms, ', 5, ' exploraciones, ', 6, ' ms de cuentas, ', 7, ' ms armando', 10, 0
+card_scout db '#define MIDE', 10
+card_scout_end:
+card_define db '#define W'
+card_widest db '#define MAXW '
+align 8
+card_top_bit dq 1 shl 63
 card_env_name db 'ADN_PLACA', 0
 card_say_name db 'ADN_PLACA_DICE', 0
 card_library db 'OpenCL.dll', 0
@@ -969,4 +1455,5 @@ card_kernel db 'K', 0
 card_names db 'clGetPlatformIDs', 0, 'clGetDeviceIDs', 0, 'clCreateContext', 0, 'clCreateCommandQueue', 0
         db 'clCreateProgramWithSource', 0, 'clBuildProgram', 0, 'clGetProgramBuildInfo', 0, 'clCreateKernel', 0
         db 'clCreateBuffer', 0, 'clReleaseMemObject', 0, 'clSetKernelArg', 0, 'clEnqueueNDRangeKernel', 0
-        db 'clEnqueueReadBuffer', 0, 'clEnqueueWriteBuffer', 0, 'clGetDeviceInfo', 0, 0
+        db 'clEnqueueReadBuffer', 0, 'clEnqueueWriteBuffer', 0, 'clGetDeviceInfo', 0
+        db 'clReleaseKernel', 0, 'clReleaseProgram', 0, 0

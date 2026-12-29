@@ -1,0 +1,13 @@
+# espera: 8 11
+M suma
+L datos FI INT A
+L cual INT, mas INT A
+TAG LF datos cual BJ mas A
+
+M principal
+FI datos 5 7 A
+FP partes INT A
+FB partes MI suma (datos, 1, 3) A
+FB partes MI suma (datos, 2, 4) A
+V LF partes 1, LF partes 2 A
+TGA

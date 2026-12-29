@@ -3559,6 +3559,13 @@ card_tags   dd ?
 card_mark   dd ?
 card_kind   dd ?
 card_own    dd ?
+card_sites  dd ?
+card_id     dd ?
+card_inner  dd ?
+card_since  dd ?
+card_price  dd ?
+card_nargs  dd ?
+ncard_table dd ?
 align 8
 card_rows   dq ?
 card_funcs  dq ?
@@ -3567,6 +3574,7 @@ card_vars   dq ?
 card_aside  dq ?
 card_start  dq ?
 card_heads  dq ?
+card_table  dq ?
 card_heads_end dq ?
 card_stack  dq ?
 card_bytes  dq ?

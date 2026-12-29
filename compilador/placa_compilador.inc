@@ -5,7 +5,9 @@
 ; integers, si and no, lists of them, counts, S, G and calls to others like them are translated. If there is anything else, there is no
 ; translation, and the rowers do those works: nobody has to know what the card understands.
 ;
-; There every number has 64 bits. Each count that could go past them says so (F), and that work is done again by a rower.
+; There a number has 64 bits, or twice as many, or four or eight times. Which one is not known here: each count, variable, list and
+; answer has a number of its own (a site), and what is written are macros (placa.cl) that look for the width of their site, W1, W2...
+; Whoever builds the program there (placa.inc) says them. A count that goes past its width says which one it was (F = 8).
 ; The card cannot be kept for long, because it also draws the screen. So the function stops at the start of any of its loops when
 ; its turns are over (N), and later goes on from there: each loop has a number, Q says to which one it is going back
 ; (0 = none: it is computing; -1 = it stopped), and what is not on the way there is not done.
@@ -18,7 +20,7 @@
 
 CV_ALONE = 0                     ; a variable of the card, in card_vars after its name: a number,
 CV_LENT = 1                     ; a list that somebody gives,
-CV_OWN   = 2                     ; a list of its own
+CV_OWN   = 2                     ; a list of its own. The rest of that number is its site
 
 CARD_ROOM = 128                 ; bytes written for each byte read, at most: "G a H< b TAA" is 12 and becomes some 300
 
@@ -224,6 +226,11 @@ card_prepare:
         add rcx, 10000h
         call reserve
         mov [card_heads], rax
+        mov rcx, [src_len]
+        shl rcx, 2
+        add rcx, 10000h
+        call reserve
+        mov [card_table], rax
         mov r15, [card_funcs]
         mov r14d, [ncard_funcs]
 .each:  dec r14d
@@ -245,7 +252,8 @@ card_translate:
         mov rdi, rax
         mov [card_start], rax
         mov [card_stack], rsp
-        add rdi, 8                      ; how many places each work needs, and 1 if it has lists of its own
+        mov [card_sites], 1             ; 0 = a number written there, a count of places, si or no: 64 bits are enough
+        mov [card_id], 0
         mov [card_own], 0
         mov rax, [card_heads]
         mov [card_heads_end], rax
@@ -254,6 +262,8 @@ card_translate:
         mov [rax], rcx
         mov ecx, [r15+8]
         mov [rax+8], ecx
+        mov dword [rax+12], 1           ; the site of its answer
+        inc [card_sites]
         mov [ncard_calls], 1
         mov [card_which], 0
 .next:  call card_function
@@ -269,11 +279,24 @@ card_translate:
         mov rcx, [card_heads_end]
         sub rcx, rsi
         rep movsb
-        mov rax, [card_start]
-        mov edx, [card_own]
-        mov [rax+4], edx
         pop rdx
-        add rax, 8
+        mov rax, [card_start]
+        call card_front
+        ; and before all, for who builds it: CT_*
+        push rdi
+        mov eax, [card_own]
+        stosd
+        mov eax, [card_sites]
+        stosd
+        mov eax, [card_nargs]
+        stosd
+        mov eax, [ncard_table]
+        stosd
+        mov ecx, eax
+        mov rsi, [card_table]
+        rep movsd
+        pop rdx
+        mov rax, [card_start]
         call card_front
         mov rax, [card_start]
         mov [r15+C_TEXT], rax
@@ -305,6 +328,9 @@ macro expect kind { cmp [tok], kind
 ; The function [card_which] of card_calls
 card_function:
         mov [ncard_vars], 0
+        mov [card_inner], 0
+        mov eax, [card_sites]
+        mov [card_since], eax
         mov [card_loops], 0
         mov [card_tags], 0
         mov r12d, [card_which]
@@ -360,8 +386,9 @@ card_function:
         cmp [tok], K_COMMA
         je .param
         expect K_A
+        cmp [tok], K_L                  ; it may ask in more than one line
+        je .param
 .body:  mov eax, [ncard_vars]
-        mov [r12+12], eax
         push rdi
         push rax
         call card_block
@@ -375,42 +402,85 @@ card_function:
         pop r13                         ; where it starts
         cmp [card_which], 0
         jne .called
+        mov [card_nargs], ebx
+        mov ecx, [ncard_vars]
+        mov [ncard_table], ecx
+        mov rdx, [card_vars]
+        mov r8, [card_table]
+.table: dec ecx
+        js .tabled
+        mov rax, rcx
+        shl rax, 4
+        mov eax, [rdx+rax+12]
+        mov [r8+rcx*4], eax
+        jmp .table
+.tabled:
         ; the one of the row: what it keeps between stretches
-        say 'if(FF&4){E(0)=-3;return;}if((FF&2)&&!last){'
+        say 'if(FF==4){E(0)=-3;return;}if(FF==8){E(0)=-6;E(1)=N[4];return;}if(FF==2&&!last){'
         cmp [card_own], 0
         jne .again                      ; its lists already changed: from the beginning
         say 'L[1]=1;return;}'
         jmp .told
 .again: say 'E(0)=-4;return;}'
-.told:  say 'if(FF||R>>61!=R>>63){E(0)=-2;return;}if(P>0){E(0)=P;'
+.told:  say 'if(FF){E(0)=-2;return;}if(P>0){E(0)=P;'
         call card_places
-        say 'L[0]=1;return;}E(1)=R;E(2)=R^20261229;E(0)=-1;}', 10
-        call card_top
-        inc eax                         ; how much of its room is taken goes last
-        mov rcx, [card_start]
-        mov [rcx], eax
+        say 'L[0]=1;return;}SA(1)E(0)=-1;}', 10
         push rdi
-        push rax
-        say '__kernel void K(__global long*s,__global int*L,int turns,int last,__global long*H,__global const long*c,int room){int g=get_global_id(0);__global long*e=s+(long)(g/64)*64*'
-        pop rax
-        call card_number
-        say '+g%64;', 10, 'if(E(0)<0)return;int Q=(int)E(0),P=0,FF=0,NN[4];int*F=&FF,*N=NN;N[0]=N[1]=turns;N[2]=(int)E('
-        call card_top
-        call card_number
-        say ');N[3]=room;long R=0;__global long*h=H+(long)(g/64)*64*room+g%64;'
+        say 'enum{P0=2'                 ; where each variable is kept, and last how much of its room is taken
         xor ebx, ebx
-        mov r14d, 2
+.where: cmp ebx, [ncard_vars]
+        jae .placed
+        say ',P'
+        lea eax, [rbx+1]
+        cmp eax, [ncard_vars]
+        je .top
+        call card_number
+        jmp .after
+.top:   say 'T'
+.after: call card_kind_of
+        test eax, eax
+        jnz .two
+        say '=PL('
+        mov eax, ebx
+        call card_site
+        call card_number
+        say ','
+        call card_put_place
+        say ')'
+        jmp .one_more
+.two:   say '='
+        call card_put_place
+        say '+2'
+.one_more:
+        inc ebx
+        jmp .where
+.placed:
+        test ebx, ebx
+        jnz .some
+        say ',PT=2'
+.some:  say '};__kernel void K(__global long*s,__global int*L,int turns,int last,__global long*H,__global const long*c,int room,__global int*w,int places){'
+        say 'int g=get_global_id(0);__global long*e=s+(long)(g/64)*64*places+g%64;', 10
+        say 'if(E(0)<0)return;int Q=(int)E(0),P=0,FF=0,NN[5];int*F=&FF,*N=NN;N[0]=N[1]=turns;N[2]=(int)E(PT);N[3]=room;V(1) R=0;'
+        say '__global long*h=H+(long)(g/64)*64*room+g%64;'
+        xor ebx, ebx
 .load:  cmp ebx, [ncard_vars]
         jae .front
         call card_kind_of
         test eax, eax
         jnz .load_list
-        say 'long v'
+        say 'V('
+        mov eax, ebx
+        call card_site
+        call card_number
+        say ') v'
         mov eax, ebx
         call card_number
-        say '=E('
-        mov eax, r14d
+        say '=LD('
+        mov eax, ebx
+        call card_site
         call card_number
+        say ','
+        call card_put_place
         say ');'
         jmp .loaded
 .load_list:
@@ -418,21 +488,49 @@ card_function:
         mov eax, ebx
         call card_number
         say '=(int4)(as_int2(E('
-        mov eax, r14d
-        call card_number
+        call card_put_place
         say ')),as_int2(E('
-        inc r14d
-        mov eax, r14d
-        call card_number
-        say ')));'
+        call card_put_place
+        say '+1)));'
 .loaded:
-        inc r14d
         inc ebx
         jmp .load
 .called:
         say 'return 0;}', 10
-        push rdi
-        say 'long f'
+        push rdi                        ; who calls it does not know the sites of what it gets: f3a0 is the first of f3
+        mov rdi, [card_heads_end]
+        xor r14d, r14d
+.known: cmp r14d, ebx
+        jae .all_known
+        say '#define W'
+        call .argument
+        say ' W'
+        mov eax, r14d
+        call card_site
+        call card_number
+        say 10, 'enum{'
+        call .argument
+        say '='
+        mov eax, r14d
+        call card_site
+        call card_number
+        say '};', 10
+        inc r14d
+        jmp .known
+.argument:
+        say 'f'
+        mov eax, [card_which]
+        call card_number
+        say 'a'
+        mov eax, r14d
+        jmp card_number
+.all_known:
+        mov [card_heads_end], rdi
+        mov rdi, [rsp]
+        say 'V('
+        mov eax, [r12+12]
+        call card_number
+        say ') f'
         mov eax, [card_which]
         call card_number
         say '('
@@ -456,7 +554,12 @@ card_function:
         mov [card_heads_end], rdi
         pop rdi
         pop rsi
-        say '{int TT=N[2];'
+        say '{int TT=N[2];N[0]-='      ; what is not in its loops
+        mov eax, [card_sites]
+        sub eax, [card_since]
+        sub eax, [card_inner]
+        call card_number
+        say ';'
 .local: cmp r14d, [ncard_vars]
         jae .front
         call .declare
@@ -469,7 +572,11 @@ card_function:
         call card_kind_of
         test eax, eax
         jnz .list
-        say 'long v'
+        say 'V('
+        mov eax, ebx
+        call card_site
+        call card_number
+        say ') v'
         jmp .its
 .list:  say 'int4 l'
 .its:   mov eax, ebx
@@ -485,28 +592,17 @@ card_kind_of:                           ; ebx = a variable -> eax
         shl rax, 4
         add rax, [card_vars]
         mov eax, [rax+12]
+        and eax, 3
         ret
 
-card_top:                               ; -> eax = the place after the variables: a number takes one, a list two
-        push rbx
-        mov ebx, [ncard_vars]
-        lea edx, [rbx+2]
-.next:  dec ebx
-        js .end
-        call card_kind_of
-        test eax, eax
-        setnz al
-        movzx eax, al
-        add edx, eax
-        jmp .next
-.end:   mov eax, edx
-        pop rbx
-        ret
+card_put_place:                         ; ebx = a variable: P and its number, where it is kept between stretches
+        mov byte [rdi], 'P'
+        inc rdi
+        mov eax, ebx
+        jmp card_number
 
 card_places:                            ; what is lent does not change
-        push r14
         xor ebx, ebx
-        mov r14d, 2
 .save:  cmp ebx, [ncard_vars]
         jae .end
         call card_kind_of
@@ -514,43 +610,40 @@ card_places:                            ; what is lent does not change
         je .lent
         cmp eax, CV_OWN
         je .own
-        say 'E('
-        mov eax, r14d
+        say 'ST('
+        mov eax, ebx
+        call card_site
         call card_number
-        say ')=v'
+        say ','
+        call card_put_place
+        say ',v'
         mov eax, ebx
         call card_number
-        say ';'
-        jmp .saved
+        say ')'
+        jmp .lent
 .own:   say 'E('
-        mov eax, r14d
-        call card_number
+        call card_put_place
         say ')=as_long(l'
         mov eax, ebx
         call card_number
         say '.xy);E('
-        lea eax, [r14+1]
-        call card_number
-        say ')=as_long(l'
+        call card_put_place
+        say '+1)=as_long(l'
         mov eax, ebx
         call card_number
         say '.zw);'
-.lent:  inc r14d
-.saved: inc r14d
-        inc ebx
+.lent:  inc ebx
         jmp .save
-.end:   say 'E('
-        mov eax, r14d
-        call card_number
-        say ')=N[2];'
-        pop r14
+.end:   say 'E(PT)=N[2];'
         ret
 
 card_new:                               ; the current token is a variable, new or not, of card_kind -> eax = its number
         call card_known
         jc .new
         mov ecx, [card_kind]
-        cmp ecx, [rdx+12]
+        mov r8d, [rdx+12]
+        and r8d, 3
+        cmp ecx, r8d
         jne card_refuse
         ret
 .new:   mov eax, [ncard_vars]
@@ -558,7 +651,10 @@ card_new:                               ; the current token is a variable, new o
         push rax
         shl rax, 4
         add rax, [card_vars]
-        mov edx, [card_kind]
+        mov edx, [card_sites]
+        inc [card_sites]
+        shl edx, 2
+        or edx, [card_kind]
         mov [rax+12], edx
         call add_word
         pop rax
@@ -580,7 +676,7 @@ card_list:                              ; the current token is a list -> eax = i
         call card_known
         jc card_refuse
         mov edx, [rdx+12]
-        test edx, edx
+        and edx, 3
         jz card_refuse
         ret
 card_is_list:                           ; the same, without demanding: carry if it is not
@@ -589,9 +685,33 @@ card_is_list:                           ; the same, without demanding: carry if 
         call card_known
         jc .no
         mov edx, [rdx+12]
+        and edx, 3
         cmp edx, 1
         ret
 .no:    stc
+        ret
+
+card_site:                              ; eax = a variable -> eax = its site
+        mov eax, eax
+        shl rax, 4
+        add rax, [card_vars]
+        mov eax, [rax+12]
+        shr eax, 2
+        ret
+
+card_new_site:                          ; -> eax
+        mov eax, [card_sites]
+        inc [card_sites]
+        ret
+
+card_put_id:                            ; the site of the last value
+        mov byte [rdi], ','
+        inc rdi
+        mov eax, [card_id]
+        test eax, eax
+        jns card_number
+        mov byte [rdi], 'b'             ; a number written there that needs more than 32 bits
+        inc rdi
         ret
 
 card_put_list:                          ; eax
@@ -669,13 +789,14 @@ card_block:
         jc .value
         mov [card_kind], CV_OWN
         call card_put_list
-        say ',X);'
+        say ')'
         call next_token
         expect K_A
         jmp .kept
 .value: call card_or
         expect K_A
-        say ';'
+        call card_put_id
+        say ');'
         mov [card_kind], CV_ALONE
 .kept:  mov rax, [tok_ptr]              ; its name again, for a moment
         mov ecx, [tok_len]
@@ -691,16 +812,24 @@ card_block:
         push rdi
         cmp [card_kind], CV_OWN
         je .copy
+        push rax
         call card_put_var
-        say '='
+        say '=TO('
+        pop rax
+        call card_site
+        call card_number
         jmp .to
 .copy:  mov [card_own], 1
         push rax
-        say 'PC(&'
+        say 'PC('
+        mov eax, [rsp]
+        call card_site
+        call card_number
+        say ',&'
         pop rax
         call card_put_list
-        say ','
-.to:    pop rdx
+.to:    say ','
+        pop rdx
         mov rax, r13
         call card_front
         jmp .done
@@ -728,66 +857,88 @@ card_block:
         test al, al
         jnz .sized
 .values:
-        say 'PN(&'
+        say 'PN('
         mov eax, [rsp]
-        call card_put_list
-        say ');'
-.one:   say 'PB(&'
+        call .list_of
+        say ')'
+.one:   say 'PB('
         mov eax, [rsp]
-        call card_put_list
+        call .list_of
         say ','
         call card_or
-        say ',X);'
+        call card_put_id
+        say ')'
         cmp [tok], K_A
         jne .one
         jmp .written
-.sized: say 'PG(&'
+.sized: say 'PG('
         mov eax, [rsp]
-        call card_put_list
+        call .list_of
         say ','
         call next_token
         call card_or
         expect K_CLOSE
         expect K_Z
+        call card_put_id
         say ','
         call card_or
-        say ',X);'
+        call card_put_id
+        say ')'
 .written:
         pop r11
         expect K_A
         jmp .done
 .empty: push r11
         call next_token
-        say 'PN(&'
+        say 'PN('
         pop rax
-        call card_put_list
-        say ');'
+        call .list_of
+        say ')'
         expect K_A
         jmp .done
+.list_of:                               ; eax: its site and where it is
+        push rax
+        call card_site
+        call card_number
+        say ',&'
+        pop rax
+        jmp card_put_list
 
 .place: say 'PZ('
         call .which
-        call card_value
+        push rax
+        call card_site
+        call card_number
         say ','
+        pop rax
+        call card_put_list
+        say ','
+        call card_value
+        call card_put_id
         jmp .put
-.more:  say 'PB(&'
+.more:  say 'PB('
         call .which
-.put:   call card_or
-        say ',X);'
+        call .list_of
+.put:   say ','
+        call card_or
+        call card_put_id
+        say ')'
         expect K_A
         jmp .done
 .less:  say 'PJ(&'
         call .which
-        say 'F);'
+        call card_put_list
+        say ',F);'
         expect K_A
         jmp .done
-.which: call next_token
+.which: call next_token                 ; -> eax
         call card_list
         cmp edx, CV_OWN
         jne card_refuse
-        call card_put_list
-        say ','
-        jmp next_token
+        push rax
+        call next_token
+        pop rax
+        ret
 
 .zero:  call next_token
         cmp [tok], K_NAME
@@ -814,16 +965,29 @@ card_block:
         inc [card_tags]
         cmp [card_which], 0
         jne .back
-        say 'R='
+        say 'R=TO(1,'
         call card_or
-        say ';Q=-1;'
+        call card_put_id
+        say ');Q=-1;'
         expect K_A
         jmp .done
-.back:  say '{long r='
+.back:  say '{V('
+        call .own_site
+        say ') r=TO('
+        call .own_site
+        say ','
         call card_or
-        say ';N[2]=TT;return r;}'
+        call card_put_id
+        say ');N[2]=TT;return r;}'
         expect K_A
         jmp .done
+
+.own_site:
+        mov eax, [card_which]
+        shl rax, 4
+        add rax, [card_calls]
+        mov eax, [rax+12]
+        jmp card_number
 
 .if:    call card_if
         jmp .done
@@ -942,19 +1106,28 @@ card_while:                             ; G cond ... TAA
         mov ebx, [card_loops]
         inc [card_loops]
         mov r13, rdi
+        mov eax, [card_inner]           ; what a turn costs: the counts of this loop, without the ones of the loops inside, which pay theirs
+        push rax
+        mov eax, [card_sites]
+        push rax
+        mov [card_inner], 0
         call card_or
         cmp [card_which], 0
         jne .inside
         say '))break;}'
         call card_block
         say 'if(Q<0)break;}'
+        call .price
         push rdi
         say 'if(Q==0||'
         call card_range
         say ')for(;;){if(Q=='
         lea eax, [rbx+1]
         call card_number
-        say ')Q=0;if(Q==0){if(--N[0]<0){P='
+        say ')Q=0;if(Q==0){N[0]-='
+        mov eax, [card_price]
+        call card_number
+        say ';if(N[0]<0){P='
         lea eax, [rbx+1]
         call card_number
         say ';Q=-1;break;}if(*F||!('
@@ -963,8 +1136,12 @@ card_while:                             ; G cond ... TAA
         say '))break;'
         call card_block
         say '}'
+        call .price
         push rdi
-        say 'for(;;){if(W(X)||!('
+        say 'for(;;){if(W('
+        mov eax, [card_price]
+        call card_number
+        say ',X)||!('
 .head:  pop rdx
         mov rax, r13
         call card_front
@@ -972,19 +1149,55 @@ card_while:                             ; G cond ... TAA
         jne card_refuse
         pop r14 r13 rbx
         jmp next_token
+.price: pop rdx                         ; what it says, and the ones of who is outside -> card_price
+        pop rax
+        mov ecx, [card_sites]
+        sub ecx, eax                    ; all of its counts
+        mov eax, ecx
+        sub eax, [card_inner]
+        inc eax
+        mov [card_price], eax
+        pop rax
+        add eax, ecx
+        mov [card_inner], eax
+        jmp rdx
 
 ; ---------------------------------------------------------------- values: the same levels as in adn.asm
 
-card_wrap:                              ; what goes before the value that starts at r13: its letter in al
+; Each one leaves its site in card_id
+
+card_wrap:                              ; ( before the value that starts at r13
         push rdi
-        test al, al
-        jz .open
-        stosb
-.open:  mov byte [rdi], '('
+        mov byte [rdi], '('
         inc rdi
         pop rdx
         mov rax, r13
         jmp card_front
+
+card_open:                              ; al = letter: with the value that starts at r13 a count begins -> ebx = its site
+        push rdi
+        stosb
+        mov byte [rdi], '('
+        inc rdi
+        call card_new_site
+        mov ebx, eax
+        call card_number
+        call card_put_id
+        mov byte [rdi], ','
+        inc rdi
+        pop rdx
+        mov rax, r13
+        call card_front
+        mov byte [rdi], ','
+        inc rdi
+        jmp next_token
+
+card_shut:                              ; and it ends
+        call card_put_id
+        mov byte [rdi], ')'
+        inc rdi
+        mov [card_id], ebx
+        ret
 
 card_or:
         cmp rsp, [stack_limit]
@@ -994,12 +1207,12 @@ card_or:
         call card_and
 .more:  cmp [tok], K_NQ
         jne .end
-        xor eax, eax
         call card_wrap
         say '||'
         call next_token
         call card_and
         say ')'
+        mov [card_id], 0
         jmp .more
 .end:   pop r13
         ret
@@ -1010,12 +1223,12 @@ card_and:
         call card_not
 .more:  cmp [tok], K_C
         jne .end
-        xor eax, eax
         call card_wrap
         say '&&'
         call next_token
         call card_not
         say ')'
+        mov [card_id], 0
         jmp .more
 .end:   pop r13
         ret
@@ -1029,6 +1242,7 @@ card_not:
         say '!('
         call card_not
         say ')'
+        mov [card_id], 0
         ret
 
 card_compare:
@@ -1042,21 +1256,32 @@ card_compare:
         cmp [tok], K_CMP
         jne .end
         mov rbx, [tok_val]
-.have:  xor eax, eax
-        call card_wrap
+.have:  push rdi
+        say 'Q('
+        mov eax, [card_id]
+        call card_number
+        say ','
+        pop rdx
+        mov rax, r13
+        call card_front
+        say ','
         and ebx, 15
         lea rdx, [t_card_signs]
         mov ax, [rdx+rbx*2]
         stosw
+        say ','
         call next_token
         call card_sum
+        call card_put_id
         say ')'
+        mov [card_id], 0
 .end:   pop rbx
         pop r13
         ret
 
 card_sum:
         push r13
+        push rbx
         mov r13, rdi
         call card_product
 .more:  mov al, 'A'
@@ -1065,17 +1290,17 @@ card_sum:
         mov al, 'S'
         cmp [tok], K_JB
         jne .end
-.have:  call card_wrap
-        say ','
-        call next_token
+.have:  call card_open
         call card_product
-        say ',F)'
+        call card_shut
         jmp .more
-.end:   pop r13
+.end:   pop rbx
+        pop r13
         ret
 
 card_product:
         push r13
+        push rbx
         mov r13, rdi
         call card_sign
 .more:  mov al, 'M'
@@ -1087,13 +1312,12 @@ card_product:
         mov al, 'O'
         cmp [tok], K_OJ
         jne .end
-.have:  call card_wrap
-        say ','
-        call next_token
+.have:  call card_open
         call card_sign
-        say ',F)'
+        call card_shut
         jmp .more
-.end:   pop r13
+.end:   pop rbx
+        pop r13
         ret
 
 card_sign:
@@ -1101,10 +1325,17 @@ card_sign:
         jne card_value
         cmp rsp, [stack_limit]
         jb card_refuse
-        call next_token
-        say 'S(0,'
+        push r13
+        push rbx
+        mov r13, rdi
+        mov [card_id], 0
+        say '0L'
+        mov al, 'S'
+        call card_open
         call card_sign
-        say ',F)'
+        call card_shut
+        pop rbx
+        pop r13
         ret
 
 card_value:
@@ -1139,19 +1370,22 @@ card_value:
         add rax, [card_calls]
         push rax
         call add_word
+        call card_new_site
+        mov edx, eax
         pop rax
+        mov [rax+12], edx
 .known: sub rax, [card_calls]
         shr rax, 4
         cmp eax, [card_which]           ; the card does not let a function call itself
         je card_refuse
         test eax, eax
         jz card_refuse
-        push rax
+        mov ebx, eax
         mov byte [rdi], 'f'
         inc rdi
-        pop rax
         call card_number
         say '('
+        xor r13d, r13d                  ; which argument
         call next_token
         expect K_OPEN
 .arg:   cmp [tok], K_CLOSE
@@ -1162,8 +1396,18 @@ card_value:
         call next_token
         jmp .given
 .single:
+        say 'TO(f'
+        mov eax, ebx
+        call card_number
+        say 'a'
+        mov eax, r13d
+        call card_number
+        say ','
         call card_or
+        call card_put_id
+        say ')'
 .given: say ','
+        inc r13d
         cmp [tok], K_COMMA
         jne .arg_end
         call next_token
@@ -1172,10 +1416,17 @@ card_value:
         cmp [tok], K_CLOSE
         jne card_refuse
 .last:  say 'X)'
+        mov eax, ebx
+        shl rax, 4
+        add rax, [card_calls]
+        mov eax, [rax+12]
+        mov [card_id], eax
         pop r13 rbx
         jmp next_token
 .place: call next_token                 ; LF list which
         call card_list
+        push rax
+        call card_site
         push rax
         cmp edx, CV_OWN
         je .own
@@ -1184,15 +1435,24 @@ card_value:
         say 'LC('
         jmp .of
 .either:
-        say 'LB('                       ; it may be lent by who calls, or to it
+        call card_new_site              ; it may be lent by who calls, or to it, and each one has its width
+        mov [rsp], rax
+        say 'LB('
         jmp .of
-.own:   say 'LH('
-.of:    pop rax
+.own:   say 'LO('
+.of:    mov eax, [rsp]
+        call card_number
+        say ','
+        mov eax, [rsp+8]
         call card_put_list
         say ','
         call next_token
         call card_value
-        say ',X)'
+        call card_put_id
+        say ')'
+        pop rax
+        mov [card_id], eax
+        pop rax
         ret
 .length:
         call next_token
@@ -1202,11 +1462,16 @@ card_value:
         pop rax
         call card_put_list
         say '.y'
+        mov [card_id], 0
         jmp next_token
 .name:  call card_known
         jc card_refuse
-        cmp dword [rdx+12], CV_ALONE
-        jne card_refuse
+        test dword [rdx+12], 3
+        jnz card_refuse
+        push rax
+        call card_site
+        mov [card_id], eax
+        pop rax
         call card_put_var
         jmp next_token
 .number:
@@ -1217,6 +1482,11 @@ card_value:
         call card_number
         mov byte [rdi], 'L'
         inc rdi
+        mov rax, [tok_val]
+        shr rax, 31
+        neg rax
+        sbb eax, eax
+        mov [card_id], eax
         jmp next_token
 .group: call next_token
         call card_or
@@ -1294,31 +1564,5 @@ card_hire:
 t_card_signs:                           ; by the condition code of the comparison
         db '    ', '    ', '==!=', '    ', '    ', '    ', '< >=', '<=> '
 t_card_tools:
-        db '#define E(i) e[(i)*64]', 10
-        db '#define U int*F,int*N,__global long*h,__global const long*c', 10
-        db '#define X F,N,h,c', 10
-        db '#define HP(i) h[(long)(i)*64]', 10
-        db 'long A(long a,long b,int*F){long r=(long)((ulong)a+(ulong)b);if(((a^r)&(b^r))<0)*F|=1;return r;}', 10
-        db 'long S(long a,long b,int*F){long r=(long)((ulong)a-(ulong)b);if(((a^b)&(a^r))<0)*F|=1;return r;}', 10
-        db 'long M(long a,long b,int*F){long r=(long)((ulong)a*(ulong)b);if(mul_hi(a,b)!=(r>>63))*F|=1;return r;}', 10
-        db 'int Z(long a,long b,int*F){if(b==0||(b==-1&&a<=-0x7fffffffffffffffL)){*F|=1;return 1;}return 0;}', 10
-        db 'long D(long a,long b,int*F){if(Z(a,b,F))return 0;if(a==(int)a&&b==(int)b&&b!=-1)return (int)a/(int)b;return a/b;}', 10
-        db 'long O(long a,long b,int*F){if(Z(a,b,F))return 0;if(a==(int)a&&b==(int)b&&b!=-1)return (int)a%(int)b;return a%b;}', 10
-        db 'int W(U){if(*F)return 1;if(--N[0]<-N[1]){*F|=2;return 1;}return 0;}', 10
-        db 'int T(int4 l,long i,int*F){if((ulong)(i-1)<(ulong)l.y)return 1;*F|=1;return 0;}', 10
-        db 'long LC(int4 l,long i,U){return T(l,i,F)?c[l.x+(int)i-1]:0;}', 10
-        db 'long LH(int4 l,long i,U){return T(l,i,F)?HP(l.x+(int)i-1):0;}', 10
-        db 'long LB(int4 l,long i,U){return (l.w&1)?LC(l,i,X):LH(l,i,X);}', 10
-        ; room for n of them, with the first ones kept
-        db 'int PR(int4*l,int n,int kept,U){int t=N[2],x=(*l).x;if(n<=(*l).z)return 1;if((*l).z&&x+(*l).z==t)t=x;'
-        db 'if(n>N[3]-t){*F|=4;return 0;}if(t!=x)for(int k=0;k<kept;k++)HP(t+k)=HP(x+k);'
-        db 'N[0]-=kept>>2;(*l).x=t;(*l).z=n;N[2]=t+n;return 1;}', 10
-        db 'void PN(int4*l){(*l).y=0;(*l).w=0;}', 10
-        db 'void PJ(int4*l,int*F){if((*l).w||!(*l).y)*F|=1;else (*l).y--;}', 10
-        db 'void PZ(int4 l,long i,long v,U){if(T(l,i,F))HP(l.x+(int)i-1)=v;}', 10
-        db 'void PB(int4*l,long v,U){int n=(*l).y;if((*l).w){*F|=1;return;}'
-        db 'if(n==(*l).z&&!PR(l,n?2*n:2,n,X))return;HP((*l).x+n)=v;(*l).y=n+1;}', 10
-        db 'void PG(int4*l,long n,long v,U){if(n<1||n>0x3fffffff){*F|=1;return;}if(!PR(l,(int)n,0,X))return;'
-        db 'for(int k=0;k<(int)n;k++)HP((*l).x+k)=v;N[0]-=(int)n>>2;(*l).y=(int)n;(*l).w=2;}', 10
-        db 'void PC(int4*l,int4 s,U){int n=s.y;if(!PR(l,n,0,X))return;'
-        db 'for(int k=0;k<n;k++)HP((*l).x+k)=(s.w&1)?c[s.x+k]:HP(s.x+k);N[0]-=n>>2;(*l).y=n;(*l).w=s.w&2;}', 10, 0
+        file 'placa.cl'
+        db 0
