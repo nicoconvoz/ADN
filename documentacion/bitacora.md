@@ -27,7 +27,8 @@ Con el juez corregido, cinco vueltas más para cada red, alimentada sólo de sus
 - **Las comparaciones de la 1.18.0 quedan sin efecto:** usaban el juez con los agujeros.
 - **La campeona nueva,** con enteros: 90 toques en diez arranques que no se usaron para elegirla, y escapó de los 90. Sin tocarla, nunca fue
   para atrás. Nada a 0,0066, la mitad que la anterior (0,0129), que escapa 23 de 36. Tiene 15 genes en vez de 19.
-- **Es frágil,** y también lo vio Yui: con 15 parientas por neurona en vez de 16, la campeona de la 1.18.0 no escapa nunca.
+- **Es frágil.** Yui vio que la campeona de la 1.18.0 no escapa nunca con 15 parientas por neurona en vez de 16. La nueva tampoco aguanta
+  el cambio, en 18 toques: con 14 casi no nada, con 15 nada a 0,0017 y escapa 10, y con 17 nada a 0,0047 y no escapa ninguno.
 
 ## 1.18.0: el embrión, sembrado (2026-12-28)
 
