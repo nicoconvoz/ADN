@@ -2,6 +2,17 @@
 
 Antes de sembrar, premiar o cruzar: [lecciones de siembra](lecciones-de-siembra.md).
 
+## 1.21.1: la lista del vecino (2026-12-29)
+
+**La 1.21.0 podía contestar mal con `FP`, sin aviso.** Si dos trabajos seguidos recibían listas distintas del mismo largo, de menos de 256 números,
+el segundo calculaba con la lista del primero. Con listas más largas, lo mismo podía pasar si sólo cambiaba el final. `FR` no tenía el error.
+
+Para no mandar dos veces una lista igual, se la compara con la del trabajo anterior. Una instrucción pisaba el largo, y se comparaban menos números de
+los que había. Las pruebas no lo veían porque prestaban siempre la misma lista.
+
+Lo encontró la siembra del positro-Nico, que rehace algunos nados en el procesador: de 256, diferían 94. Con el arreglo, ninguno. La prueba nueva,
+`151_placa_prestadas.adn`, presta listas iguales salvo en un número.
+
 ## 1.21.0: ADN en la placa de video (2026-12-29)
 
 «¿Por qué no podemos compensar con memoria lo que usamos con procesador, o con GPU?» y «hacé ADN para la placa, con letras propias» (Nicolás).
