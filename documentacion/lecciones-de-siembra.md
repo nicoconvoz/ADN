@@ -61,3 +61,5 @@ por segundo. Todo sale de la familia del positro-Nico, el 2026-12-29: lo que dic
 - Si los genes nuevos ayudan por sí solos: unas 3.500 copias no dejaron ninguno, pero con el piso mal puesto.
 - Si alguna mezcla de los cuatro supera el músculo del padre (0,0093).
 - El control en JavaScript, otras cantidades de parientas y los hilos cortados.
+- Si atar 3, 5 o 10 genes para que viajen juntos, con fuerza propia, rinde más que mezclarlos sueltos. Idea de Nicolás. La mezcla gen por gen puede
+  desarmar equipos que funcionan juntos; es una sospecha hasta comparar cuántas crías de cada clase ganan lugar.
