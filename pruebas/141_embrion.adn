@@ -219,6 +219,7 @@ FI codo INT A
 FI nariz INT A
 FI vida INT A
 FI manda INT A
+FI habla INT A
 FI musc INT A
 FI mcodo INT A
 FI mlado INT A
@@ -519,6 +520,7 @@ G sigue
             FB nariz k A
             FB vida (((ia JB 1) BO 7919) OJ 2001 JB 1000) BO 100 A
             FB manda 0 A
+            FB habla 0 A
             Z ia ia BJ 1 A
         TAA
         Z ia 1 A
@@ -641,6 +643,7 @@ G sigue
         Z ia 1 A
         G ia H<= FH neu
             FZ manda ia MI aprieta (LF vida ia) A
+            FZ habla ia LF rasgo (ia BO 9 JB 8) BO LF manda ia A
             Z ia ia BJ 1 A
         TAA
         Z ia 1 A
@@ -650,8 +653,7 @@ G sigue
             Z sale 0 A
             Z k (ia JB 1) BO 16 BJ 1 A
             G k H<= ia BO 16
-                Z ja LF oye k A
-                Z sale sale BJ LF rasgo (ja BO 9 JB 8) BO LF manda ja A
+                Z sale sale BJ LF habla (LF oye k) A
                 Z k k BJ 1 A
             TAA
             Z ad ca JB 4 A
