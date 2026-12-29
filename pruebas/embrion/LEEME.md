@@ -9,6 +9,9 @@
 | `siembra/cables.js`, `siembra/herencia.js`, `siembra/vara.js` | nervios que crecen como cables, y la nota que tenían que superar |
 | `siembra/agua.js`, `siembra/agua_prueba.js` | el cuerpo que se dobla, el agua y su prueba |
 | `siembra/nadar.js` | la carrera de las cinco redes; con `CALDO=1`, las mejores vuelven a la tierra |
+| `siembra/vueltas.js` | más vueltas: cada red se alimenta sólo de sus propias hijas |
+| `siembra/familias.js` | familias de cero, con el mismo tiempo para cada red |
+| `siembra/examen.js` | el último examen, con enteros: arranques nuevos, el toque en cualquier momento y el control sin toque |
 | `siembra/nado_entero.js` | la campeona (`campeona.json`) con enteros, como en ADN |
 | `sin_ventana.js` | saca la ventana del ejemplo, para la prueba 141 |
 | `siembra/prueba.js` | el mismo embrión que ADN, célula por célula, y sus hilos contra el mapa real |

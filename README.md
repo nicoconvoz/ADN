@@ -63,7 +63,7 @@ Los datos pueden ser también los genes de un ser vivo. Este salió del genoma d
 ## Un gusano desde una sola célula
 
 [embrion.adn](ejemplos/embrion.adn) hace crecer un *C. elegans* desde su primera célula: 671 nacen, 113 mueren, y las 558 que quedan tejen sus
-nervios, se estiran y salen nadando. Nadie les dice dónde ir ni cómo moverse.
+nervios, se estiran y salen nadando. Nadie les dice dónde ir ni cómo moverse. Si le tocan la nariz, se echa atrás.
 
 ![Nueve cuadros: el embrión crece, teje sus nervios, se estira y nada](https://nicoconvoz.github.io/ADN/embrion.png)
 
@@ -139,9 +139,9 @@ Si eso te hace sentido y querés empujar:
 
 ## Citar
 
-Astorga, Nicolás. *ADN: un lenguaje de programación con alfabeto propio*. Versión 1.18.0, 2026.
-[10.5281/zenodo.25732865](https://doi.org/10.5281/zenodo.25732865). El DOI de todas las versiones es
-[10.5281/zenodo.25690170](https://doi.org/10.5281/zenodo.25690170), que lleva siempre a la última.
+Astorga, Nicolás. *ADN: un lenguaje de programación con alfabeto propio*. Versión 1.19.0, 2026.
+El DOI de todas las versiones es [10.5281/zenodo.25690170](https://doi.org/10.5281/zenodo.25690170), que lleva siempre a la
+última.
 
 ## Licencia
 

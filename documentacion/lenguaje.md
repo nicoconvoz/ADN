@@ -634,8 +634,8 @@ usan `math/big`.
 ## El embrión
 
 [embrion.adn](../ejemplos/embrion.adn) hace crecer un gusano, *C. elegans*, desde su primera célula, hasta que nada. Nadie le dice a ninguna
-célula dónde ir, ni al gusano cómo moverse. Un clic le toca la nariz y se echa atrás unas dos de cada tres
-veces, según el momento del coletazo; la barra espaciadora lo frena.
+célula dónde ir, ni al gusano cómo moverse. Un clic le toca la nariz y se echa atrás; la barra
+espaciadora lo frena.
 
 | Qué | De dónde sale |
 |---|---|
@@ -643,14 +643,14 @@ veces, según el momento del coletazo; la barra espaciadora lo frena.
 | Cuándo | 43 horas: la familia de la célula y cuántas divisiones lleva |
 | En qué lugar | de partirse y empujar; siete genes que encontró la suerte entre 1.249 embriones |
 | Los nervios | un solo gen: cada neurona se ata a sus 16 parientas más cercanas. Los 1.978 hilos que se ven son los que la hacen nadar |
-| Qué es cada neurona | 19 genes: cada división de su camino le deja algo, como sentir el doblez del cuerpo o mover músculos |
+| Qué es cada neurona | 15 genes: cada división de su camino le deja algo, como sentir el doblez del cuerpo o mover músculos |
 
 El parentesco es una cuenta corta. Cada célula guarda su camino en un número: al partirse, una hija lleva el doble y la otra, el doble más 1.
 Entre dos células, el número más grande se parte a la mitad hasta que son iguales; los pasos que tardó son el parentesco.
 
 **Cómo nada.** Las neuronas sienten cuánto se dobla el cuerpo y mueven los músculos, y los músculos lo doblan: el círculo se cierra solo. El
 agua frena más de costado que de punta, y para algo tan chico no hay envión: un aleteo parejo no lo mueve. La suerte encontró una onda que va
-de la mitad a la cola.
+de la mitad a la cola, algo más de una por segundo.
 
 **Cuánto se parece al gusano real:**
 
@@ -660,4 +660,4 @@ de la mitad a la cola.
   serían 12.
 - **Los músculos:** quedaron casi todos en la mitad de atrás. En el real llegan a la cabeza.
 - **El nado:** es de nuestro gusano, no del real. La fuerza y los tiempos de los músculos son criterio. Avanza un largo de su cuerpo en unos
-  80 segundos.
+  150 segundos. Tocado en 90 momentos, se echó atrás las 90 veces, y sin tocarlo, ninguna.

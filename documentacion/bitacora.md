@@ -1,6 +1,6 @@
 # Bitácora
 
-## Sin publicar: tres agujeros en el juez del nado (2026-12-28)
+## 1.19.0: tres agujeros en el juez del nado (2026-12-28)
 
 Se sembraron más vueltas para que el gusano fuera más rápido. Salió uno un 45 % más veloz que «escapaba siempre», y no era cierto.
 
@@ -12,6 +12,22 @@ Se sembraron más vueltas para que el gusano fuera más rápido. Salió uno un 4
 - **La película mostraba otra red,** también señalado por Yui: tejía tres hilos por neurona y nadaba con 16. Se calculaban por separado.
   Ahora se teje una sola vez, y esos 1.978 hilos son los que nadan. Los 500 pasos dan lo mismo, número por número.
   De ésos existen en el gusano real 18 de cada 100, contra 25 de los tres primeros y 12 por suerte.
+
+Con el juez corregido, cinco vueltas más para cada red, alimentada sólo de sus propias hijas. Doce arranques nuevos:
+
+| Red | Nada, largos por segundo | Huye | Escapa |
+|---|---|---|---|
+| libre | 0,0063 | 0,0033 | 12 de 12 |
+| parientas | 0,0059 | 0,0027 | 12 de 12 |
+| mapa del gusano real | 0,0031 | 0,0001 | 12 de 12 |
+| cercanas | 0,0017 | 0,0014 | 12 de 12 |
+
+- **Ninguna gana con pruebas.** De seis familias nacidas de cero, escapan siempre 2 con parientas y 4 con el mapa real. La diferencia entre
+  redes puede ser suerte de la familia.
+- **Las comparaciones de la 1.18.0 quedan sin efecto:** usaban el juez con los agujeros.
+- **La campeona nueva,** con enteros: 90 toques en diez arranques que no se usaron para elegirla, y escapó de los 90. Sin tocarla, nunca fue
+  para atrás. Nada a 0,0066, la mitad que la anterior (0,0129), que escapa 23 de 36. Tiene 15 genes en vez de 19.
+- **Es frágil,** y también lo vio Yui: con 15 parientas por neurona en vez de 16, la campeona de la 1.18.0 no escapa nunca.
 
 ## 1.18.0: el embrión, sembrado (2026-12-28)
 

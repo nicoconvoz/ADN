@@ -214,7 +214,7 @@ FII p (270, 400) Z 0 A
 # 15 el lomo, 16 la cabeza), si ese paso es 0 o 1, qué le deja y cuánto. Le deja: 1 mandar, 2 a 4 sentir el doblez (acá, adelante, atrás),
 # 5 estar despierta, 6 sentir el toque, 7 mover músculos, 8 ser lenta, 9 oírse a sí misma. Los encontró la suerte; el juez fue el agua, y las
 # mejores de cada siembra volvieron a la tierra para la siguiente, idea de Nicolás
-FII genes (8 1 9 (JB 1)) (6 0 8 (JB 6)) (6 0 2 (JB 6)) (6 0 8 (JB 9)) (7 0 1 (JB 5)) (13 0 6 9) (13 0 4 9) (6 0 8 (JB 5)) (3 1 5 (JB 5)) (3 1 5 4) (7 0 1 (JB 1)) (0 1 3 3) (13 0 4 1) (0 1 3 2) (9 0 7 5) (9 0 7 9) (5 1 7 5) (0 0 2 4) (15 0 5 (JB 2)) A
+FII genes (12 1 3 3) (10 0 3 (JB 9)) (7 0 6 (JB 9)) (7 0 6 (JB 9)) (0 0 5 7) (8 1 8 1) (7 0 7 9) (7 0 7 9) (13 1 6 3) (0 1 7 2) (3 1 1 (JB 9)) (0 1 4 1) (0 1 4 5) (5 0 3 6) (4 1 2 (JB 9)) A
 FI neu INT A
 FI rasgo INT A
 FI oye INT A
@@ -488,7 +488,7 @@ G sigue
                 Z k k BJ 1 A
             TAA
             Z ga 1 A
-            G ga H<= 19
+            G ga H<= 15
                 Z donde LF genes (ga, 1) A
                 Z va LF camino i A
                 Z tiene 0 A
@@ -918,7 +918,7 @@ G sigue
         TAA
         Z i i BJ 1 A
     TAA
-    # los hilos, por delante de todo lo apagado
+    # los hilos, por delante de todo lo apagado: los que se están tejiendo, encendidos, y los demás a media luz
     Z q 1 A
     S rayos P si T Z q FH hilo BJ 1 A TAA
     G q H<= FH hilo
@@ -933,9 +933,11 @@ G sigue
         S JB df H> m T Z m JB df A TAA
         S dc H> m T Z m dc A TAA
         S JB dc H> m T Z m JB dc A TAA
+        Z color 5584154 A
+        S q H> FH hilo JB 100 T Z color 16752720 A TAA
         Z k 0 A
         G k H<= m
-            FZ p (f BJ df BO k JO m, c BJ dc BO k JO m) 100663296000 BJ 16752720 A
+            FZ p (f BJ df BO k JO m, c BJ dc BO k JO m) 100663296000 BJ color A
             Z k k BJ 1 A
         TAA
         Z q q BJ 1 A
