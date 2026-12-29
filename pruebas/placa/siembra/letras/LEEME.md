@@ -1,0 +1,25 @@
+# Los genes con las letras de ADN
+
+Idea de Nicolás: hasta acá un gen sólo sumaba un número. Que use todas las letras del lenguaje.
+
+**Primero la genética, después el movimiento** (Nicolás). Las letras trabajan mientras se arma el cuerpo, una sola vez, y el nado queda como estaba.
+Cada gen con letra toma dos cosas, hace lo suyo y cambia un rasgo: `[3.1 habla: dobla BO parte x20]` dice que, en las neuronas con la marca 3.1, a lo
+que habla se le suma el 20 % de lo que siente al doblarse multiplicado por la parte del cuerpo donde está.
+
+| Letras | Qué hacen |
+|---|---|
+| `BJ` `JB` `BO` `JO` `OJ` `RZ` | cuentas; una que tendría que dividir por cero se queda callada |
+| `H<` `H>` `H==` `P` | comparan |
+| `C` `NQ` `P` adelante | y, o, no |
+| `S` | si lo primero pasa de cero, lo segundo |
+| `Z` | copia: el rasgo se acerca a lo que mira |
+
+Puede mirar un número fijo, los nueve rasgos de esa neurona, en qué parte del cuerpo está, si está en la nariz, de qué costado, y los nueve rasgos de su
+parienta más cercana. Todas miran el cuerpo que dejaron las sumas, así que el orden no importa.
+
+- `siembra_letras.adn` siembra con `FP`, sin programa aparte para la placa. Lee `casa.txt` y `libro.txt`. La mitad de cada camada trae una, tres, cinco o
+  diez letras nuevas; la otra mitad mezcla como siempre.
+- **Control:** 128 cuerpos con las 15 letras, armados también en JavaScript, dan iguales número por número (`ver_arma.js` y `ver.js`). La jefa,
+  que no tiene letras, da lo mismo que en la siembra anterior.
+- `en_la_neurona.adn` es el primer intento: las letras en la cuenta de cada neurona, en cada paso del nado. Las respuestas eran correctas, pero
+  una tanda pasaba de unos 7 a 28 segundos. Se guarda por si un día hace falta un reflejo que dependa de lo que pasa al nadar.
