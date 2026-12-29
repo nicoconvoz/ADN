@@ -38,3 +38,17 @@ para saber qué tamaño pide cada cuenta, y escribe el programa de la placa. Cad
 - **Falta:** pasar el traductor al compilador, en FASM, con la fila `FP`.
 
 Repetirlo: `node escribe.js 512`, `copy nado.cl nado_limpio.cl`, `node tira.js`, armar `corre.asm`, correrlo y `node lee.js`.
+
+## La siembra en la placa
+
+En [siembra](siembra/). `siembra_placa.adn` cruza y juzga; `puente.asm` le pasa los nados a la placa. El programa dicta por la pantalla y duerme con
+el centinela hasta que cambia `nados.txt`: nadie da vueltas esperando, y si el puente se cierra, el programa se cierra con él.
+
+- Cada camada tiene 1.280 crías; en el procesador eran 121. Nadan todas desde dos comienzos y 53 van a la final, con 48.
+- **La aduana:** en cada tanda ADN rehace un nado al azar en el procesador y frena si difiere en un número. También rehace los que avisan que se
+  pasaron del tamaño.
+- **La revancha:** la de mejor nota rinde en cada camada el examen de la corona junto al jefe, desde los mismos comienzos nuevos.
+- 1.280 y 53 llenan justo una tanda de 2.560 nados. El reparto por tercios entre genes sueltos, combos nuevos y biblioteca es criterio.
+
+Correrlo: compilar `siembra_placa.adn` como `siembra.exe`, armar `puente.asm` como `placa.exe`, y abrir `placa.exe` en esta carpeta. Los `b0.bin` a
+`b5.bin` son los cables del gusano; los escribe `escribe.js`.
