@@ -1,5 +1,7 @@
 # Bitácora
 
+Antes de sembrar, premiar o cruzar: [lecciones de siembra](lecciones-de-siembra.md).
+
 ## Sin publicar: el positro-Nico (2026-12-29)
 
 Nicolás pidió buscar a los que sienten la nariz, cruzarlos, y mezclarlos con los que avanzan y los que van para atrás. Los programas, el camino

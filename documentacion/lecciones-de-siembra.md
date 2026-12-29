@@ -1,0 +1,63 @@
+# Lecciones de siembra
+
+Lo que se aprendió criando al positro-Nico, con el error que lo enseñó. Leer antes de sembrar, premiar o cruzar. Las velocidades están en largos
+por segundo. Todo sale de la familia del positro-Nico, el 2026-12-29: lo que dice «sospecha» no está medido.
+
+## Antes de empezar
+
+- [ ] ¿El premio mide lo que se busca, o algo más fácil que se le parece?
+- [ ] ¿El piso de lo que no se premia tiene margen?
+- [ ] ¿Quién sale cuando entra uno nuevo, y qué se pierde con él?
+- [ ] ¿Un gusano conocido da exactamente el mismo número en el programa nuevo?
+- [ ] ¿La familia entera se guarda sola?
+
+## El premio
+
+| Qué se hizo | Qué pasó | Regla |
+|---|---|---|
+| Premiar nado × reversa | La reversa se plantó: 0,00922 en la tanda 84 y 0,00918 en la 99. Le alcanzaba con nadar más | El premio se va por el camino fácil |
+| Premiar sólo el nado, con piso para la reversa | +0,00033 en 8 tandas; antes, +0,00027 en 21 | Un premio por vez avanza más rápido |
+| Premiar sólo la huida con pared | En 5 vueltas la reversa propia cayó de 0,0094 a 0,0087 en uno, y de 0,0090 a 0,0077 en otro | Lo que no se premia ni se cuida, se pierde |
+| Premiar músculo y pared juntos | Se recuperó el músculo y la pared siguió subiendo | Si importan las dos, las dos van en la nota |
+
+## El piso
+
+- **Un piso sin margen frena.** Al reiniciar, el piso de la reversa pasó sin querer de 0,009255 a 0,009270. Hubo 1 mejora en 25 tandas; con el piso
+  en su lugar, 7 en 25.
+- En 7 de 21 tandas había una copia más rápida que se tiraba por perder una pizca de reversa.
+- El que todavía no llega al piso no puede bajar de lo suyo, pero sigue en juego.
+
+## La diversidad
+
+- **Los genes para una sola célula abrieron camino.** Al apagar las 211 neuronas de a una, 170 casi no cambiaban nada: los genes sólo les
+  hablaban a grupos.
+- **Los que ganan juntan lo aprendido.** Muchas mejoras aparecieron sólo al sumar varias copias.
+- **Un gen vale según con quién está.** El que más había subido la reversa (célula 126) después desapareció, y la reversa siguió subiendo.
+- **Una familia de iguales rescata al peor.** Un hijo que no nadaba nada llegó a jefe tres vueltas después, sin volver a nacer.
+- **No echar al de peor nota: echar al que más se parece.** Con doce sillas y afuera el peor, en 20 camadas los genes distintos cayeron de 75 a 15
+  y salieron los cuatro originales, con el músculo del padre. Con los originales fijos y afuera el más parecido, en la camada 5 siguen los 75, y el
+  récord llegó en la 4.
+- **«Se agotó» se demuestra con la cuenta.** Con 75 genes distintos hay 85.002.596.691.653.613.846.528 combinaciones y se habían probado unas 2.400.
+  Lo agotado era la mesa, no el mazo.
+
+## El mundo
+
+- **El toque era sólo una señal:** no había nada delante de la nariz. Con una pared que empuja lo justo para que no pase, los mismos gusanos huyen
+  unas ocho veces más, medido desde el toque.
+- **La pared regala una parte.** El mismo gusano sin sentir nada consigue cerca de la mitad, de puro rebote. Siempre medir también al ciego.
+- **Si cambia el mundo, cambia la vara:** los números con pared y sin pared no se comparan.
+- **Medir desde el instante del toque.** Medio segundo después, el empujón ya pasó.
+
+## El oficio
+
+- Al cambiar un programa, primero medir a un gusano conocido: tiene que dar el mismo número exacto.
+- Comparar siempre en comienzos nuevos además de los 32 fijos; los que eligieron a uno no sirven para examinarlo.
+- No correr dos siembras pesadas a la vez: la máquina se traba.
+- Guardar la familia entera, no sólo al jefe. Dos hijos se perdieron por eso.
+- Un tramo quieto no es un freno: dos veces se dio por frenado y saltó en el siguiente.
+
+## Lo que falta comprobar
+
+- Si los genes nuevos ayudan por sí solos: unas 3.500 copias no dejaron ninguno, pero con el piso mal puesto.
+- Si alguna mezcla de los cuatro supera el músculo del padre (0,0093).
+- El control en JavaScript, otras cantidades de parientas y los hilos cortados.
