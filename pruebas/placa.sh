@@ -6,7 +6,7 @@ cd "$(dirname "$0")" || exit 2
 adn=../compilador/adn.exe
 sal=$(mktemp -d); trap 'rm -rf "$sal"' EXIT
 mal=0
-for f in 14[4-6]_placa*.adn; do
+for f in 14[4-9]_placa*.adn; do
   n=${f%.adn}
   "$adn" "$f" "$(cygpath -w "$sal/$n.exe")" </dev/null >/dev/null || { echo "MAL $n -> compile"; mal=1; continue; }
   ADN_PLACA_DICE=1 timeout 40 "$sal/$n.exe" </dev/null >"$sal/con" 2>"$sal/dice"; a=$?

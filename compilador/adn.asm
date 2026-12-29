@@ -3557,6 +3557,8 @@ card_which  dd ?
 card_loops  dd ?
 card_tags   dd ?
 card_mark   dd ?
+card_kind   dd ?
+card_own    dd ?
 align 8
 card_rows   dq ?
 card_funcs  dq ?
@@ -3564,6 +3566,8 @@ card_calls  dq ?
 card_vars   dq ?
 card_aside  dq ?
 card_start  dq ?
+card_heads  dq ?
+card_heads_end dq ?
 card_stack  dq ?
 card_bytes  dq ?
 nhired      dd ?                ; from here on, see cortes.inc

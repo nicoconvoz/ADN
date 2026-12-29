@@ -340,9 +340,12 @@ remero; hay tantos remeros despiertos como procesadores. Hay un ejemplo en [reme
 `FP partes INT A` declara una fila igual a la de `FR`, pero sus trabajos los hace la placa de video, miles a la vez. `FB`, `LF`,
 `FH` y `FL` se escriben igual. Quien programa decide a dónde va cada fila; el compilador no lo cambia por su cuenta.
 
-- **La placa hace los trabajos hechos de cuentas:** reciben `INT` o `LOG`, responden `INT` o `LOG`, y usan `Z`, `W`, `I`, `S`, `G`,
-  `TAG`, las cinco operaciones, comparaciones, `C`, `NQ`, `P` y otras funciones iguales a ésas que no se llamen a sí mismas.
-- **Lo demás lo hacen los remeros, sin avisar y con la misma respuesta:** textos, decimales, listas, `V`, números que pasan de 64
+- **La placa hace los trabajos hechos de cuentas y de listas:** reciben `INT`, `LOG` o listas de ellos (`FI`), responden `INT` o `LOG`, y
+  usan `Z`, `W`, `I`, `S`, `G`, `TAG`, las cinco operaciones, comparaciones, `C`, `NQ`, `P` y otras funciones iguales a ésas que no se
+  llamen a sí mismas. Con listas: `FI`, `LF`, `FZ`, `FB`, `FJ`, `FH` y la copia con `Z`.
+- **El lugar para las listas se ajusta solo:** cada trabajo empieza con poco, y si no le alcanza vuelve a empezar con el doble. Una lista
+  prestada viaja una sola vez aunque la usen miles de trabajos seguidos.
+- **Lo demás lo hacen los remeros, sin avisar y con la misma respuesta:** textos, decimales, matrices, una lista como respuesta, `V`, números que pasan de 64
   bits o una computadora sin placa. Un error, como dividir por cero, se dice igual y con su línea.
 - **Los trabajos se juntan** y salen todos cuando se pide la primera respuesta, con `FL`, o cuando termina quien los pidió.
 - **La pantalla no se traba:** un trabajo largo va por tramos, y entre uno y otro la placa atiende a los demás programas.
@@ -353,6 +356,8 @@ remero; hay tantos remeros despiertos como procesadores. Hay un ejemplo en [reme
   |---|---|---|
   | 10.240 partes, 6.960 millones de vueltas | 12,1 s | 5,1 s |
   | 5.120 partes, 284 millones de vueltas | 0,5 s | 1,1 s |
+  | 2.560 redes de 300 neuronas con listas, 200 pasos | 8,2 s | 2,2 s |
+  | las mismas redes, 20 pasos | 0,9 s | 0,9 s |
 
   Si otro programa usa la placa a la vez, se reparte: con otro trabajando, el primero tardó 20 s.
 - `ADN_PLACA=0` en el entorno la apaga, y `ADN_PLACA_DICE=1` muestra por el canal de errores cuántos trabajos hizo.

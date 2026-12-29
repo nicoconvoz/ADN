@@ -1,0 +1,226 @@
+# listas en la placa: prestadas, propias, que crecen, con tamaño, copiadas y prestadas a otra función; lo mismo que con remeros
+# espera: criba 200 0
+# espera: baraja 200 0
+# espera: pila 200 0
+# espera: ventana 200 0
+# espera: ida y vuelta 60 0
+# espera: 25 1229 1000000000000000000000000000001 si 7
+
+# cuántos primos hay hasta n, con una lista con tamaño
+M criba
+L n INT A
+FI tacha (n BJ 1) Z no A
+Z total 0 A
+Z i 2 A
+G i H<= n
+    S P LF tacha i T
+        Z total total BJ 1 A
+        Z k i BO i A
+        G k H<= n
+            FZ tacha k si A
+            Z k k BJ i A
+        TAA
+    TAA
+    Z i i BJ 1 A
+TAA
+TAG total A
+
+# una lista prestada que se copia para cambiarla
+M baraja
+L cartas FI INT, semilla INT A
+Z mano cartas A
+Z s semilla A
+Z i FH mano A
+G i H> 1
+    Z s (s BO 1103515245 BJ 12345) OJ 2147483648 A
+    Z j s OJ i BJ 1 A
+    Z guarda LF mano i A
+    FZ mano i LF mano j A
+    FZ mano j guarda A
+    Z i i JB 1 A
+TAA
+Z huella 0 A
+Z i 1 A
+G i H<= FH mano
+    Z huella (huella BO 31 BJ LF mano i BO 7 BJ LF cartas i) OJ 1000003 A
+    Z i i BJ 1 A
+TAA
+TAG huella A
+
+# crece, se achica y se vacía en cada vuelta
+M pila
+L n INT, marcas FI LOG A
+FI p INT A
+Z huella 1 A
+Z v 0 A
+G v H< 6
+    FI usada 3 (v BJ 1) v A
+    Z i 0 A
+    G i H< n BO v
+        FB p i BO v BJ LF usada (i OJ 3 BJ 1) A
+        S LF marcas (i OJ FH marcas BJ 1) T FJ p A TAA
+        Z i i BJ 1 A
+    TAA
+    Z huella (huella BO 131 BJ FH p) OJ 1000003 A
+    G FH p H> 0
+        Z huella (huella BO 31 BJ LF p (FH p)) OJ 1000003 A
+        FJ p A
+    TAA
+    Z v v BJ 1 A
+TAA
+TAG huella A
+
+# una función a la que se le prestan listas, y que arma las suyas cada vez
+M medio
+L datos FI INT, desde INT, ancho INT A
+FI orden INT A
+Z i desde A
+G i H< desde BJ ancho
+    FB orden LF datos ((i JB 1) OJ FH datos BJ 1) A
+    Z j FH orden A
+    G j H> 1 C LF orden j H< LF orden (j JB 1)
+        Z guarda LF orden j A
+        FZ orden j LF orden (j JB 1) A
+        FZ orden (j JB 1) guarda A
+        Z j j JB 1 A
+    TAA
+    Z i i BJ 1 A
+TAA
+TAG LF orden (ancho JO 2 BJ 1) A
+
+M ventana
+L datos FI INT, ancho INT A
+FI propia INT A
+Z i 1 A
+G i H<= FH datos
+    FB propia MI medio (datos, i, ancho) A
+    Z i i BJ 1 A
+TAA
+TAG MI medio (propia, 1, FH propia) BO 1000 BJ MI medio (datos, 3, 5) A
+
+# la función que llama necesita muchas vueltas seguidas, y mientras tanto la lista cambia
+M larga
+L n INT A
+Z t 0 A
+Z i 0 A
+G i H< n
+    Z t (t BO 7 BJ i) OJ 1009 A
+    Z i i BJ 1 A
+TAA
+TAG t A
+
+M vuelve
+L n INT A
+FI x (5) Z 1 A
+Z i 0 A
+G i H< 12
+    Z d i OJ 5 BJ 1 A
+    FZ x d LF x d BJ MI larga (n BO i) A
+    Z i i BJ 1 A
+TAA
+TAG LF x 1 BO 3 BJ LF x 2 BO 5 BJ LF x 5 A
+
+M primero
+L datos FI INT A
+TAG LF datos 1 A
+
+M suelto
+L datos FI INT, i INT A
+TAG LF datos i BJ FH datos A
+
+M alguna
+L datos FI LOG A
+TAG LF datos 2 A
+
+M compara
+L nombre TX, a FI INT, b FI INT A
+Z distintos 0 A
+Z i 1 A
+G i H<= FH a
+    S LF a i P LF b i T Z distintos distintos BJ 1 A TAA
+    Z i i BJ 1 A
+TAA
+V nombre, FH b, distintos A
+TAG A
+
+M principal
+FI cartas INT A
+Z i 1 A
+G i H<= 52
+    FB cartas i BO i OJ 53 A
+    Z i i BJ 1 A
+TAA
+FI marcas no no si no si A
+
+FR ar INT A
+FP ap INT A
+FR br INT A
+FP bp INT A
+FR cr INT A
+FP cp INT A
+FR dr INT A
+FP dp INT A
+FR er INT A
+FP ep INT A
+Z i 1 A
+G i H<= 200
+    FB ar MI criba (i BO 17) A
+    FB ap MI criba (i BO 17) A
+    FB br MI baraja (cartas, i) A
+    FB bp MI baraja (cartas, i) A
+    FB cr MI pila (i, marcas) A
+    FB cp MI pila (i, marcas) A
+    FB dr MI ventana (cartas, i OJ 9 BO 2 BJ 1) A
+    FB dp MI ventana (cartas, i OJ 9 BO 2 BJ 1) A
+    S i H<= 60 T
+        FB er MI vuelve (i BO 300) A
+        FB ep MI vuelve (i BO 300) A
+    TAA
+    Z i i BJ 1 A
+TAA
+FI ra INT A
+FI rb INT A
+FI pa INT A
+FI pb INT A
+FI ca INT A
+FI cb INT A
+FI va INT A
+FI vb INT A
+FI ea INT A
+FI eb INT A
+Z i 1 A
+G i H<= 200
+    FB ra LF ar i A
+    FB rb LF ap i A
+    FB pa LF br i A
+    FB pb LF bp i A
+    FB ca LF cr i A
+    FB cb LF cp i A
+    FB va LF dr i A
+    FB vb LF dp i A
+    S i H<= 60 T
+        FB ea LF er i A
+        FB eb LF ep i A
+    TAA
+    Z i i BJ 1 A
+TAA
+MI compara ("criba", ra, rb) A
+MI compara ("baraja", pa, pb) A
+MI compara ("pila", ca, cb) A
+MI compara ("ventana", va, vb) A
+MI compara ("ida y vuelta", ea, eb) A
+
+FP uno INT A
+FB uno MI criba (100) A
+FB uno MI criba (10000) A
+FI enormes 1000000000000000000000000000001 2 A
+FB uno MI primero (enormes) A
+# casi todo en 0: en memoria se guarda sólo lo escrito
+FI vacia (1000) Z 0 A
+FZ vacia 900 JB 993 A
+FB uno MI suelto (vacia, 900) A
+FP dos LOG A
+FI par no si A
+FB dos MI alguna (par) A
+V LF uno 1, LF uno 2, LF uno 3, LF dos 1, LF uno 4 A
+TGA
