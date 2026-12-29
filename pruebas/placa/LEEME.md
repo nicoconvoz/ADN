@@ -19,3 +19,22 @@ FASM, con el OpenCL que ya trae Windows con el controlador.
 - **Falta medir** el cuerpo y el agua del gusano, que usan números de más de 64 bits.
 
 Armar: `INCLUDE=<fasm>/INCLUDE fasm placa.asm placa.exe`.
+
+## El gusano entero
+
+En [gusano](gusano/) hay un borrador de traductor. Lee las funciones del positro-Nico como están escritas en ADN, las corre con números sin límite
+para saber qué tamaño pide cada cuenta, y escribe el programa de la placa. Cada cuenta usa 32, 64 o 192 bits, según lo que necesita.
+
+| 2026-12-29 | Nados por segundo | Contra la siembra |
+|---|---|---|
+| Siembra en el procesador, cuatro remeros | 50 | 1 |
+| Placa, 2.560 nados a la vez (3,75 s) | 680 | 13 veces |
+
+- **Idéntico:** los 32 nados de la jefa coinciden uno por uno, y los promedios de los 16 gusanos son los de la siembra.
+- De 483 cuentas, 96 pasan de 62 bits; la más grande pide 146.
+- Un nado solo tarda lo mismo que 2.560: conviene mandar todo junto.
+- **Dos cuidados con el compilador de la placa:** los números anchos van en vectores y no en estructuras, y todas las listas de una función van en
+  una sola tira. De la otra manera daba resultados equivocados sin avisar.
+- **Falta:** pasar el traductor al compilador, en FASM, con la fila `FP`.
+
+Repetirlo: `node escribe.js 512`, `copy nado.cl nado_limpio.cl`, `node tira.js`, armar `corre.asm`, correrlo y `node lee.js`.

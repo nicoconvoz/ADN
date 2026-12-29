@@ -67,3 +67,9 @@ por segundo. Todo sale de la familia del positro-Nico, el 2026-12-29: lo que dic
 - El control en JavaScript, otras cantidades de parientas y los hilos cortados.
 - Si atar 3, 5 o 10 genes para que viajen juntos, con fuerza propia, rinde más que mezclarlos sueltos. Idea de Nicolás. La mezcla gen por gen puede
   desarmar equipos que funcionan juntos; es una sospecha hasta comparar cuántas crías de cada clase ganan lugar.
+
+## La placa
+
+- **Comparar siempre contra el procesador, valor por valor.** El programa de la placa se armó sin quejas y daba mal dos veces; se encontró mirando
+  661 variables en el mismo paso.
+- **Mandar muchos nados juntos:** 2.560 tardan lo mismo que uno.
