@@ -2131,6 +2131,8 @@ sentences:
         mov eax, ROW_DIMS
         cmp [tok], K_FR
         je .shape
+        cmp [tok], K_FP
+        je .shape
         mov eax, BOX_DIMS
         cmp [tok], K_FS
         jne .end
@@ -3063,6 +3065,7 @@ T_ROW = ROW_DIMS shl 8
 T_BOX = BOX_DIMS shl 8
 K_TAKEN = K_WORD+48              ; both only written by cortes.inc
 K_CALM = K_WORD+49
+K_FP = K_WORD+50                 ; a row for the card. For now the rowers do it
 K_EXACT = K_WORD+42             ; the JO of the decimals, inside the compiler
 
 align 8
@@ -3071,7 +3074,7 @@ words:
         word_list 'TAG',K_TAG, 'TGA',K_TGA, 'M',K_M, 'L',K_L, 'T',K_T, 'Y',K_Y, 'X',K_X, 'A',K_A
         word_list 'C',K_C, 'P',K_P, 'KR',K_KR, 'DE',K_DE, 'NQ',K_NQ, 'BJ',K_BJ, 'JB',K_JB
         word_list 'BO',K_BO, 'JO',K_JO, 'OJ',K_OJ, 'OB',K_OB, 'TAA',K_TAA, 'INT',K_INT, 'TX',K_TX, 'LOG',K_LOG
-        word_list 'DEC',K_DEC, 'RZ',K_RZ, 'FW',K_FW, 'FZ',K_FZ, 'FB',K_FB, 'FJ',K_FJ, 'FH',K_FH, 'LF',K_LF, 'FR',K_FR, 'FS',K_FS, 'LOGAR',K_PENDING, 'FIN',K_FIN
+        word_list 'DEC',K_DEC, 'RZ',K_RZ, 'FW',K_FW, 'FZ',K_FZ, 'FB',K_FB, 'FJ',K_FJ, 'FH',K_FH, 'LF',K_LF, 'FR',K_FR, 'FS',K_FS, 'FP',K_FP, 'LOGAR',K_PENDING, 'FIN',K_FIN
         dq 0
 noisy_routines:
         dw B_EXIT, B_INT, B_TEXT, B_LOG, B_SPACE, B_LINE, B_READ_INT, B_READ_TEXT, B_READ_LOG, B_SHOW, B_READ_DEC, B_TEXT_DEC
