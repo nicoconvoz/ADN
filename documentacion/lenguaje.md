@@ -363,12 +363,17 @@ remero; hay tantos remeros despiertos como procesadores. Hay un ejemplo en [reme
   | las mismas redes, 20 pasos | 0,9 s | 0,9 s |
   | 2.560 nados del gusano entero, con cuentas de hasta 146 bits, la primera vez | 44 s | 43 s |
   | otros 2.560 nados en el mismo programa | 42 s | 7 s |
+  | los primeros 2.560, al abrir el programa otra vez | 44 s | 11 s |
 
-  La primera vez de los nados incluye explorar y armar el programa a medida, unos 36 s. Para una sola tanda empata; desde la segunda gana.
-  Los 42 s son los 44 sin el arranque del programa.
+  La primera vez de los nados incluye explorar y armar el programa a medida, unos 32 s. Los 42 s son los 44 sin el arranque del programa.
 
   Si otro programa usa la placa a la vez, se reparte: con otro trabajando, el primero tardó 20 s.
-- `ADN_PLACA=0` en el entorno la apaga, y `ADN_PLACA_DICE=1` muestra por el canal de errores cuántos trabajos hizo, cuántas exploraciones y cuánto tardó.
+- **Lo armado queda guardado** en un archivo al lado del programa: `nado.exe` deja `nado.exe.placa`, y la próxima vez no se explora ni se
+  arma de nuevo. El del nado pesa 1,6 MB. Sólo se usa si es de esta placa, de este controlador y de esa misma función; al recompilar se
+  vuelve a armar lo que cambió. Se puede borrar cuando se quiera: si falta, está dañado o no hay permiso para escribirlo, el programa
+  tarda más y responde lo mismo.
+- `ADN_PLACA=0` en el entorno la apaga, y `ADN_PLACA_DICE=1` muestra por el canal de errores cuántos trabajos hizo, cuántas exploraciones, cuánto
+  tardó y cuántos programas armados trajo del disco.
 
 ### Saludos
 

@@ -32,6 +32,8 @@ C_NAME_LEN = 8
 C_TEXT = 16                     ; its translation, 0 = there is none
 C_TEXT_LEN = 24
 C_PLACE = 28                    ; and where it is with the texts of the program
+CT_BACK = 8                     ; of a translation, as in placa.inc
+CT_COUNT = 12
 C_ENTRY = 32
 
 card_say:                               ; the text after the call -> rdi
@@ -284,6 +286,8 @@ card_translate:
         call card_front
         ; and before all, for who builds it: CT_*
         push rdi
+        xor eax, eax
+        stosq                           ; CT_BACK and CT_COUNT, later
         mov eax, [card_own]
         stosd
         mov eax, [card_sites]
@@ -1501,8 +1505,21 @@ card_value:
 
 ; ---------------------------------------------------------------- with the rest of the compiler
 
-card_store:                             ; once there is a place for the texts
-        push rbx r12
+; Once there is a place for the texts, the first ones, side by side. Each one says how far behind it the first is, and how many
+; there are: with one of them, all are found
+card_store:
+        push rbx r12 r13 r14
+        mov r14d, [texts_len]
+        xor r13d, r13d
+        mov rbx, [card_funcs]
+        mov r12d, [ncard_funcs]
+.count: dec r12d
+        js .counted
+        cmp qword [rbx+C_TEXT], 1
+        sbb r13d, -1
+        add rbx, C_ENTRY
+        jmp .count
+.counted:
         mov rbx, [card_funcs]
         mov r12d, [ncard_funcs]
 .next:  dec r12d
@@ -1512,11 +1529,14 @@ card_store:                             ; once there is a place for the texts
         jz .none
         mov eax, [texts_len]
         mov [rbx+C_PLACE], eax
+        sub eax, r14d
+        mov [rdx+CT_BACK-8], eax        ; its length is not there yet
+        mov [rdx+CT_COUNT-8], r13d
         mov r8d, [rbx+C_TEXT_LEN]
         call add_text
 .none:  add rbx, C_ENTRY
         jmp .next
-.end:   pop r12 rbx
+.end:   pop r14 r13 r12 rbx
         ret
 
 ; Who hires for the row at rbx the function r8 (both kept): is it for the card? If so, no carry, and r10 will have the translation

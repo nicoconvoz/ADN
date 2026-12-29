@@ -52,8 +52,9 @@ Un nado solo tardaba lo mismo que 2.560: el freno era la fila de pasos de cada t
 | Anotar el desborde sin desvíos | no cambió |
 | Sin controlar anchos ni lugares, sólo para saber cuánto cuestan | 3,3 |
 
-Los controles se quedan: son los que aseguran que la respuesta es la misma. Lo que más pesa ahora es preparar la primera tanda, 36 s entre explorar
-y armar; falta probar guardar el programa armado.
+Los controles se quedan: son los que aseguran que la respuesta es la misma. Lo que más pesaba era preparar la primera
+tanda, unos 32 s entre explorar y armar. Ahora lo armado queda en un archivo al lado del programa: al abrirlo otra vez, la tanda baja de 42,9 a
+10,7 s, y traer el programa del disco lleva 16 ms.
 
 Repetirlo: `node escribe.js 512`, `copy nado.cl nado_limpio.cl`, `node tira.js`, armar `corre.asm`, correrlo y `node lee.js`.
 

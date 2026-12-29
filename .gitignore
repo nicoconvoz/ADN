@@ -1,5 +1,8 @@
 *.exe
 *.bin
+# lo que arma la placa de video
+*.placa
+*.placa~
 # los hijos de una semilla
 *_[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f].adn
 .atl/

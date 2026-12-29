@@ -19,6 +19,10 @@
 ; be. With that the program is built to measure: twice, four or eight times as wide where it is needed, and half where that is enough,
 ; which is faster. Nobody guesses, and every count still checks its width. Past 512 bits, the rowers do it.
 ;
+; What was built stays in a file next to the program (its name and .placa) with the widths, and the next time nobody measures or
+; builds it again. It is only used if it was for this card, this driver and exactly this translation; whatever is wrong with it, or if
+; it cannot be written, costs time and nothing else.
+;
 ; ADN_PLACA=0: there is no card. ADN_PLACA_DICE=1: says in the errors how much it did there.
 
 CARD_BATCH = 10240              ; works at the same time. Criterion: 4 times what this card starts at once, 2560
@@ -37,11 +41,27 @@ C_WIDE  = -6                    ; a count did not fit in its width: the place af
 CARD_WIDEST = 8                 ; numbers of 64 bits side by side
 CARD_SCOUTS = 2560              ; works that a scout goes for: what this card starts at once
 
-CT_OWN   = 8                    ; a translation, after its length: 1 = it has lists of its own,
-CT_SITES = 12                   ; how many widths there are to say,
-CT_ARGS  = 16
-CT_VARS  = 20                   ; and its variables, the arguments first:
-CT_TABLE = 24                   ; what each one is (CV_*) and its site. Then, the text
+CT_BACK  = 8                    ; a translation, after its length: how many bytes before it is the first one of the program,
+CT_COUNT = 12                   ; how many there are, side by side,
+CT_OWN   = 16                   ; 1 = it has lists of its own,
+CT_SITES = 20                   ; how many widths there are to say,
+CT_ARGS  = 24
+CT_VARS  = 28                   ; and its variables, the arguments first:
+CT_TABLE = 32                   ; what each one is (CV_*) and its site. Then, the text
+
+; The file:
+SV_MAGIC = 0
+SV_SUM   = 8                    ; of all that follows,
+SV_SIZE  = 16                   ; the bytes of the file,
+SV_WHO   = 24                   ; the card and the driver, and then what was built, each one:
+WHO_ONE  = 256
+WHO_SIZE = 3*WHO_ONE
+SV_FIRST = SV_WHO+WHO_SIZE
+RC_SIZE  = 0                    ; its bytes, in whole words, as everything here,
+RC_TEXT  = 8                    ; the ones of its translation from CT_OWN on,
+RC_BUILT = 16                   ; the ones that the driver gave,
+RC_KNOWN = 24                   ; P_KNOWN,
+RC_NEED  = 32                   ; and P_NEED, the translation and what was built
 
 CA_READY = 0                    ; 1 = there is a card, 2 = there is not
 CA_TELL = 8
@@ -63,7 +83,9 @@ CL_WRITE = CA_API+104
 CL_INFO = CA_API+112
 CL_FREE = CA_API+120
 CL_FREE_TEXT = CA_API+128
-CA_PLAT = CA_API+136
+CL_BINARY = CA_API+136
+CL_PROGRAM = CA_API+144
+CA_PLAT = CA_API+152
 CA_DEV = CA_PLAT+8
 CA_CTX = CA_PLAT+16
 CA_QUEUE = CA_PLAT+24
@@ -101,7 +123,14 @@ CA_MOST = CA_PLAT+256           ; bytes that the card gives at once
 CA_KERNEL = CA_PLAT+264         ; of this trip,
 CA_SCOUT = CA_PLAT+272          ; 1 = it is a scout,
 CA_NEED_AT = CA_PLAT+280        ; and there, where it writes
-CA_LINE = CA_PLAT+312
+CA_BROUGHT = CA_PLAT+312        ; programs that came from the file
+CA_STORE = CA_PLAT+320          ; what was in the file, 0 = nothing that is of use,
+CA_STORE_END = CA_PLAT+328
+CA_FILE = CA_PLAT+336           ; its name, 0 = there is no file,
+CA_FILE_LEN = CA_PLAT+344       ; in letters,
+CA_NEWS = CA_PLAT+352           ; and 1 = something was built that is not there
+CA_WHO = CA_PLAT+360            ; which card and which driver
+CA_LINE = CA_WHO+WHO_SIZE
 CA_LIST = CA_LINE+256
 CA_SIZE = CA_LIST+CARD_BATCH*8
 
@@ -116,7 +145,10 @@ P_GOING = 56                    ; 1 = the next trip is for the scout
 P_NEED = 64                     ; the width that each site needs, as far as it is known: 0 = 32 bits,
 P_BUILT = 72                    ; and the one that it has
 P_KNOWN = 80                    ; 1 = a scout already went. Until then all of them have 64
-P_SIZE = 88
+P_FILE = 88                     ; its place in what the file had, until it is used,
+P_GAVE = 96                     ; and what the driver gave when it was built here, 0 = it was not,
+P_GAVE_LEN = 104
+P_SIZE = 112
 
 macro card_enter { push rbp
   mov rbp, rsp
@@ -239,6 +271,7 @@ card_go:
         mov rax, [rdi+R_MORE]
         mov [rcx+R_MORE], rax
         crew_unlock
+        call card_save
         call card_tell
         lea rcx, [card_gate]
         call [ReleaseSRWLockExclusive]
@@ -363,6 +396,11 @@ card_more:
         test rcx, rcx
         jz .end
         call qword [r15+CL_FREE]
+        xor eax, eax
+        xchg rax, [r14+P_GAVE]
+        test rax, rax
+        jz .end
+        call free_text
 .end:   card_leave
 
 ; r12 = a translation, r14 = its program, CA_SCOUT: how many places each work needs -> CA_PLACES
@@ -520,6 +558,7 @@ card_open:
         test rax, rax
         jz .end
         mov qword [r15+CA_READY], 1
+        call card_fetch
 .end:   mov rax, r15
         lea rsp, [rbp-48]
         pop r15 r14 r13 r12 rdi rsi rbp
@@ -565,6 +604,19 @@ card_program:
         mov ecx, [r12+CT_SITES]
         lea rdx, [rax+rcx*4]
         mov [rsi+P_BUILT], rdx
+        call card_find
+        mov [rsi+P_FILE], rax
+        test rax, rax
+        jz .not_there
+        mov rcx, [rax+RC_KNOWN]
+        mov [rsi+P_KNOWN], rcx
+        mov ecx, [r12+CT_SITES]
+        mov rdi, [rsi+P_NEED]
+        push rsi
+        lea rsi, [rax+RC_NEED]
+        rep movsd
+        pop rsi
+.not_there:
         mov rax, rsi
 .end:   card_leave
 
@@ -622,7 +674,20 @@ card_build:
         call card_digits
         mov al, 10
         stosb
-        sub rdi, r13
+        cmp qword [r15+CA_SCOUT], 0
+        jne .here
+        xor edx, edx
+        xchg rdx, [r14+P_FILE]
+        test rdx, rdx
+        jz .here
+        call card_bring
+        test rax, rax
+        jz .here
+        mov rsi, rax
+        mov rax, r13
+        call free_text
+        jmp .end
+.here:  sub rdi, r13
         mov [rsp+64], r13
         mov [rsp+80], rdi
         mov eax, [r12+CT_VARS]
@@ -670,6 +735,11 @@ card_build:
         lea r8, [r15+CA_ERR]
         call qword [r15+CL_KERNEL]
         mov rsi, rax
+        test rax, rax
+        jz .let
+        cmp qword [r15+CA_SCOUT], 0
+        jne .let
+        call card_gave
 .let:   mov rcx, rdi                    ; the kernel holds it
         call qword [r15+CL_FREE_TEXT]
         test rsi, rsi
@@ -677,6 +747,404 @@ card_build:
 .bad:   mov qword [r14+P_BAD], 1
 .end:   mov rax, rsi
         card_leave
+
+; r12 = a translation, rdx = its place in what the file had -> rax = the kernel, 0 = the driver does not want it
+card_bring:
+        card_enter
+        mov rax, [rdx+RC_BUILT]
+        mov [rsp+64], rax
+        mov rcx, [rdx+RC_SIZE]          ; it is the last thing there
+        add rcx, rdx
+        add rax, 7
+        and rax, -8
+        sub rcx, rax
+        mov [rsp+72], rcx
+        call [GetTickCount64]
+        sub [r15+CA_BUILDS], rax
+        xor esi, esi
+        mov rcx, [r15+CA_CTX]
+        mov edx, 1
+        lea r8, [r15+CA_DEV]
+        lea r9, [rsp+64]
+        lea rax, [rsp+72]
+        mov [rsp+32], rax
+        lea rax, [rsp+80]
+        mov [rsp+40], rax
+        lea rax, [r15+CA_ERR]
+        mov [rsp+48], rax
+        call qword [r15+CL_BINARY]
+        mov rdi, rax
+        test rax, rax
+        jz .end
+        mov rcx, rdi
+        mov edx, 1
+        lea r8, [r15+CA_DEV]
+        xor r9d, r9d
+        mov [rsp+32], r9
+        mov [rsp+40], r9
+        call qword [r15+CL_BUILD]
+        test eax, eax
+        jnz .let
+        mov rcx, rdi
+        lea rdx, [card_kernel]
+        lea r8, [r15+CA_ERR]
+        call qword [r15+CL_KERNEL]
+        mov rsi, rax
+.let:   mov rcx, rdi
+        call qword [r15+CL_FREE_TEXT]
+.end:   call [GetTickCount64]
+        add [r15+CA_BUILDS], rax
+        cmp rsi, 1
+        sbb qword [r15+CA_BROUGHT], -1
+        mov rax, rsi
+        card_leave
+
+; rdi = a program that was just built, r14 = where it goes: keeps what the driver gave, for the file
+card_gave:
+        card_enter
+        cmp qword [r15+CA_FILE], 0
+        je .end
+        mov qword [rsp+72], 0
+        mov rcx, rdi
+        mov edx, 1165h                  ; CL_PROGRAM_BINARY_SIZES
+        mov r8d, 8
+        lea r9, [rsp+72]
+        mov qword [rsp+32], 0
+        call qword [r15+CL_PROGRAM]
+        test eax, eax
+        jnz .end
+        mov rcx, [rsp+72]
+        test rcx, rcx
+        jz .end
+        mov r8, [rbx+LINE]
+        call take
+        mov rsi, rax
+        mov [rsp+80], rax
+        mov rcx, rdi
+        mov edx, 1166h                  ; CL_PROGRAM_BINARIES
+        mov r8d, 8
+        lea r9, [rsp+80]
+        mov qword [rsp+32], 0
+        call qword [r15+CL_PROGRAM]
+        test eax, eax
+        jnz .no
+        mov rax, [rsp+72]
+        mov [r14+P_GAVE_LEN], rax
+        mov [r14+P_GAVE], rsi
+        mov qword [r15+CA_NEWS], 1
+        jmp .end
+.no:    mov rax, rsi
+        call free_text
+.end:   card_leave
+
+; The name of the file, which card this is, and what the file has, if it is whole and for this card
+card_fetch:
+        card_enter
+        xor edi, edi
+.who:   mov rcx, [r15+CA_DEV]
+        lea rax, [card_who]
+        mov edx, [rax+rdi*4]
+        mov r8d, WHO_ONE
+        mov r9d, edi
+        shl r9d, 8
+        lea r9, [r15+r9+CA_WHO]
+        mov qword [rsp+32], 0
+        call qword [r15+CL_INFO]
+        test eax, eax
+        jnz .end                        ; no file if it is not known whose it is
+        inc edi
+        cmp edi, WHO_SIZE/WHO_ONE
+        jb .who
+        mov ecx, 65536+32
+        mov r8, [rbx+LINE]
+        call take
+        mov rsi, rax
+        xor ecx, ecx
+        mov rdx, rax
+        mov r8d, 32768
+        call [GetModuleFileNameW]
+        mov ecx, eax
+        dec eax
+        cmp eax, 32766
+        ja .end
+        lea rdi, [rsi+rcx*2]
+        push rsi rcx
+        lea rsi, [card_ending]
+        mov ecx, 7
+        rep movsw
+        pop rcx rsi
+        add ecx, 6
+        mov [r15+CA_FILE_LEN], rcx
+        mov [r15+CA_FILE], rsi
+        mov rcx, rsi
+        mov edx, 80000000h
+        mov r8d, 5                      ; others may read it and put another in its place
+        xor r9d, r9d
+        mov qword [rsp+32], 3
+        mov qword [rsp+40], 80h
+        mov [rsp+48], r9
+        call [CreateFileW]
+        cmp rax, -1
+        je .end
+        mov r14, rax
+        lea rsi, [rsp+64]               ; first, whether it is one of these
+        mov edx, SV_WHO
+        call .read
+        jne .close
+        mov rax, [card_magic]
+        cmp [rsp+64+SV_MAGIC], rax
+        jne .close
+        mov rcx, r14
+        lea rdx, [rsp+88]
+        call [GetFileSizeEx]
+        mov rdi, [rsp+88]
+        cmp [rsp+64+SV_SIZE], rdi
+        jne .close
+        mov eax, edi
+        cmp rax, rdi
+        jne .close
+        test edi, 7
+        jnz .close
+        sub rdi, SV_WHO
+        cmp rdi, WHO_SIZE
+        jb .close
+        lea rcx, [rdi+SV_WHO]
+        mov r8, [rbx+LINE]
+        call take
+        mov r12, rax
+        mov rcx, [rsp+64+SV_SIZE]
+        mov [rax+SV_SIZE], rcx
+        lea rsi, [rax+SV_WHO]
+        mov rdx, rdi
+        call .read
+        jne .useless
+        mov rsi, r12
+        call card_sum
+        cmp rax, [rsp+64+SV_SUM]
+        jne .useless
+        lea rdi, [r15+CA_WHO]
+        lea rsi, [r12+SV_WHO]
+        mov ecx, WHO_SIZE
+        repe cmpsb
+        jne .useless
+        lea rax, [r12+SV_FIRST]
+        mov [r15+CA_STORE], rax
+        mov rax, [r12+SV_SIZE]
+        add rax, r12
+        mov [r15+CA_STORE_END], rax
+        jmp .close
+.useless:
+        mov rax, r12
+        call free_text
+.close: mov rcx, r14
+        call [CloseHandle]
+.end:   card_leave
+.read:  enter_api                       ; r14 = file, rsi = where, rdx = bytes. Zero flag = they were there
+        mov rcx, r14
+        mov r8, rdx
+        mov [rsp+56], rdx
+        mov rdx, rsi
+        lea r9, [rsp+48]
+        mov dword [r9], 0
+        mov qword [rsp+32], 0
+        call [ReadFile]
+        mov eax, [rsp+48]
+        cmp eax, [rsp+56]
+        leave_api
+
+card_sum:                               ; rsi = what goes in a file -> rax = the sum of what follows it
+        mov rcx, [rsi+SV_SIZE]
+        shr rcx, 3
+        mov r8, [card_magic]            ; odd: a word that changes always changes the sum
+        xor eax, eax
+        mov edx, SV_SIZE/8
+.next:  xor rax, [rsi+rdx*8]
+        imul rax, r8
+        rol rax, 29
+        inc rdx
+        cmp rdx, rcx
+        jb .next
+        ret
+
+; r12 = a translation -> rax = its place in what the file had, 0 = it is not there
+card_find:
+        push rsi rdi
+        mov rax, [r15+CA_STORE]
+        test rax, rax
+        jz .end
+.next:  cmp rax, [r15+CA_STORE_END]
+        jae .none
+        mov rcx, [r12]
+        sub rcx, CT_OWN-8
+        cmp [rax+RC_TEXT], rcx
+        jne .other
+        mov edx, [r12+CT_SITES]
+        lea rsi, [rdx*4+RC_NEED+7]
+        and rsi, -8
+        add rsi, rax
+        lea rdi, [r12+CT_OWN]
+        repe cmpsb
+        je .end
+.other: add rax, [rax+RC_SIZE]
+        jmp .next
+.none:  xor eax, eax
+.end:   pop rdi rsi
+        ret
+
+; If something was built, the file is written again, with what this program has now: the others have no use. First with another name,
+; so that nobody finds half of it
+card_save:
+        card_enter
+        cmp qword [r15+CA_NEWS], 0
+        je .end
+        mov qword [r15+CA_NEWS], 0
+        xor r13d, r13d                  ; how large it is, and then where it goes
+        xor esi, esi
+.trip:  mov rdi, [r15+CA_PROGS]         ; from any of them, the first
+        mov r12, [rdi+P_TEXT]
+        mov eax, [r12+CT_BACK]
+        sub r12, rax
+        mov r14d, [r12+CT_COUNT]
+.each:  mov rdi, [r15+CA_PROGS]
+.which: test rdi, rdi
+        jz .old
+        cmp [rdi+P_TEXT], r12
+        je .this
+        mov rdi, [rdi+P_NEXT]
+        jmp .which
+.this:  cmp qword [rdi+P_GAVE], 0
+        je .old
+        mov edx, [r12+CT_SITES]
+        lea rdx, [rdx*4+RC_NEED+7]
+        and rdx, -8
+        mov rax, [r12]
+        lea rax, [rax-(CT_OWN-8)+7]
+        and rax, -8
+        add rdx, rax
+        mov rax, [rdi+P_GAVE_LEN]
+        add rax, 7
+        and rax, -8
+        add rdx, rax
+        test rsi, rsi
+        jz .counted
+        push rsi r13
+        mov [r13+RC_SIZE], rdx
+        mov rcx, [r12]
+        sub rcx, CT_OWN-8
+        mov [r13+RC_TEXT], rcx
+        mov rcx, [rdi+P_GAVE_LEN]
+        mov [r13+RC_BUILT], rcx
+        mov rcx, [rdi+P_KNOWN]
+        mov [r13+RC_KNOWN], rcx
+        mov r8, rdi
+        lea rdi, [r13+RC_NEED]
+        mov rsi, [r8+P_NEED]
+        mov ecx, [r12+CT_SITES]
+        rep movsd
+        call .whole
+        lea rsi, [r12+CT_OWN]
+        mov rcx, [r13+RC_TEXT]
+        rep movsb
+        call .whole
+        mov rsi, [r8+P_GAVE]
+        mov rcx, [r8+P_GAVE_LEN]
+        rep movsb
+        pop r13 rsi
+        jmp .counted
+.old:   call card_find
+        test rax, rax
+        jz .after
+        mov rdx, [rax+RC_SIZE]
+        test rsi, rsi
+        jz .counted
+        push rsi
+        mov rsi, rax
+        mov rdi, r13
+        mov rcx, rdx
+        rep movsb
+        pop rsi
+.counted:
+        add r13, rdx
+.after: mov rax, [r12]
+        add rax, 15
+        and rax, -8
+        add r12, rax
+        dec r14d
+        jnz .each
+        test rsi, rsi
+        jnz .full
+        lea rcx, [r13+SV_FIRST]
+        mov rdi, rcx
+        mov r8, [rbx+LINE]
+        call take
+        mov rsi, rax
+        mov [rax+SV_SIZE], rdi
+        mov rax, [card_magic]
+        mov [rsi+SV_MAGIC], rax
+        push rsi
+        lea rdi, [rsi+SV_WHO]
+        lea rsi, [r15+CA_WHO]
+        mov ecx, WHO_SIZE
+        rep movsb
+        pop rsi
+        lea r13, [rsi+SV_FIRST]
+        jmp .trip
+.full:  call card_sum
+        mov [rsi+SV_SUM], rax
+        mov r12, [r15+CA_FILE]          ; the name for now ends in ~
+        mov rcx, [r15+CA_FILE_LEN]
+        lea r13, [rcx*2+2]
+        mov rcx, r13
+        mov r8, [rbx+LINE]
+        lea rcx, [r13+2]
+        call take
+        mov r14, rax
+        push rsi
+        mov rsi, r12
+        mov rdi, rax
+        mov rcx, r13
+        rep movsb
+        pop rsi
+        mov dword [rdi-2], '~'
+        mov rcx, r14
+        mov edx, 40000000h
+        xor r8d, r8d
+        xor r9d, r9d
+        mov qword [rsp+32], 2
+        mov qword [rsp+40], 80h
+        mov [rsp+48], r9
+        call [CreateFileW]
+        cmp rax, -1
+        je .let
+        mov rdi, rax
+        mov rcx, rax
+        mov rdx, rsi
+        mov r8, [rsi+SV_SIZE]
+        lea r9, [rsp+64]
+        mov dword [r9], 0
+        mov qword [rsp+32], 0
+        call [WriteFile]
+        mov rcx, rdi
+        call [CloseHandle]
+        mov eax, [rsp+64]
+        cmp rax, [rsi+SV_SIZE]
+        jne .leave
+        mov rcx, r14
+        mov rdx, r12
+        mov r8d, 1                      ; in the place of the one that there was
+        call [MoveFileExW]
+        test eax, eax
+        jnz .let
+.leave: mov rcx, r14
+        call [DeleteFileW]
+.let:   mov rax, r14
+        call free_text
+        mov rax, rsi
+        call free_text
+.end:   card_leave
+.whole: add rdi, 7                      ; rdi, to a whole word
+        and rdi, -8
+        ret
 
 card_digits:                            ; eax -> rdi
         mov eax, eax
@@ -1409,11 +1877,11 @@ card_tell:
 .next:  lodsb
         test al, al
         jz .end
-        cmp al, 7
+        cmp al, 8
         ja .letter
         movzx eax, al
         lea rdx, [r15+rax*8+CA_JOBS-8]
-        cmp eax, 6                      ; the last two are not with the others
+        cmp eax, 6                      ; the last three are not with the others
         jb .there
         lea rdx, [r15+rax*8+CA_WORKED-6*8]
 .there: mov rax, [rdx]
@@ -1441,19 +1909,23 @@ card_tell:
         pop rdi rsi
 .none:  ret
 
-card_told db 'placa: ', 1, ' hechos, ', 2, ' para los remeros, ', 3, ' tramos, el más largo ', 4, ' ms, ', 5, ' exploraciones, ', 6, ' ms de cuentas, ', 7, ' ms armando', 10, 0
+card_told db 'placa: ', 1, ' hechos, ', 2, ' para los remeros, ', 3, ' tramos, el más largo ', 4, ' ms, ', 5, ' exploraciones, ', 6, ' ms de cuentas, ', 7, ' ms armando, ', 8, ' traídos del disco', 10, 0
 card_scout db '#define MIDE', 10
 card_scout_end:
 card_define db '#define W'
 card_widest db '#define MAXW '
 align 8
 card_top_bit dq 1 shl 63
+card_magic dq '1ADNCARD'                ; odd as a number
+card_who dd 102Bh, 102Fh, 102Dh         ; CL_DEVICE_NAME, CL_DEVICE_VERSION, CL_DRIVER_VERSION
 card_env_name db 'ADN_PLACA', 0
 card_say_name db 'ADN_PLACA_DICE', 0
 card_library db 'OpenCL.dll', 0
+card_ending du '.placa', 0
 card_kernel db 'K', 0
 card_names db 'clGetPlatformIDs', 0, 'clGetDeviceIDs', 0, 'clCreateContext', 0, 'clCreateCommandQueue', 0
         db 'clCreateProgramWithSource', 0, 'clBuildProgram', 0, 'clGetProgramBuildInfo', 0, 'clCreateKernel', 0
         db 'clCreateBuffer', 0, 'clReleaseMemObject', 0, 'clSetKernelArg', 0, 'clEnqueueNDRangeKernel', 0
         db 'clEnqueueReadBuffer', 0, 'clEnqueueWriteBuffer', 0, 'clGetDeviceInfo', 0
-        db 'clReleaseKernel', 0, 'clReleaseProgram', 0, 0
+        db 'clReleaseKernel', 0, 'clReleaseProgram', 0
+        db 'clCreateProgramWithBinary', 0, 'clGetProgramInfo', 0, 0

@@ -116,7 +116,8 @@ api_list GetStdHandle, GetFileType, WriteFile, ReadFile, ReadConsoleW, WideCharT
          GetFileSizeEx, SetFilePointerEx, GetFileAttributesExW, DeleteFileW, MultiByteToWideChar, GetFullPathNameW, \
          FindFirstChangeNotificationW, FindNextChangeNotification, FindCloseChangeNotification, WaitForSingleObject, \
          GetTickCount64, CreateThread, AcquireSRWLockExclusive, ReleaseSRWLockExclusive, SleepConditionVariableSRW, \
-         WakeConditionVariable, GetActiveProcessorCount, GetEnvironmentVariableA
+         WakeConditionVariable, GetActiveProcessorCount, GetEnvironmentVariableA, \
+         GetModuleFileNameW, MoveFileExW
 kernel_name db 'KERNEL32.DLL', 0
 
 macro message name, text {
