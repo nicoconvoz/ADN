@@ -40,6 +40,10 @@ por segundo. Todo sale de la familia del positro-Nico, el 2026-12-29: lo que dic
 - **«Se agotó» se demuestra con la cuenta.** Con 75 genes distintos hay 85.002.596.691.653.613.846.528 combinaciones y se habían probado unas 2.400.
   Lo agotado era la mesa, no el mazo.
 
+- **Los genes atados rinden más que sueltos.** Idea de Nicolás: 3, 5 o 10 genes viajan juntos con fuerza propia, y los que ganan se guardan. En 30
+  camadas ganaron lugar 21 de unas 1.100 crías con combos guardados, 12 de unas 1.300 con combos nuevos y 10 de 1.170 mezcladas gen por gen. Las
+  tres coronas salieron de combos guardados: nota de 0,01476 a 0,01506. Es una sola corrida.
+
 ## El mundo
 
 - **El toque era sólo una señal:** no había nada delante de la nariz. Con una pared que empuja lo justo para que no pase, los mismos gusanos huyen
