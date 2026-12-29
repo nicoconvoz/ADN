@@ -10,3 +10,5 @@ pruebas/embrion/siembra/*.txt
 !pruebas/embrion/siembra/campeona.json
 # lo que deja el sembrador
 tierra.txt
+viajeros.txt
+camada.txt
