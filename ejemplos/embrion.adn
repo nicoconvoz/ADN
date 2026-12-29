@@ -5,7 +5,7 @@
 #   - una regla dice hacia dónde parte una célula y qué son sus dos hijas: otra regla, o lo que van a ser (1001 en adelante);
 #   - la hora sale de su familia y de cuántas divisiones lleva.
 # Nadie le dice a ninguna célula dónde ir: el lugar sale de partirse y empujar. Los nervios, de un solo gen: cada neurona se ata a sus
-# tres parientas más cercanas. Ni la fuerza del empujón ni ese gen los eligió una persona: los encontró la suerte, con el gusano real
+# dieciséis parientas más cercanas, y ésos son los hilos con los que nada. Ni la fuerza del empujón ni ese gen los eligió una persona: los encontró la suerte, con el gusano real
 # de juez (cómo, en documentacion/lenguaje.md, "El embrión"). Los 40 minutos que tarda en irse una célula que muere son criterio.
 #
 # El árbol lo observaron Sulston, Schierenberg, White y Thomson (Developmental Biology 100, 64-119, 1983). Las reglas salen de la tabla
@@ -463,64 +463,6 @@ G sigue
             Z v v BJ 1 A
         TAA
     TAA
-    S t H> 480 C teje H<= n T
-        Z rayos si A
-        # cada neurona se ata a sus tres parientas más cercanas; unas pocas por vez, para verlo
-        Z veces 0 A
-        G veces H< 3 C teje H<= n
-            S LF regla teje H== 1003 T
-                Z veces veces BJ 1 A
-                FI cerca 0 0 0 A
-                FI dista 999999999999999 999999999999999 999999999999999 A
-                Z j 1 A
-                G j H<= n
-                    S LF regla j H== 1003 C j P teje T
-                        Z dx LF x j JB LF x teje A
-                        Z dy LF y j JB LF y teje A
-                        Z dz LF z j JB LF z teje A
-                        # el parentesco: el camino más largo vuelve un paso, hasta que las dos llegan a la misma madre
-                        Z a LF camino teje A
-                        Z b LF camino j A
-                        Z q dx BO dx BJ dy BO dy BJ dz BO dz A
-                        G a P b
-                            S a H> b T Z a a JO 2 A Y Z b b JO 2 A TAA
-                            Z q q BJ 1000000000000 A
-                        TAA
-                        Z k 3 A
-                        G k H> 0 C LF dista k H> q
-                            S k H< 3 T
-                                FZ dista (k BJ 1) LF dista k A
-                                FZ cerca (k BJ 1) LF cerca k A
-                            TAA
-                            Z k k JB 1 A
-                        TAA
-                        S k H< 3 T
-                            FZ dista (k BJ 1) q A
-                            FZ cerca (k BJ 1) j A
-                        TAA
-                    TAA
-                    Z j j BJ 1 A
-                TAA
-                Z k 1 A
-                G k H<= 3
-                    # si la otra ya se ató a ésta, es el mismo hilo
-                    Z j LF cerca k A
-                    Z esta no A
-                    Z q 1 A
-                    G q H<= FH hilo
-                        S LF hilo q H== j C LF cuerda q H== teje T Z esta si A TAA
-                        Z q q BJ 1 A
-                    TAA
-                    S j H> 0 C esta H== no T
-                        FB hilo teje A
-                        FB cuerda j A
-                    TAA
-                    Z k k BJ 1 A
-                TAA
-            TAA
-            Z teje teje BJ 1 A
-        TAA
-    TAA
     S t H> 480 C listo H== no T
         # los nervios y los músculos, con el cuerpo todavía en el huevo
         Z listo si A
@@ -581,44 +523,6 @@ G sigue
                     FZ rasgo k LF rasgo k BJ LF genes (ga, 4) A
                 TAA
                 Z ga ga BJ 1 A
-            TAA
-            # escucha a sus dieciséis parientas más cercanas
-            FI mejor (16) Z 999999999999999 A
-            FI cual (16) Z 0 A
-            Z ja 1 A
-            G ja H<= FH neu
-                S ja P ia T
-                    Z j LF neu ja A
-                    Z a LF camino i A
-                    Z b LF camino j A
-                    Z q 0 A
-                    G a P b
-                        S a H> b T Z a a JO 2 A Y Z b b JO 2 A TAA
-                        Z q q BJ 1000000000000 A
-                    TAA
-                    Z dx LF x j JB LF x i A
-                    Z dy LF y j JB LF y i A
-                    Z dz LF z j JB LF z i A
-                    Z q q BJ dx BO dx BJ dy BO dy BJ dz BO dz A
-                    Z k 16 A
-                    G k H> 0 C LF mejor k H> q
-                        S k H< 16 T
-                            FZ mejor (k BJ 1) LF mejor k A
-                            FZ cual (k BJ 1) LF cual k A
-                        TAA
-                        Z k k JB 1 A
-                    TAA
-                    S k H< 16 T
-                        FZ mejor (k BJ 1) q A
-                        FZ cual (k BJ 1) ja A
-                    TAA
-                TAA
-                Z ja ja BJ 1 A
-            TAA
-            Z k 1 A
-            G k H<= 16
-                FB oye LF cual k A
-                Z k k BJ 1 A
             TAA
             Z k ((LF x i BJ 2500) BO 48 JB 5000) JO 10000 BJ 1 A
             S k H< 1 T Z k 1 A TAA
@@ -690,6 +594,65 @@ G sigue
         G k H<= 24
             FZ cenx k LF cenx k JB ma JO 24 A
             Z k k BJ 1 A
+        TAA
+    TAA
+    S t H> 480 C teje H<= n T
+        Z rayos si A
+        # cada neurona se ata a sus dieciséis parientas más cercanas; unas pocas por vez, para verlo. Con estos hilos nada
+        Z veces 0 A
+        G veces H< 3 C teje H<= n
+            S LF regla teje H== 1003 T
+                Z veces veces BJ 1 A
+                FI cerca (16) Z 0 A
+                FI dista (16) Z 999999999999999 A
+                Z j 1 A
+                G j H<= n
+                    S LF regla j H== 1003 C j P teje T
+                        Z dx LF x j JB LF x teje A
+                        Z dy LF y j JB LF y teje A
+                        Z dz LF z j JB LF z teje A
+                        # el parentesco: el camino más largo vuelve un paso, hasta que las dos llegan a la misma madre
+                        Z a LF camino teje A
+                        Z b LF camino j A
+                        Z q dx BO dx BJ dy BO dy BJ dz BO dz A
+                        G a P b
+                            S a H> b T Z a a JO 2 A Y Z b b JO 2 A TAA
+                            Z q q BJ 1000000000000 A
+                        TAA
+                        Z k 16 A
+                        G k H> 0 C LF dista k H> q
+                            S k H< 16 T
+                                FZ dista (k BJ 1) LF dista k A
+                                FZ cerca (k BJ 1) LF cerca k A
+                            TAA
+                            Z k k JB 1 A
+                        TAA
+                        S k H< 16 T
+                            FZ dista (k BJ 1) q A
+                            FZ cerca (k BJ 1) j A
+                        TAA
+                    TAA
+                    Z j j BJ 1 A
+                TAA
+                Z k 1 A
+                G k H<= 16
+                    FB oye LF quien (LF cerca k) A
+                    # si la otra ya se ató a ésta, es el mismo hilo
+                    Z j LF cerca k A
+                    Z esta no A
+                    Z q 1 A
+                    G q H<= FH hilo
+                        S LF hilo q H== j C LF cuerda q H== teje T Z esta si A TAA
+                        Z q q BJ 1 A
+                    TAA
+                    S j H> 0 C esta H== no T
+                        FB hilo teje A
+                        FB cuerda j A
+                    TAA
+                    Z k k BJ 1 A
+                TAA
+            TAA
+            Z teje teje BJ 1 A
         TAA
     TAA
     Z vez 1 A
@@ -984,7 +947,7 @@ G sigue
     Z abajo "regla " OB ultima OB " de 263: parte en " OB LF una ultima OB " y " OB LF otra ultima A
     S t H> 480 T
         Z dice "se teje: " OB FH hilo OB " hilos" A
-        Z abajo "cada neurona, a sus tres parientas más cercanas" A
+        Z abajo "cada neurona, a sus dieciséis parientas más cercanas" A
     TAA
     S estira H> 0 T
         Z dice "se estira: " OB n OB " células y " OB FH hilo OB " hilos" A

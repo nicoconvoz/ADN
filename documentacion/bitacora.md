@@ -1,5 +1,18 @@
 # Bitácora
 
+## Sin publicar: tres agujeros en el juez del nado (2026-12-28)
+
+Se sembraron más vueltas para que el gusano fuera más rápido. Salió uno un 45 % más veloz que «escapaba siempre», y no era cierto.
+
+- **Tocaba siempre en el mismo instante,** y las semillas aprendieron ese instante. Con el toque en 27 momentos, la campeona de la 1.18.0
+  escapa 18 veces y la veloz, 7. Ahora cada arranque trae su momento.
+- **La velocidad compensaba no huir.** Ahora la nota va por escalones: nadar, escapar de todos los toques y recién después ser veloz.
+- **Faltaba el control:** repetir el arranque sin tocarlo. Lo trajo Yui. Varias que escapaban 12 de 12 iban para atrás igual: era vaivén. La
+  red real bajó de 12 a 5.
+- **La película mostraba otra red,** también señalado por Yui: tejía tres hilos por neurona y nadaba con 16. Se calculaban por separado.
+  Ahora se teje una sola vez, y esos 1.978 hilos son los que nadan. Los 500 pasos dan lo mismo, número por número.
+  De ésos existen en el gusano real 18 de cada 100, contra 25 de los tres primeros y 12 por suerte.
+
 ## 1.18.0: el embrión, sembrado (2026-12-28)
 
 Nicolás pidió ver un gusano de verdad, tejido desde la mínima expresión. La primera versión tenía las reglas ajustadas a mano y él la frenó:

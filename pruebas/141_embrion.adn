@@ -10,8 +10,8 @@
 # espera:   20 intestino
 # espera:   2 germinales
 # espera:   29 otras
-# espera: 384 hilos entre las neuronas
-# espera: -83106950 21984663192
+# espera: 1978 hilos entre las neuronas
+# espera: -83106950 627563316291
 # espera: 1 -535 -40 119860
 # espera: 100 -17011692 -3399737 -107809587
 # espera: 200 -42284942 -11012545 -223063834
@@ -450,61 +450,6 @@ G sigue
             Z v v BJ 1 A
         TAA
     TAA
-    S t H> 480 C teje H<= n T
-        Z rayos si A
-        Z veces 0 A
-        G veces H< 3 C teje H<= n
-            S LF regla teje H== 1003 T
-                Z veces veces BJ 1 A
-                FI cerca 0 0 0 A
-                FI dista 999999999999999 999999999999999 999999999999999 A
-                Z j 1 A
-                G j H<= n
-                    S LF regla j H== 1003 C j P teje T
-                        Z dx LF x j JB LF x teje A
-                        Z dy LF y j JB LF y teje A
-                        Z dz LF z j JB LF z teje A
-                        Z a LF camino teje A
-                        Z b LF camino j A
-                        Z q dx BO dx BJ dy BO dy BJ dz BO dz A
-                        G a P b
-                            S a H> b T Z a a JO 2 A Y Z b b JO 2 A TAA
-                            Z q q BJ 1000000000000 A
-                        TAA
-                        Z k 3 A
-                        G k H> 0 C LF dista k H> q
-                            S k H< 3 T
-                                FZ dista (k BJ 1) LF dista k A
-                                FZ cerca (k BJ 1) LF cerca k A
-                            TAA
-                            Z k k JB 1 A
-                        TAA
-                        S k H< 3 T
-                            FZ dista (k BJ 1) q A
-                            FZ cerca (k BJ 1) j A
-                        TAA
-                    TAA
-                    Z j j BJ 1 A
-                TAA
-                Z k 1 A
-                G k H<= 3
-                    Z j LF cerca k A
-                    Z esta no A
-                    Z q 1 A
-                    G q H<= FH hilo
-                        S LF hilo q H== j C LF cuerda q H== teje T Z esta si A TAA
-                        Z q q BJ 1 A
-                    TAA
-                    S j H> 0 C esta H== no T
-                        FB hilo teje A
-                        FB cuerda j A
-                    TAA
-                    Z k k BJ 1 A
-                TAA
-            TAA
-            Z teje teje BJ 1 A
-        TAA
-    TAA
     S t H> 480 C listo H== no T
         Z listo si A
         Z i 1 A
@@ -564,43 +509,6 @@ G sigue
                     FZ rasgo k LF rasgo k BJ LF genes (ga, 4) A
                 TAA
                 Z ga ga BJ 1 A
-            TAA
-            FI mejor (16) Z 999999999999999 A
-            FI cual (16) Z 0 A
-            Z ja 1 A
-            G ja H<= FH neu
-                S ja P ia T
-                    Z j LF neu ja A
-                    Z a LF camino i A
-                    Z b LF camino j A
-                    Z q 0 A
-                    G a P b
-                        S a H> b T Z a a JO 2 A Y Z b b JO 2 A TAA
-                        Z q q BJ 1000000000000 A
-                    TAA
-                    Z dx LF x j JB LF x i A
-                    Z dy LF y j JB LF y i A
-                    Z dz LF z j JB LF z i A
-                    Z q q BJ dx BO dx BJ dy BO dy BJ dz BO dz A
-                    Z k 16 A
-                    G k H> 0 C LF mejor k H> q
-                        S k H< 16 T
-                            FZ mejor (k BJ 1) LF mejor k A
-                            FZ cual (k BJ 1) LF cual k A
-                        TAA
-                        Z k k JB 1 A
-                    TAA
-                    S k H< 16 T
-                        FZ mejor (k BJ 1) q A
-                        FZ cual (k BJ 1) ja A
-                    TAA
-                TAA
-                Z ja ja BJ 1 A
-            TAA
-            Z k 1 A
-            G k H<= 16
-                FB oye LF cual k A
-                Z k k BJ 1 A
             TAA
             Z k ((LF x i BJ 2500) BO 48 JB 5000) JO 10000 BJ 1 A
             S k H< 1 T Z k 1 A TAA
@@ -670,6 +578,62 @@ G sigue
         G k H<= 24
             FZ cenx k LF cenx k JB ma JO 24 A
             Z k k BJ 1 A
+        TAA
+    TAA
+    S t H> 480 C teje H<= n T
+        Z rayos si A
+        Z veces 0 A
+        G veces H< 3 C teje H<= n
+            S LF regla teje H== 1003 T
+                Z veces veces BJ 1 A
+                FI cerca (16) Z 0 A
+                FI dista (16) Z 999999999999999 A
+                Z j 1 A
+                G j H<= n
+                    S LF regla j H== 1003 C j P teje T
+                        Z dx LF x j JB LF x teje A
+                        Z dy LF y j JB LF y teje A
+                        Z dz LF z j JB LF z teje A
+                        Z a LF camino teje A
+                        Z b LF camino j A
+                        Z q dx BO dx BJ dy BO dy BJ dz BO dz A
+                        G a P b
+                            S a H> b T Z a a JO 2 A Y Z b b JO 2 A TAA
+                            Z q q BJ 1000000000000 A
+                        TAA
+                        Z k 16 A
+                        G k H> 0 C LF dista k H> q
+                            S k H< 16 T
+                                FZ dista (k BJ 1) LF dista k A
+                                FZ cerca (k BJ 1) LF cerca k A
+                            TAA
+                            Z k k JB 1 A
+                        TAA
+                        S k H< 16 T
+                            FZ dista (k BJ 1) q A
+                            FZ cerca (k BJ 1) j A
+                        TAA
+                    TAA
+                    Z j j BJ 1 A
+                TAA
+                Z k 1 A
+                G k H<= 16
+                    FB oye LF quien (LF cerca k) A
+                    Z j LF cerca k A
+                    Z esta no A
+                    Z q 1 A
+                    G q H<= FH hilo
+                        S LF hilo q H== j C LF cuerda q H== teje T Z esta si A TAA
+                        Z q q BJ 1 A
+                    TAA
+                    S j H> 0 C esta H== no T
+                        FB hilo teje A
+                        FB cuerda j A
+                    TAA
+                    Z k k BJ 1 A
+                TAA
+            TAA
+            Z teje teje BJ 1 A
         TAA
     TAA
     Z vez 1 A

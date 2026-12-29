@@ -634,14 +634,15 @@ usan `math/big`.
 ## El embrión
 
 [embrion.adn](../ejemplos/embrion.adn) hace crecer un gusano, *C. elegans*, desde su primera célula, hasta que nada. Nadie le dice a ninguna
-célula dónde ir, ni al gusano cómo moverse. Un clic le toca la nariz y se echa atrás; la barra espaciadora lo frena.
+célula dónde ir, ni al gusano cómo moverse. Un clic le toca la nariz y se echa atrás unas dos de cada tres
+veces, según el momento del coletazo; la barra espaciadora lo frena.
 
 | Qué | De dónde sale |
 |---|---|
 | Quién se parte, hacia dónde y qué será | 263 reglas del árbol real: 671 células nacen, 113 mueren y quedan 558 |
 | Cuándo | 43 horas: la familia de la célula y cuántas divisiones lleva |
 | En qué lugar | de partirse y empujar; siete genes que encontró la suerte entre 1.249 embriones |
-| Los nervios | un solo gen: cada neurona se ata a sus parientas más cercanas. Se dibujan tres por neurona; para nadar escucha a 16 |
+| Los nervios | un solo gen: cada neurona se ata a sus 16 parientas más cercanas. Los 1.978 hilos que se ven son los que la hacen nadar |
 | Qué es cada neurona | 19 genes: cada división de su camino le deja algo, como sentir el doblez del cuerpo o mover músculos |
 
 El parentesco es una cuenta corta. Cada célula guarda su camino en un número: al partirse, una hija lleva el doble y la otra, el doble más 1.
@@ -655,7 +656,8 @@ de la mitad a la cola.
 
 - **Las células:** ninguna falta y ninguna sobra. A lo largo, el lugar se parece 0,84 en la parte con que se eligió y 0,65 en la que quedó
   tapada (1 es idéntico). El lado, izquierda o derecha, sale bien en 86 de cada 100.
-- **Los nervios:** existen de verdad 25 de cada 100 hilos dibujados. Por suerte serían 12.
+- **Los nervios:** existen de verdad 18 de cada 100 hilos, y 25 de cada 100 si se miran sólo las tres parientas más cercanas. Por suerte
+  serían 12.
 - **Los músculos:** quedaron casi todos en la mitad de atrás. En el real llegan a la cabeza.
 - **El nado:** es de nuestro gusano, no del real. La fuerza y los tiempos de los músculos son criterio. Avanza un largo de su cuerpo en unos
   80 segundos.
