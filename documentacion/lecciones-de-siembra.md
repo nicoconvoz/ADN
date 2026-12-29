@@ -73,3 +73,8 @@ por segundo. Todo sale de la familia del positro-Nico, el 2026-12-29: lo que dic
 - **Comparar siempre contra el procesador, valor por valor.** El programa de la placa se armó sin quejas y daba mal dos veces; se encontró mirando
   661 variables en el mismo paso.
 - **Mandar muchos nados juntos:** 2.560 tardan lo mismo que uno.
+- **No agarrar la placa mucho tiempo seguido.** Con 3,6 segundos por tanda, Windows reinició el controlador de video siete veces en una hora. De a
+  tramos de 0,27 segundos tarda lo mismo en total.
+- **La placa puede volver con una tanda entera equivocada y sin avisar.** Pasó dos veces. Por eso cada tanda se controla con 16 nados al azar rehechos
+  en el procesador, y se mira el registro de Windows (suceso 4101).
+- **Leer lo ya anotado:** el límite de Windows estaba escrito en el LEEME de la placa desde la primera prueba, y se pasó por alto.

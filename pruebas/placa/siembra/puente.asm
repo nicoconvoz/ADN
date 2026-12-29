@@ -3,7 +3,8 @@ format PE64 console
 entry start
 include 'WIN64AX.INC'
 TOPE_CRIAS = 4096
-TOPE_NADOS = 8192
+CASILLAS = 118
+TOPE_NADOS = 5120
 section '.data' data readable writeable
 names db 'clGetPlatformIDs',0,'clGetDeviceIDs',0,'clCreateContext',0,'clCreateCommandQueue',0,\
  'clCreateProgramWithSource',0,'clBuildProgram',0,'clGetProgramBuildInfo',0,'clCreateKernel',0,'clCreateBuffer',0,\
@@ -36,6 +37,16 @@ bhijos dq ?
 brasgos dq ?
 bjobs dq ?
 bout dq ?
+bem dq ?
+bev dq ?
+bfalta dq ?
+otro dq ?
+tramos dq ?
+peor dq ?
+antes dq ?
+desde dq ?
+cual dq ?
+falta dd ?,?
 merr dd ?,?
 srcp dq src
 largo dd ?,?
@@ -105,8 +116,10 @@ start:
  invoke BuildInfo,[prg],[dev],1183h,50000,texto,0
  cinvoke printf,'%s',texto
  jmp fail
-.built: invoke Kernel,[prg],'job',merr
+.built: invoke Kernel,[prg],'arranca',merr
  mov [nada],rax
+ invoke Kernel,[prg],'sigue',merr
+ mov [otro],rax
  invoke Kernel,[prg],'prepara',merr
  mov [prep],rax
  xor r15d,r15d
@@ -122,6 +135,7 @@ start:
  mov [bufs+r15*8],rax
  lea r12,[bufs+r15*8]
  invoke Arg,[nada],r15,8,r12
+ invoke Arg,[otro],r15,8,r12
  inc r15d
  cmp r15d,6
  jb .b
@@ -135,9 +149,21 @@ macro nuevo donde,bytes { invoke Buffer,[ctx],1,bytes,0,merr
  nuevo brasgos,TOPE_CRIAS*1899*4
  nuevo bjobs,TOPE_NADOS*16
  nuevo bout,TOPE_NADOS*24
+ nuevo bem,TOPE_NADOS*16260
+ nuevo bev,TOPE_NADOS*CASILLAS*8
+ nuevo bfalta,8
+ invoke Arg,[nada],9,8,bem
+ invoke Arg,[otro],9,8,bem
+ invoke Arg,[nada],10,8,bev
+ invoke Arg,[otro],10,8,bev
+ invoke Arg,[nada],11,8,bfalta
+ invoke Arg,[otro],11,8,bfalta
  invoke Arg,[nada],6,8,brasgos
+ invoke Arg,[otro],6,8,brasgos
  invoke Arg,[nada],7,8,bjobs
+ invoke Arg,[otro],7,8,bjobs
  invoke Arg,[nada],8,8,bout
+ invoke Arg,[otro],8,8,bout
  invoke Arg,[prep],0,8,bclaves
  invoke Arg,[prep],1,8,bmarca
  invoke Arg,[prep],2,8,bhijos
@@ -339,9 +365,40 @@ one_line:
  jmp .hecho
 .wrong: mov [merr],eax
  jmp fail
-.swim: invoke Range,[que],[nada],1,0,cuantos,glocal,0,0,0
+; the card is never kept for long: stretch by stretch until nobody is left swimming
+.swim: mov [tramos],0
+ mov [peor],0
+ invoke GetTickCount
+ mov [desde],rax
+ mov rax,[nada]
+ mov [cual],rax
+.tramo: invoke GetTickCount
+ mov [antes],rax
+ mov [falta],0
+ invoke WriteB,[que],[bfalta],1,0,4,falta,0,0,0
  test eax,eax
  jnz .wrong
+ invoke Range,[que],[cual],1,0,cuantos,glocal,0,0,0
+ test eax,eax
+ jnz .wrong
+ invoke ReadB,[que],[bfalta],1,0,4,falta,0,0,0
+ test eax,eax
+ jnz .wrong
+ mov rax,[otro]
+ mov [cual],rax
+ inc [tramos]
+ invoke GetTickCount
+ sub eax,dword [antes]
+ cmp rax,[peor]
+ jbe .menor
+ mov [peor],rax
+.menor:
+ cmp [falta],0
+ jne .tramo
+ invoke GetTickCount
+ sub eax,dword [desde]
+ cinvoke printf,<'tanda: nados %d tramos %d, el mas largo %d ms, todo %d ms',10>,[nnados],[tramos],[peor],rax
+ cinvoke fflush,0
  imul r13,[nnados],24
  invoke ReadB,[que],[bout],1,0,r13,res,0,0,0
  test eax,eax

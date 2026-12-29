@@ -45,10 +45,18 @@ En [siembra](siembra/). `siembra_placa.adn` cruza y juzga; `puente.asm` le pasa 
 el centinela hasta que cambia `nados.txt`: nadie da vueltas esperando, y si el puente se cierra, el programa se cierra con él.
 
 - Cada camada tiene 1.280 crías; en el procesador eran 121. Nadan todas desde dos comienzos y 53 van a la final, con 48.
-- **La aduana:** en cada tanda ADN rehace un nado al azar en el procesador y frena si difiere en un número. También rehace los que avisan que se
+- **La aduana:** en cada tanda ADN rehace 16 nados al azar en el procesador y frena si difiere un número. También rehace los que avisan que se
   pasaron del tamaño.
 - **La revancha:** la de mejor nota rinde en cada camada el examen de la corona junto al jefe, desde los mismos comienzos nuevos.
 - 1.280 y 53 llenan justo una tanda de 2.560 nados. El reparto por tercios entre genes sueltos, combos nuevos y biblioteca es criterio.
 
 Correrlo: compilar `siembra_placa.adn` como `siembra.exe`, armar `puente.asm` como `placa.exe`, y abrir `placa.exe` en esta carpeta. Los `b0.bin` a
 `b5.bin` son los cables del gusano; los escribe `escribe.js`.
+
+### Por tramos, para no trabar la pantalla
+
+La primera versión agarraba la placa 3,6 segundos por tanda. Windows reinició el controlador de video siete veces en una hora (suceso 4101 del
+sistema), y en dos corridas una tanda entera volvió equivocada **sin ningún aviso de la placa**. La encontró la aduana.
+
+Ahora el nado va de a 50 pasos (`tramos.js`): la placa guarda dónde quedó cada uno y suelta el turno. El tramo más largo midió 0,27 segundos; Windows
+espera 2 de fábrica. La tanda tarda lo mismo que antes, 3,9 segundos los 2.560, porque el cuerpo de los 64 de un grupo se guarda intercalado.

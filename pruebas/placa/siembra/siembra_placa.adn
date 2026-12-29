@@ -939,6 +939,7 @@ Z usados 0 A
 Z cambios 0 A
 Z rehechos 0 A
 Z revisados 0 A
+Z peleas 0 A
 G ronda H>= 0
     FI hijos INT A
     FI hlazos INT A
@@ -1089,44 +1090,82 @@ G ronda H>= 0
         # la aduana: el que avisó que se pasaba se rehace acá, y siempre uno más al azar, que tiene que dar igual
         Z azar MI suerte (azar) A
         Z sorteo azar JO 32768 OJ (FH pide JO 2) BJ 1 A
+        FI cuales INT A
         Z j 1 A
         G j H<= FH pide JO 2
-            S j H== sorteo NQ LF nados (j BO 6) P 0 T
-                Z i LF pide (j BO 2 JB 1) A
-                Z comienzo LF pide (j BO 2) A
-                FI crias INT A
-                Z k 1 A
-                G k H<= kk
-                    Z v LF hijos ((i JB 1) BO kk BJ k) A
-                    S v P 0 T
-                        FB crias LF claves (k BO 3 JB 2) A
-                        FB crias LF claves (k BO 3 JB 1) A
-                        FB crias LF claves (k BO 3) A
-                        FB crias v A
-                    TAA
-                    Z k k BJ 1 A
+            S LF nados (j BO 6) P 0 T FB cuales j A TAA
+            Z j j BJ 1 A
+        TAA
+        Z k 0 A
+        G k H< 16
+            FB cuales (sorteo BJ k BO 157) OJ (FH pide JO 2) BJ 1 A
+            Z k k BJ 1 A
+        TAA
+        FR exactos INT A
+        FI textos INT A
+        Z w 1 A
+        G w H<= FH cuales
+            Z j LF cuales w A
+            Z i LF pide (j BO 2 JB 1) A
+            Z comienzo LF pide (j BO 2) A
+            FI crias INT A
+            Z k 1 A
+            G k H<= kk
+                Z v LF hijos ((i JB 1) BO kk BJ k) A
+                S v P 0 T
+                    FB crias LF claves (k BO 3 JB 2) A
+                    FB crias LF claves (k BO 3 JB 1) A
+                    FB crias LF claves (k BO 3) A
+                    FB crias v A
                 TAA
-                Z fuerza MI rasgos (crias, 1, FH crias BJ 1, marca, FH neu) A
-                Z u MI nado (fuerza, oye, moye, codo, nariz, mcodo, mlado, LF hlazos i, comienzo, 250 BJ (comienzo BO 97) OJ 150) A
-                FI bien INT A
-                FB bien u JO 100000000000000000000000000 JB 5000000 A
-                FB bien u JO 10000000000000000000 OJ 10000000 JB 5000000 A
-                FB bien u JO 1000000000000 OJ 10000000 JB 5000000 A
-                FB bien u OJ 1000000000000 JO 1000000 JB 500000 A
-                FB bien u OJ 1000000 JB 500000 A
-                S LF nados (j BO 6) P 0 T Z rehechos rehechos BJ 1 A Y Z revisados revisados BJ 1 A TAA
-                Z k 1 A
-                G k H<= 5
-                    S LF nados (j BO 6) H== 0 C LF nados (j BO 6 JB 6 BJ k) P LF bien k T
-                        V "ADUANA: la placa dijo", LF nados (j BO 6 JB 6 BJ k), "y era", LF bien k, "| cria", i, "comienzo", comienzo, "dato", k A
-                        V "@z" A
-                        FL "nados.txt" A
+                Z k k BJ 1 A
+            TAA
+            Z fuerza MI rasgos (crias, 1, FH crias BJ 1, marca, FH neu) A
+            FB exactos MI nado (fuerza, oye, moye, codo, nariz, mcodo, mlado, LF hlazos i, comienzo, 250 BJ (comienzo BO 97) OJ 150) A
+            Z w w BJ 1 A
+        TAA
+        Z w 1 A
+        G w H<= FH cuales
+            Z j LF cuales w A
+            Z i LF pide (j BO 2 JB 1) A
+            Z comienzo LF pide (j BO 2) A
+            Z u LF exactos w A
+            FI bien INT A
+            FB bien u JO 100000000000000000000000000 JB 5000000 A
+            FB bien u JO 10000000000000000000 OJ 10000000 JB 5000000 A
+            FB bien u JO 1000000000000 OJ 10000000 JB 5000000 A
+            FB bien u OJ 1000000000000 JO 1000000 JB 500000 A
+            FB bien u OJ 1000000 JB 500000 A
+            Z pelea no A
+            Z k 1 A
+            G k H<= 5
+                S LF nados (j BO 6 JB 6 BJ k) P LF bien k T Z pelea si A TAA
+                Z k k BJ 1 A
+            TAA
+            S LF nados (j BO 6) P 0 T Z rehechos rehechos BJ 1 A Y
+                Z revisados revisados BJ 1 A
+                S pelea T
+                    Z peleas peleas BJ 1 A
+                    V "ADUANA ronda", ronda, "etapa", etapa, "nado", j, "cria", i, "comienzo", comienzo, "| dijo", LF nados (j BO 6 JB 5), LF nados (j BO 6 JB 4), LF nados (j BO 6 JB 3), LF nados (j BO 6 JB 2), LF nados (j BO 6 JB 1), "| era", bien A
+                    FI crias INT A
+                    Z k 1 A
+                    G k H<= kk
+                        FB crias LF hijos ((i JB 1) BO kk BJ k) A
+                        Z k k BJ 1 A
                     TAA
-                    FZ nados (j BO 6 JB 6 BJ k) LF bien k A
-                    Z k k BJ 1 A
+                    V "CRIA", LF hlazos i, comienzo, crias A
                 TAA
             TAA
-            Z j j BJ 1 A
+            Z k 1 A
+            G k H<= 5
+                FZ nados (j BO 6 JB 6 BJ k) LF bien k A
+                Z k k BJ 1 A
+            TAA
+            Z w w BJ 1 A
+        TAA
+        S peleas H> 0 T
+            V "@z" A
+            FL "nados.txt" A
         TAA
         S etapa H== 1 T
             FI notas (total) Z 0 A
@@ -1266,7 +1305,7 @@ G ronda H>= 0
         Z j j BJ 1 A
     TAA
     S ronda OJ 5 H== 0 T
-        V "PARTE ronda", ronda, "| records", cambios, "| crias que entraron", entran, "| con combo nuevo", nuevos, "| de la biblioteca", usados, "| combos guardados", FH libro JO kk, "| aduana: revisados", revisados, "rehechos", rehechos A
+        V "PARTE ronda", ronda, "| records", cambios, "| crias que entraron", entran, "| con combo nuevo", nuevos, "| de la biblioteca", usados, "| combos guardados", FH libro JO kk, "| aduana: revisados", revisados, "rehechos", rehechos, "peleas", peleas A
         Z j 1 A
         G j H<= FH fijas
             Z genes "" OB LF plazos j OB " " A
