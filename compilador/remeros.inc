@@ -33,21 +33,26 @@ R_TYPE  = 24                    ; of the answers
 R_LEFT  = 32                    ; how many have not ended
 R_WANTED = 40                   ; the one that its owner sleeps for, -1 = all of them, 0 = awake
 R_BELL  = 48
-R_SIZE  = 56
+R_CARD  = 56                    ; 1 = for the card (placa.inc),
+R_HELD  = 64                    ; how many of its works wait there,
+R_MORE  = 72                    ; the next row like this one,
+R_OWNER = 80                    ; and the work that made it
+R_SIZE  = 88
 
 J_NEXT  = 0                     ; a work, while it is in line
 J_PREV  = 8
 J_ROW   = 16
 J_CODE  = 24
 J_ARGS  = 32                    ; for each argument, its type and its slot (32 bits each); before them, their bytes
-J_STATE = 40                    ; 0 = in line, 1 = somebody has it, 2 = it ended
+J_STATE = 40                    ; 0 = in line, 1 = somebody has it, 2 = it ended, 3 = it waits for the card
 J_ANSWER = 48
 J_LINE  = 56
 J_KIDS  = 64                    ; works that it hired and have not ended: it does not end before them
 J_LEAVING = 72                  ; 1 = it only sleeps for them,
 J_END   = 80                    ; and here
 J_PARENT = 88                   ; who hired it. The main program has one of these too, without parent
-J_VALUES = 96
+J_CARD  = 96                    ; its translation for the card, 0 = none
+J_VALUES = 104
 
 H_BOX   = 0                     ; how one cabin holds a box of greetings,
 H_FULL  = 8                     ; 1 = and it already has one in its hand:
@@ -687,6 +692,7 @@ rower:                                  ; rcx = its cabin
         call rt_flush                   ; what it showed, before anybody knows that it ended
         cmp qword [rsi+J_KIDS], 0
         je .alone
+        call card_rest
         crew_lock
         mov rax, rsi
         call kids_sleep
@@ -776,6 +782,9 @@ rt_row:
         mov rsi, rdx
         mov edi, ecx
         mov r13d, r8d
+        xor r14d, r14d
+        btr edi, 31                     ; it is for the card
+        adc r14d, r14d
         xor eax, eax
         xchg rax, [rsi]
         call row_free
@@ -783,6 +792,7 @@ rt_row:
         mov r8d, r13d
         call take
         mov [rax+R_TYPE], rdi
+        mov [rax+R_CARD], r14
         mov [rsi], rax
         crew_leave
 
@@ -827,7 +837,14 @@ rt_hire_part:
 rt_hire_more:
         bts r8d, 31
 rt_hire:
+        xor r10d, r10d
+        jmp hire_so
+rt_hire_card:                           ; r10 = its translation for the card, or 0
+        cmp qword [rcx+R_CARD], 0
+        je rt_hire
+hire_so:
         crew_enter
+        mov [rsp+72], r10
         mov rdi, rcx
         mov r13, rdx
         mov r14, r9
@@ -886,6 +903,10 @@ rt_hire:
         inc qword [rdi+R_LEFT]
         mov rax, [rsi+J_PARENT]
         inc qword [rax+J_KIDS]
+        mov rcx, [rsp+72]
+        mov [rsi+J_CARD], rcx
+        test rcx, rcx
+        jnz .hold
         call crew_push
         mov ecx, 1
         cmp dword [rsp+80], 0
@@ -897,8 +918,19 @@ rt_hire:
 .owes:  mov rax, [rsi+J_CODE]
         call crew_worth
 .call:  call crew_call
-        crew_unlock
+.held:  crew_unlock
         crew_leave
+.hold:  mov qword [rsi+J_STATE], 3
+        cmp qword [rdi+R_HELD], 0
+        jne .another
+        mov rax, [rbx+CABIN]
+        mov [rdi+R_OWNER], rax
+        mov rax, [card_held]
+        mov [rdi+R_MORE], rax
+        mov [card_held], rdi
+.another:
+        inc qword [rdi+R_HELD]
+        jmp .held
 
 ; rdi = row, rax = the work that it waits for, or -1: sleeps until then. Uses rsi. The lock is taken, and stays so.
 row_sleep:
@@ -928,7 +960,10 @@ rt_answer:
         jae no_place
         mov rcx, [rdi+R_JOBS]
         mov rsi, [rcx+rax*8]
-        cmp qword [rsi+J_STATE], 2      ; it is the last thing written
+        cmp qword [rdi+R_HELD], 0
+        je .given
+        call card_go
+.given: cmp qword [rsi+J_STATE], 2      ; it is the last thing written
         je .there
         call flush_lines
         mov [rbx+LINE], r15
@@ -969,7 +1004,10 @@ rt_row_wait:
         mov rdi, rdx
         cmp qword [rdi+R_COUNT], 0
         je .end
-        call flush_lines
+        cmp qword [rdi+R_HELD], 0
+        je .given
+        call card_go
+.given: call flush_lines
         crew_lock
         cmp qword [rdi+R_LEFT], 0
         je .open
@@ -985,6 +1023,7 @@ crew_finish:
         cmp rbx, [crew_main]
         jne .none
         crew_enter
+        call card_rest
         crew_lock
         mov rax, [rbx+CABIN]
         call kids_sleep

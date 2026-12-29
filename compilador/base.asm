@@ -83,6 +83,7 @@ table:
         dd crew_on, rt_give, rt_row, rt_hire, rt_answer, rt_row_count, rt_row_wait, rt_box, rt_say, rt_heard, rt_greeting
         dd rt_venn, rt_order, rt_some
         dd rt_hire_more, rt_greet, rt_calm, rt_taken, rt_hire_part, crew_room, rt_letters
+        dd rt_hire_card
 
 align 8
 imports:
@@ -199,12 +200,16 @@ crew_rung dq 0                  ; of the called ones, those that sleep
 crew_idle dq 0                  ; rowers without work
 crew_most dq 0                  ; how many can be awake
 crew_outside dq 0               ; who waits for something that does not depend on the others
-crew_captain rb 96              ; the main program, as a work: J_VALUES bytes
+crew_captain rb 104             ; the main program, as a work: J_VALUES bytes
 crew_mute dq 0                  ; who sleeps until somebody greets
 crew_bell dq 0
 crew_main dq 0
 crew_texts dq 0
 crew_name db 'ADN_REMEROS', 0
+align 8
+card_gate dq 0                  ; the card (placa.inc): who uses it,
+card dq 0                       ; what belongs to it, 0 = nobody asked for it yet,
+card_held dq 0                  ; and the rows with works that wait for it
 align 8
 t_yes:  dq 2
         db 'si'
@@ -723,6 +728,7 @@ include 'archivos.inc'
 VOID_TYPE = 4
 BOX_TYPE = 10000000h             ; in a type of adn.asm: how a cabin holds a box
 include 'remeros.inc'
+include 'placa.inc'
 include 'venn.inc'
 
 align 16

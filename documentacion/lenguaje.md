@@ -335,6 +335,28 @@ remero; hay tantos remeros despiertos como procesadores. Hay un ejemplo en [reme
   cualquiera de las dos.
 - La ventana conviene manejarla desde un solo camarote.
 
+### FP: la fila de la placa de video
+
+`FP partes INT A` declara una fila igual a la de `FR`, pero sus trabajos los hace la placa de video, miles a la vez. `FB`, `LF`,
+`FH` y `FL` se escriben igual. Quien programa decide a dónde va cada fila; el compilador no lo cambia por su cuenta.
+
+- **La placa hace los trabajos hechos de cuentas:** reciben `INT` o `LOG`, responden `INT` o `LOG`, y usan `Z`, `W`, `I`, `S`, `G`,
+  `TAG`, las cinco operaciones, comparaciones, `C`, `NQ`, `P` y otras funciones iguales a ésas que no se llamen a sí mismas.
+- **Lo demás lo hacen los remeros, sin avisar y con la misma respuesta:** textos, decimales, listas, `V`, números que pasan de 64
+  bits o una computadora sin placa. Un error, como dividir por cero, se dice igual y con su línea.
+- **Los trabajos se juntan** y salen todos cuando se pide la primera respuesta, con `FL`, o cuando termina quien los pidió.
+- **La pantalla no se traba:** un trabajo largo va por tramos, y entre uno y otro la placa atiende a los demás programas.
+- **Conviene con miles de trabajos largos.** La primera vez hay que preparar la placa, cerca de un segundo. Medido en una Radeon RX 550
+  contra un Pentium G5420 de 2 núcleos, con las dos respuestas iguales:
+
+  | Trabajo | `FR` | `FP` |
+  |---|---|---|
+  | 10.240 partes, 6.960 millones de vueltas | 12,1 s | 5,1 s |
+  | 5.120 partes, 284 millones de vueltas | 0,5 s | 1,1 s |
+
+  Si otro programa usa la placa a la vez, se reparte: con otro trabajando, el primero tardó 20 s.
+- `ADN_PLACA=0` en el entorno la apaga, y `ADN_PLACA_DICE=1` muestra por el canal de errores cuántos trabajos hizo.
+
 ### Saludos
 
 Una caja de saludos lleva valores de un camarote a otro.

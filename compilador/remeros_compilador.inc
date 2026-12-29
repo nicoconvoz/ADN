@@ -1,4 +1,5 @@
 ; Rowers and greetings (remeros.inc):
+; (FP row TYPE A is one too, for the card: placa_compilador.inc)
 ;   FR row TYPE A            an empty row of works whose answers are of that type; without it, they answer nothing
 ;   FB row MI name (...) A   a rower will do it, in its own cabin
 ;   LF row which             its answer: if it is not there yet, sleeps until it is
@@ -60,6 +61,7 @@ declare_crew:
         call emit_variable_address
         emit 0B9h                       ; mov ecx, type
         mov eax, [s_type]
+        or eax, [card_mark]
         emit_d eax
         mov ecx, B_ROW
         mov edx, B_BOX
@@ -159,6 +161,10 @@ hire:   cmp [tok], K_MI
         mov ecx, r13d
         call emit_line
         pop r8
+        call card_hire
+        setnc al
+        movzx eax, al
+        push rax
         emit 4Ch, 8Dh, 0Dh              ; lea r9,[the function]
         mov rcx, rdi
         sub rcx, [code]
@@ -166,7 +172,11 @@ hire:   cmp [tok], K_MI
         sub eax, ecx
         sub eax, 4
         emit_d eax
+        pop rdx
         push qword [r8+F_NARGS]
+        mov ecx, B_HIRE_CARD
+        test edx, edx
+        jnz .whole_work
         mov ecx, B_HIRE
         mov eax, [loop_id]
         test eax, eax

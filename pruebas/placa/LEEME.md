@@ -35,7 +35,7 @@ para saber qué tamaño pide cada cuenta, y escribe el programa de la placa. Cad
 - Un nado solo tarda lo mismo que 2.560: conviene mandar todo junto.
 - **Dos cuidados con el compilador de la placa:** los números anchos van en vectores y no en estructuras, y todas las listas de una función van en
   una sola tira. De la otra manera daba resultados equivocados sin avisar.
-- **Falta:** pasar el traductor al compilador, en FASM, con la fila `FP`.
+- **Hecho el primer paso:** el compilador traduce solo las funciones de cuentas de una fila `FP`. Falta: listas, y números de más de 64 bits en la placa.
 
 Repetirlo: `node escribe.js 512`, `copy nado.cl nado_limpio.cl`, `node tira.js`, armar `corre.asm`, correrlo y `node lee.js`.
 

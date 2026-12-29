@@ -176,6 +176,7 @@ start:
 
         call conceive
         call expand_loops
+        call card_prepare
         call cut_prepare
         push [src_len]
         mov rax, [cut_room]
@@ -206,9 +207,11 @@ start:
         mov rcx, [src_len]
         shl rcx, 4
         add rcx, 64
+        add rcx, [card_bytes]
         call reserve
         mov [texts], rax
         mov [texts_len], 8              ; the empty text is always at offset 0
+        call card_store
         mov rcx, [src_len]
         shl rcx, 7
         add rcx, 1000h
@@ -1776,6 +1779,7 @@ called_function:
 include 'estructuras_compilador.inc'
 include 'archivos_compilador.inc'
 include 'remeros_compilador.inc'
+include 'placa_compilador.inc'
 include 'venn_compilador.inc'
 include 'totales.inc'
 include 'cortes.inc'
@@ -2129,8 +2133,10 @@ sentences:
         cmp [tok], K_OB
         je .shape
         mov eax, ROW_DIMS
+        mov [card_mark], 0
         cmp [tok], K_FR
         je .shape
+        mov [card_mark], CARD_MARK
         cmp [tok], K_FP
         je .shape
         mov eax, BOX_DIMS
@@ -3065,7 +3071,8 @@ T_ROW = ROW_DIMS shl 8
 T_BOX = BOX_DIMS shl 8
 K_TAKEN = K_WORD+48              ; both only written by cortes.inc
 K_CALM = K_WORD+49
-K_FP = K_WORD+50                 ; a row for the card. For now the rowers do it
+K_FP = K_WORD+50                 ; a row for the card (placa_compilador.inc),
+CARD_MARK = 80000000h            ; and how rt_row is told
 K_EXACT = K_WORD+42             ; the JO of the decimals, inside the compiler
 
 align 8
@@ -3080,7 +3087,7 @@ noisy_routines:
         dw B_EXIT, B_INT, B_TEXT, B_LOG, B_SPACE, B_LINE, B_READ_INT, B_READ_TEXT, B_READ_LOG, B_SHOW, B_READ_DEC, B_TEXT_DEC
         dw B_DIGITS, B_IMAGE, B_LISTEN, B_FILE_READ, B_FILE_PIECE, B_FILE_LIST, B_FILE_SIZE, B_FILE_DROP, B_FILE_OPEN
         dw B_FILE_SHUT, B_LINES, B_FILE_WAIT, B_GIVE, B_ROW, B_HIRE, B_HIRE_MORE, B_HIRE_PART, B_ANSWER, B_ROW_COUNT, B_ROW_WAIT, B_BOX, B_SAY
-        dw B_HEARD, B_GREETING, 0
+        dw B_HEARD, B_GREETING, B_HIRE_CARD, 0
 handlers:
         dd s_let - handlers, s_const - handlers, s_inner - handlers, s_show - handlers
         dd s_call - handlers, s_if - handlers, s_while - handlers, s_select - handlers
@@ -3542,6 +3549,23 @@ nest_ids    dd ?
 zero_word   dd ?                ; always 0
 noise       dd ?                ; see is_noisy
 noise_before dd ?
+ncard_rows  dd ?                ; from here on, see placa_compilador.inc
+ncard_funcs dd ?
+ncard_calls dd ?
+ncard_vars  dd ?
+card_which  dd ?
+card_loops  dd ?
+card_tags   dd ?
+card_mark   dd ?
+align 8
+card_rows   dq ?
+card_funcs  dq ?
+card_calls  dq ?
+card_vars   dq ?
+card_aside  dq ?
+card_start  dq ?
+card_stack  dq ?
+card_bytes  dq ?
 nhired      dd ?                ; from here on, see cortes.inc
 ncuts       dd ?
 ncut_uses   dd ?

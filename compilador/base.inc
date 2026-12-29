@@ -106,6 +106,7 @@ B_TAKEN       = 420
 B_HIRE_PART   = 424
 B_ROOM        = 428             ; not a routine: the sluice (base.asm)
 B_LETTERS     = 432
+B_HIRE_CARD   = 436
 
 GAVE = 280                      ; the last part of a loop that this cabin gave (base.asm), from rbx
 ATOP = 96                       ; first free byte of the arena of big numbers, from rbx
