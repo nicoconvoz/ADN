@@ -93,3 +93,7 @@ por segundo. Todo sale de la familia del positro-Nico, el 2026-12-29: lo que dic
   16.040 con una que hacía menos de las dos cosas. Lo vio Nicolás. Ahora la nota sale de los promedios y la corona no puede bajar en ninguno.
 - **Una jefa tiene que dar lo mismo en otra corrida.** Al pasarla, releerla y comparar número por número antes de sembrar. Así apareció que los genes
   con letra heredados le hablaban también a un grupo ajeno. Y todo control tiene que mirar a los heredados, no sólo a los nuevos.
+- **Mirar la mesa, no sólo la corona.** Desde la camada 52 la corona casi no se movió y pareció un techo. En la mesa había una con 2 % más de pared y
+  0,4 % menos de músculo, y otra con 1,4 % más de pared y dos puntos menos de músculo sobre 9.567. Exigir que no baje nada, ni un punto, las dejó sin corona.
+  Contar siempre las mejores en cada meta.
+- **Que una letra esté, crezca o sea fuerte no prueba que trabaje.** Se sabe apagándola, en más de un gusano y con comienzos nuevos.

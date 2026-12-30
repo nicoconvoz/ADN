@@ -41,3 +41,26 @@ entonces sólo miraba letras recién nacidas y no lo vio. Se notó porque la jef
 vecino también. Corregido, la 33 vuelve a dar 9489, 28209 y 30170 escribiéndole ese segundo grupo como un gen más: `C` en 13.1 y en 16.1.
 
 Por eso, en `entraron.txt`, las crías con letras heredadas no repiten sus números. Las que no tienen letras, sí.
+
+## 150 camadas desde la jefa 33, y las letras apagadas una por una
+
+Entraron 244 crías a la mesa y hubo 12 coronas (`entraron2.txt`). `casa.txt` y `libro.txt` son el relevo de esa corrida.
+
+| | Músculo | Pared | Nado |
+|---|---|---|---|
+| Jefa 33 | 9489 | 28209 | 30170 |
+| Reina del final | 9567 | 28318 | 30001 |
+| La de más pared, que no fue reina | 9530 | 28939 | 30045 |
+
+Para saber qué hace cada letra se le saca una sola a la reina y a la de más pared, y se nada desde los 32 comienzos de siempre y 16 nuevos
+(`apaga_arma.js` y `apaga_mira.js`). Los cambios son el promedio de los 48, con dos errores de margen:
+
+| Letra | Sin ella, la reina | Sin ella, la de más pared |
+|---|---|---|
+| `[11.1 musculo: propia P toque x3]` | músculo −136 ± 65 | músculo −98 ± 44 |
+| `[16.0 dobla: habla BJ costado x-1]` | pared −208 ± 100, nado +113 ± 6 | pared −237 ± 129, nado +124 ± 8 |
+| `[16.1 musculo: parienta.toque C musculo x31]` | músculo −52 ± 53 | músculo −50 ± 46 |
+| todas juntas | músculo −83 ± 56 | músculo −53 ± 49 |
+
+La `P` da fuerza y la `BJ` cambia nado por pared, en las dos. La `C` parece ayudar, en el límite de lo que se puede medir. Las demás mueven poco o
+nada: el `no` con fuerza 158 no hace nada útil, y dos `H==` de fuerza mayor a 100 no cambian ni un número. La fuerza de un gen no dice cuánto trabaja.

@@ -1,0 +1,7 @@
+const fs=require('fs'),D=__dirname+'/';let c=fs.readFileSync(D+'../corona.adn','utf8');const ed=(a,b)=>{if(c.split(a).length!==2)throw Error((c.split(a).length-1)+': '+a);c=c.replace(a,()=>b)};
+ed('            Z h no A\n            S LF nados (u BJ 1) H> 0','            Z h no A\n            V "@n", i, q, LF nados (u BJ 1), LF nados (u BJ 2), v, LF nados (u BJ 4), LF nados (u BJ 5) A\n            S LF nados (u BJ 1) H> 0');
+fs.writeFileSync(D+'apaga.adn',c);
+const P=fs.readFileSync(D+'../siembra3/pileta.txt','utf8').trim().split(/\r?\n/).map(l=>l.trim().split(/\s+/)).filter(l=>l[0]==='150');const casa=[],que=[];
+for(const[n,m,p]of[['reina','9567','28318'],['pared','9530','28939'],['casi','9565','28701']]){const l=P.find(x=>x[2]===m&&x[3]===p&&(n!=='reina'||x[4]==='30001'));if(!l)throw n;const g=[];for(let i=7;i<l.length;i+=4)g.push(l.slice(i,i+4));if(g.length!==+l[6])throw Error('genes '+g.length+' '+l[6]);const L=g.map((x,i)=>+x[2]>9?i:-1).filter(i=>i>=0);const add=(t,h)=>{casa.push([l[5],h.length,...h.flat()].join(' '));que.push([n,t])};
+add('entera',g);if(n==='casi')continue;add('sin ninguna letra',g.filter((_,i)=>!L.includes(i)));for(const i of L)add(g[i].join(' '),g.filter((_,k)=>k!==i))}
+fs.writeFileSync(D+'casa.txt',casa.join('\n')+'\n');fs.copyFileSync(D+'../siembra3/libro.txt',D+'libro.txt');fs.writeFileSync(D+'que.json',JSON.stringify(que));console.log(que.map((q,i)=>i+1+' '+q.join(': ')).join('\n'));
