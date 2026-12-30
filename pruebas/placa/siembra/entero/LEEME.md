@@ -97,3 +97,23 @@ En cinco camadas, con 32 comienzos nuevos:
 | La mejor de la camada 125 | 27743 | 27448 | −2,1 % | 19754 | 38706 | 3 de 32 |
 | La mejor nota con el juez | 26184 | 26888 | +2,0 % | 17656 | 34889 | **31 de 32** |
 | La nueva jefa, que ya estaba en la mesa | 19715 | 20145 | +0,9 % | 22468 | 31849 | 27 de 32 |
+
+## El cruce de las dos familias
+
+Con el juez nuevo quedaron dos familias fuertes, y casi nunca se habían cruzado: los padres se sorteaban entre 30 sillas y sólo 4 eran de ellas. Se
+separan en 478 genes. «Cruzá las dos familias» (Nicolás).
+
+El primer intento buscaba pareja entre cuatro sorteadas. En cinco camadas, 28 de las 30 sillas eran hermanas de la familia de la reversa, casi sin genes de
+la veloz. Los mestizos morían en el primer examen. `mestizo.js` crió 45 a mano, con seis comienzos nuevos cada uno. Suma lo peor de adelante más lo peor de atrás:
+
+| Hijo | Suma |
+|---|---|
+| La madre de la reversa | 50792 |
+| La madre veloz | 45610 |
+| Uno de cada 64 genes de la veloz (dos hijos) | 50852 y 47477 |
+| Uno de cada 32 (dos hijos) | 45908 y 41738 |
+| Uno de cada 16 (dos hijos) | 37362 y 32652 |
+| Mitad y mitad, por gen o por grupo de neuronas (doce hijos) | de −266 a 13545 |
+
+Mezclar por mitades junta media máquina con otra media. En dosis chicas el hijo sigue nadando. Ahora cada una cruza con la que menos se le parece de toda la
+mesa, en los dos sentidos, y toma de uno de cada 8 a uno de cada 128 genes, sueltos, por grupo de neuronas o de un solo rasgo.

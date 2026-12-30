@@ -1,0 +1,9 @@
+// true halfbreeds of the two mothers, one way of mixing at a time, swum on six fresh starts
+const fs=require('fs'),D=__dirname+'/';const C=fs.readFileSync(D+'siembra5/casa.txt','utf8').trim().split(/\r?\n/).map(l=>l.trim().split(/\s+/).map(Number));const G=l=>{const g=new Map;for(let i=2;i+3<l.length;i+=4)g.set(l[i]+' '+l[i+1]+' '+l[i+2],l[i+3]);return g};
+const A=G(C[0]),B=G(C[2]),K=[...new Set([...A.keys(),...B.keys()])],qa=C[0][0],qb=C[2][0];let s=12345;const rnd=n=>{s=(s*1103515245+12345)%2147483648;return Math.floor(s/65536)%n};
+const H=[];const add=(n,q,f)=>{const g=[];for(const k of K){const v=Math.trunc(f(k,A.get(k)||0,B.get(k)||0));if(v)g.push(k+' '+v)}H.push([n,[q,g.length,...g].join(' ')])};const R=k=>Math.trunc(+k.split(' ')[2]/10000)%100,E=k=>k.split(' ').slice(0,2).join('.');
+add('reversa',qa,(k,a)=>a);add('veloz',qb,(k,a,b)=>b);for(let t=1;t<8;t++)add('camino'+t,qa+100*Math.round((qb-qa)/100*t/8),(k,a,b)=>a+(b-a)*t/8);
+for(let r=1;r<10;r++){add('R+rasgo'+r,qa,(k,a,b)=>R(k)===r?b:a);add('V+rasgo'+r,qb,(k,a,b)=>R(k)===r?a:b)}
+for(let j=0;j<6;j++){const m={};for(const k of K)m[E(k)]??=rnd(2);add('grupo'+j,qa,(k,a,b)=>m[E(k)]?b:a)}for(let j=0;j<6;j++)add('gen'+j,qa,(k,a,b)=>rnd(2)?b:a);
+for(const n of[1,2,4,8]){for(let j=0;j<2;j++)add('gen1de'+(n*8)+'.'+j,qa,(k,a,b)=>rnd(n*8)===0?b:a)}
+const c=fs.readFileSync(D+'cola3/cola.adn','utf8');const P=3;for(let p=0;p<P;p++){const h=H.filter((x,i)=>i%P===p);fs.mkdirSync(D+'mest'+p,{recursive:true});fs.writeFileSync(D+'mest'+p+'/cola.adn',c.replace('G q H<= 32\n                Z comienzo 72','G q H<= 6\n                Z comienzo 73').replace('S i H== 3 T TGA TAA','S i H== '+h.length+' T TGA TAA'));fs.writeFileSync(D+'mest'+p+'/casa.txt',h.map(x=>x[1]).join('\n')+'\n');fs.writeFileSync(D+'mest'+p+'/n.txt',h.map(x=>x[0]).join('\n'));fs.copyFileSync(D+'cola2/libro.txt',D+'mest'+p+'/libro.txt')}console.log(H.length)

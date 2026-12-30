@@ -1,0 +1,4 @@
+// how much of each family every chair carries, over the genes in which the two mothers differ
+const fs=require('fs'),S=process.argv[2];const G=l=>{const g=new Map;for(let i=2;i+3<l.length;i+=4)g.set(l[i]+' '+l[i+1]+' '+l[i+2],+l[i+3]);return g};const C=fs.readFileSync(S+'/casa.txt','utf8').trim().split(/\r?\n/).map(l=>l.trim().split(/\s+/)).map(G),A=C[0],B=C[2];const P=fs.readFileSync(S+'/pileta.txt','utf8').trim().split(/\r?\n/).map(l=>l.trim().split(/\s+/)),u=P[P.length-1][0];
+const K=[...new Set([...A.keys(),...B.keys()])].filter(k=>(A.get(k)||0)!==(B.get(k)||0));console.log('camada',u,'genes distintos entre madres',K.length);
+P.filter(l=>l[0]===u).sort((a,b)=>b[1]-a[1]).forEach((l,i)=>{const g=G(l.slice(5));let a=0,b=0;for(const k of K){const v=g.get(k)||0;if(v===(A.get(k)||0))a++;else if(v===(B.get(k)||0))b++}console.log(i+1,'nota',l[1],'av',l[4],'ag',l[2],'pa',l[3],'q',Math.trunc(l[5]/100),'reversa',a,'veloz',b,'propio',K.length-a-b)})

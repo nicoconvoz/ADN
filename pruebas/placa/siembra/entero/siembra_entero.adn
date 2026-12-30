@@ -1098,9 +1098,10 @@ FI masade INT A
 FI masatr INT A
 FI masbien INT A
 FI masnota INT A
-Z azar 83 A
+Z azar 85 A
 FI hcambio INT A
 FI hclase INT A
+FI hmodo INT A
 Z ronda 0 A
 Z jefe 1 A
 Z entran 0 A
@@ -1115,10 +1116,32 @@ G ronda H>= 0
     FI hnue INT A
     Z hcambio LF hcambio (1, 0) A
     Z hclase LF hclase (1, 0) A
+    Z hmodo LF hmodo (1, 0) A
     Z total 1280 A
     S ronda H== 0 T Z total FH padres JO kk A TAA
     # las primeras son la mesa entera, tal cual: todas rinden el mismo examen, y cada camada es uno nuevo
     Z sillas FH padres JO kk A
+    # la pareja de cada una: de toda la mesa, la que menos se le parece. Así se cruzan familias y no hermanas
+    FI pareja (sillas) Z 0 A
+    Z i 0 A
+    G i H< sillas
+        Z lejos JB 1 A
+        Z q 0 A
+        G q H< sillas
+            Z v 0 A
+            Z j 1 A
+            G j H<= kk
+                S LF padres (i BO kk BJ j) P LF padres (q BO kk BJ j) T Z v v BJ 1 A TAA
+                Z j j BJ 1 A
+            TAA
+            S v H> lejos T
+                Z lejos v A
+                FZ pareja (i BJ 1) q A
+            TAA
+            Z q q BJ 1 A
+        TAA
+        Z i i BJ 1 A
+    TAA
     Z i 1 A
     G i H<= total
         Z azar MI suerte (azar) A
@@ -1135,6 +1158,32 @@ G ronda H>= 0
         S k H== 3 T Z raya 8 A TAA
         S k H== 4 T Z raya 16 A TAA
         S k H== 5 T Z raya 48 A TAA
+        # el hijo es de una y toma una dosis de la otra; la mitad de las veces, al revés
+        Z modo 0 A
+        Z unode 1 A
+        Z rasgo 0 A
+        S i H> sillas C i H<= 640 T
+            Z azar MI suerte (azar) A
+            Z modo azar JO 65536 OJ 4 A
+            Z p2 LF pareja (p1 BJ 1) A
+            Z azar MI suerte (azar) A
+            S azar JO 65536 OJ 2 H== 1 T
+                Z q p1 A
+                Z p1 p2 A
+                Z p2 q A
+            TAA
+            # de qué tamaño es la dosis: uno de cada ocho a uno de cada ciento veintiocho; si es de un solo rasgo, de todos a uno de cada dieciséis
+            Z azar MI suerte (azar) A
+            Z k azar JO 65536 OJ 5 A
+            Z unode 8 A
+            S modo H== 2 T Z unode 1 A TAA
+            G k H> 0
+                Z unode unode BO 2 A
+                Z k k JB 1 A
+            TAA
+            Z azar MI suerte (azar) A
+            Z rasgo azar JO 65536 OJ 9 BJ 1 A
+        TAA
         S i H<= sillas T
             Z p1 i JB 1 A
             Z p2 p1 A
@@ -1143,6 +1192,16 @@ G ronda H>= 0
         TAA
         # cuánto se queda quieta la cola al pasar a la reversa, en cincuentavos de segundo: una de cada cuatro crías la cambia, de a poco o mucho
         Z espera LF plazos (p1 BJ 1) A
+        # qué parte de la distancia entre los dos camina el hijo, en octavos
+        Z azar MI suerte (azar) A
+        Z tramo azar JO 65536 OJ 7 BJ 1 A
+        S i H> sillas C i H<= 640 T
+            Z v LF plazos (p2 BJ 1) JO 100 A
+            Z k espera JO 100 A
+            Z azar MI suerte (azar) A
+            S azar JO 65536 OJ unode H== 0 T Z v k BJ (v JB k) BO tramo JO 8 A Y Z v k A TAA
+            Z espera v BO 100 BJ espera OJ 100 A
+        TAA
         S i H> sillas T
             Z azar MI suerte (azar) A
             Z k azar JO 65536 OJ 32 A
@@ -1164,29 +1223,43 @@ G ronda H>= 0
         # la mitad trae letras que no existían; la otra mitad mezcla gen por gen, lleva combos nuevos o combos de la biblioteca
         Z clase 0 A
         Z fuerte 10 A
-        S ronda H> 0 C i H> 214 T Z clase 3 A TAA
-        S clase H> 0 C i H> 427 C FH libro H> 0 T Z clase 1 A TAA
-        S ronda H> 0 C i H> 640 T Z clase 200 A TAA
+        S ronda H> 0 C i H> 640 T Z clase 3 A TAA
+        S clase H> 0 C i H> 800 C FH libro H> 0 T Z clase 1 A TAA
+        S ronda H> 0 C i H> 960 T Z clase 200 A TAA
+        # cuatro maneras de tomar la dosis: gen por gen, por grupo de neuronas, de un solo rasgo, o gen por gen pero sin llegar del todo
+        FI cara (600) Z 0 A
+        S modo H== 1 T
+            Z j 1 A
+            G j H<= 600
+                Z azar MI suerte (azar) A
+                S azar JO 32768 OJ unode H== 0 T FZ cara j 1 A TAA
+                Z j j BJ 1 A
+            TAA
+        TAA
         FI filas INT A
         Z j 1 A
         G j H<= kk
             Z q p1 A
-            S clase H== 0 T
-                Z azar MI suerte (azar) A
-                Z k azar JO 65536 OJ raya A
-                S k H== 1 T Z q p2 A TAA
-                S k H== 2 T Z q p3 A TAA
-                S k H== 3 T Z q p4 A TAA
+            S modo H== 1 T
+                S LF cara (LF claves (j BO 3 JB 2) BO 2 BJ LF claves (j BO 3 JB 1) BJ 1) H== 1 T Z q p2 A TAA
             TAA
-            FB filas LF padres (q BO kk BJ j) A
+            S clase H== 0 C i H> sillas C modo P 1 T
+                S modo P 2 NQ LF claves (j BO 3) JO 10000 OJ 100 H== rasgo T
+                    Z azar MI suerte (azar) A
+                    S azar JO 32768 OJ unode H== 0 T Z q p2 A TAA
+                TAA
+            TAA
+            Z v LF padres (q BO kk BJ j) A
+            S modo H== 3 C q P p1 T Z v LF padres (p1 BO kk BJ j) BJ (v JB LF padres (p1 BO kk BJ j)) BO tramo JO 8 A TAA
+            FB filas v A
             Z j j BJ 1 A
         TAA
         S clase H== 200 T
             # de a una, tres, cinco o diez; las de igual carga van seguidas, que en la placa cuestan menos
             Z veces 1 A
-            S i H> 800 T Z veces 3 A TAA
-            S i H> 960 T Z veces 5 A TAA
-            S i H> 1120 T Z veces 10 A TAA
+            S i H> 1040 T Z veces 3 A TAA
+            S i H> 1120 T Z veces 5 A TAA
+            S i H> 1200 T Z veces 10 A TAA
             G veces H> 0
                 Z azar MI suerte (azar) A
                 Z donde azar JO 65536 OJ 17 A
@@ -1268,6 +1341,7 @@ G ronda H>= 0
         TAA
         FB hnini FH hnue BJ 1 A
         FB hclase clase A
+        S clase H== 0 T FB hmodo modo BJ 1 A Y FB hmodo 0 A TAA
         Z j 1 A
         G j H<= kk
             Z v LF filas j A
@@ -1359,7 +1433,7 @@ G ronda H>= 0
             TAA
             Z q 1 A
             G q H<= hasta
-                Z comienzo 330000000 BJ ronda BO 50 BJ (etapa JB 1) BO 2 BJ q A
+                Z comienzo 350000000 BJ ronda BO 50 BJ (etapa JB 1) BO 2 BJ q A
                 Z j (w JB 1) BO hasta BJ q A
                 FB fila MI nado (fuerza, oye, moye, codo, nariz, mcodo, mlado, LF hlazos i OJ 100, comienzo, 250 BJ (comienzo BO 97) OJ 150, LF hlazos i JO 100) A
                 S j OJ 157 H== sorteo T
@@ -1657,6 +1731,13 @@ G ronda H>= 0
                 FB masatr 0 A
                 FB masbien 0 A
                 FB masnota 0 A
+                # la silla nueva trae su lugar para los genes y para la pausa
+                FB plazos 0 A
+                Z k 1 A
+                G k H<= kk
+                    FB padres 0 A
+                    Z k k BJ 1 A
+                TAA
             TAA
             FZ fijas sitio fija A
             FZ fv sitio LF da j JO 32 A
@@ -1677,6 +1758,7 @@ G ronda H>= 0
                 FZ masnota sitio LF nota j JB LF nota jefe A
             TAA
             FB "entraron.txt" ronda OB " " OB fija JO 32 OB " " OB LF dm j JO 32 OB " " OB LF dp j JO 32 OB " " OB LF da j JO 32 OB " " OB genes OB q OB v A
+            FB "modos.txt" ronda OB " " OB LF hmodo i OB " " OB LF hclase i OB " " OB fija JO 32 OB " " OB LF da j JO 32 OB " " OB LF dm j JO 32 OB " " OB LF dp j JO 32 A
             FZ plazos sitio LF hlazos i A
             Z k 1 A
             G k H<= kk
