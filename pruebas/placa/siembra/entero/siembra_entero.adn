@@ -536,6 +536,12 @@ G pasos H< final
 TAA
 TAG (((((nadado BJ 5000000) BO 10000000 BJ suelto BJ 5000000) BO 10000000 BJ empujon BJ 5000000) BO 10000000 BJ musculo BJ 5000000) BO 10000000 BJ (JB apurado) BJ 5000000) A
 
+# de dos cosas, la que hizo menos
+M peor
+L x INT, y INT A
+S x H< y T TAG x A TAA
+TAG y A
+
 M principal
 FI familia 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 2 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 3 0 0 0 0 0 0 0 4 0 0 0 0 0 0 0 0 0 0 0 5 0 6 0 0 0 0 1 A
 FI parte 2 1 1 1 2 2 2 2 2 2 2 2 1 1 2 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 3 1 3 1 1 3 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 3 1 1 1 1 1 1 1 1 1 1 1 1 1 1 2 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 2 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 2 1 2 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 2 1 1 2 1 1 3 1 1 1 1 1 3 1 1 1 1 1 1 1 1 1 1 1 A
@@ -1081,7 +1087,7 @@ FI dueno INT A
 FI gano INT A
 FI masade INT A
 FI masatr INT A
-Z azar 80 A
+Z azar 81 A
 FI hcambio INT A
 FI hclase INT A
 Z ronda 0 A
@@ -1323,7 +1329,7 @@ G ronda H>= 0
             TAA
             Z q 1 A
             G q H<= hasta
-                Z comienzo 300000000 BJ ronda BO 50 BJ (etapa JB 1) BO 2 BJ q A
+                Z comienzo 310000000 BJ ronda BO 50 BJ (etapa JB 1) BO 2 BJ q A
                 Z j (w JB 1) BO hasta BJ q A
                 FB fila MI nado (fuerza, oye, moye, codo, nariz, mcodo, mlado, LF hlazos i, comienzo, 250 BJ (comienzo BO 97) OJ 150) A
                 S j OJ 157 H== sorteo T
@@ -1360,11 +1366,19 @@ G ronda H>= 0
             Z i 1 A
             G i H<= total
                 Z q 0 A
+                Z sv 0 A
+                Z sc 0 A
+                Z sm 0 A
+                Z sp 0 A
                 G q H< 2
                     Z u ((i JB 1) BO 2 BJ q) BO 5 A
-                    FZ notas i LF notas i BJ LF nados (u BJ 1) BJ LF nados (u BJ 3) BJ LF nados (u BJ 4) BJ LF nados (u BJ 5) A
+                    Z sv sv BJ LF nados (u BJ 1) A
+                    Z sc sc BJ LF nados (u BJ 3) A
+                    Z sm sm BJ LF nados (u BJ 4) A
+                    Z sp sp BJ LF nados (u BJ 5) A
                     Z q q BJ 1 A
                 TAA
+                FZ notas i MI peor (sv, sc) BJ MI peor (sm, sp) A
                 Z i i BJ 1 A
             TAA
             FI siguen INT A
@@ -1394,7 +1408,10 @@ G ronda H>= 0
         Z etapa etapa BJ 1 A
     TAA
     FI pend INT A
-    # la nota suma lo que hace bien en las cuatro: adelante si está suelto o le tocan la cola, atrás si le tocan la nariz
+    # la nota suma dos pares, y cada par vale lo que su peor mitad: adelante, suelto o si le tocan la cola; atrás, si le tocan la nariz en el agua
+    # o contra la pared. Así el que rebota en la pared sin saber nadar no gana nada
+    FI ade INT A
+    FI atr INT A
     FI da INT A
     FI dc INT A
     FI dm INT A
@@ -1422,19 +1439,21 @@ G ronda H>= 0
         FB dm sm A
         FB dp sp A
         FB bien st A
+        FB ade MI peor (sv, sc) A
+        FB atr MI peor (sm, sp) A
         Z j j BJ 1 A
     TAA
     S ronda H== 0 T
         Z j 2 A
         G j H<= sillas
-            S LF da j BJ LF dc j BJ LF dm j BJ LF dp j H> LF da jefe BJ LF dc jefe BJ LF dm jefe BJ LF dp jefe T Z jefe j A TAA
+            S LF ade j BJ LF atr j H> LF ade jefe BJ LF atr jefe T Z jefe j A TAA
             Z j j BJ 1 A
         TAA
     TAA
     # la mesa: su nota de este examen, y si le ganó a la jefa
     Z j 1 A
     G j H<= sillas
-        Z fija LF da j BJ LF dc j BJ LF dm j BJ LF dp j A
+        Z fija LF ade j BJ LF atr j A
         S ronda H== 0 T
             FB fijas fija A
             FB fv 0 A
@@ -1450,10 +1469,10 @@ G ronda H>= 0
         FZ fv j LF da j JO 32 A
         FZ fm j LF dm j JO 32 A
         FZ fp j LF dp j JO 32 A
-        S j P jefe C fija H> LF da jefe BJ LF dc jefe BJ LF dm jefe BJ LF dp jefe T
+        S j P jefe C fija H> LF ade jefe BJ LF atr jefe T
             FZ gano j LF gano j BJ 1 A
-            FZ masade j LF masade j BJ LF da j BJ LF dc j JB LF da jefe JB LF dc jefe A
-            FZ masatr j LF masatr j BJ LF dm j BJ LF dp j JB LF dm jefe JB LF dp jefe A
+            FZ masade j LF masade j BJ LF ade j JB LF ade jefe A
+            FZ masatr j LF masatr j BJ LF atr j JB LF atr jefe A
         Y
             FZ gano j 0 A
             FZ masade j 0 A
@@ -1498,7 +1517,7 @@ G ronda H>= 0
     Z j sillas BJ 1 A
     G j H<= FH van
         Z i LF van j A
-        Z fija LF da j BJ LF dc j BJ LF dm j BJ LF dp j A
+        Z fija LF ade j BJ LF atr j A
         Z sitio FH fijas BJ 1 A
         Z k 1 A
         G k H<= FH fijas
@@ -1601,8 +1620,8 @@ G ronda H>= 0
             FZ masatr sitio 0 A
             S fija H> LF fijas jefe T
                 FZ gano sitio 1 A
-                FZ masade sitio LF da j BJ LF dc j JB LF da jefe JB LF dc jefe A
-                FZ masatr sitio LF dm j BJ LF dp j JB LF dm jefe JB LF dp jefe A
+                FZ masade sitio LF ade j JB LF ade jefe A
+                FZ masatr sitio LF atr j JB LF atr jefe A
             TAA
             FB "entraron.txt" ronda OB " " OB fija JO 32 OB " " OB LF dm j JO 32 OB " " OB LF dp j JO 32 OB " " OB LF da j JO 32 OB " " OB genes OB q OB v A
             FZ plazos sitio LF hlazos i A

@@ -23,5 +23,8 @@ Con los genes que manejaban el cuerpo viejo, sin criar nada (un comienzo, el má
 ## El examen
 
 - Cada camada es un examen nuevo, y lo rinde toda la mesa junto con las crías.
-- La nota suma cuatro cosas: lo que avanza suelto, lo que avanza si le tocan la cola, y lo que retrocede si le tocan la nariz, en el agua y contra la pared.
+- La nota suma dos pares, y cada par vale lo que su peor mitad: adelante, suelto o si le tocan la cola; atrás, si le tocan la nariz en el agua o contra
+  la pared.
+- Primero sumaba las cuatro. En 20 camadas la mesa se llenó de los que se enroscan y rebotan en la pared: uno retrocedía 91105 contra la pared y suelto
+  avanzaba 123. Con los pares, el rebote sin nado no vale nada.
 - Para ser jefa hay que ganarle a la jefa en dos exámenes seguidos, sin hacer menos, sumados, ni hacia adelante ni hacia atrás.

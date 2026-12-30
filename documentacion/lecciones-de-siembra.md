@@ -100,3 +100,5 @@ por segundo. Todo sale de la familia del positro-Nico, el 2026-12-29: lo que dic
 - **No se corona con el examen que ya estudiaron.** Elegir siempre con los mismos 32 comienzos premió a las que andan bien en ésos: la pared pareció
   subir de 28.209 a 28.939, y con 144 comienzos nuevos todas dan cerca de 25.400. Lo sospechó Nicolás. Los comienzos tienen que cambiar, y la reina rendir
   los mismos que las que la desafían.
+- **Una suma deja que una sola cosa enorme tape a las demás.** En el cuerpo entero, el rebote contra la pared llegó a 0,091 sin saber nadar. Agrupar lo que
+  se parece y que cada grupo valga lo que su peor mitad. Se vio por mirar la mesa, no la corona.
