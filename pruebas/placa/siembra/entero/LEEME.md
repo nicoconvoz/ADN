@@ -89,3 +89,11 @@ comienzos nuevos la jefa de la camada 115 cumplió siempre tres. Sólo falló la
 
 Ahora **un nado con las cuatro bien vale doble**, tanto al elegir crías como en el examen, y la corona tampoco puede bajar en esa cuenta. La velocidad
 sigue pesando: un gusano lento que acelera no le gana a uno rápido sólo por eso. Que valga doble es criterio, no medición.
+
+En cinco camadas, con 32 comienzos nuevos:
+
+| | Suelto | Le tocan la cola | El toque en la cola | Retrocede en el agua | Contra la pared | Las cuatro bien |
+|---|---|---|---|---|---|---|
+| La mejor de la camada 125 | 27743 | 27448 | −2,1 % | 19754 | 38706 | 3 de 32 |
+| La mejor nota con el juez | 26184 | 26888 | +2,0 % | 17656 | 34889 | **31 de 32** |
+| La nueva jefa, que ya estaba en la mesa | 19715 | 20145 | +0,9 % | 22468 | 31849 | 27 de 32 |
