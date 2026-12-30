@@ -28,3 +28,20 @@ Con los genes que manejaban el cuerpo viejo, sin criar nada (un comienzo, el má
 - Primero sumaba las cuatro. En 20 camadas la mesa se llenó de los que se enroscan y rebotan en la pared: uno retrocedía 91105 contra la pared y suelto
   avanzaba 123. Con los pares, el rebote sin nado no vale nada.
 - Para ser jefa hay que ganarle a la jefa en dos exámenes seguidos, sin hacer menos, sumados, ni hacia adelante ni hacia atrás.
+
+## Las marchas
+
+Idea de Nicolás: impulso moviendo la cola con la cabeza quieta, reversa moviendo la cabeza con la cola quieta, y crucero en S. `marchas.js` mueve el mismo
+cuerpo en la misma agua, sin neuronas, con una onda de hasta 20 grados por articulación. Velocidad en largos por ciclo y gasto contra el agua:
+
+| Onda de un largo | Velocidad | Gasto |
+|---|---|---|
+| Sola la cola, onda hacia atrás | 0,037 | 5,2 |
+| Sola la cabeza, onda hacia adelante | −0,038 | 5,2 |
+| Cuerpo entero, onda hacia atrás | 0,086 | 5,2 |
+| Cuerpo entero, onda hacia adelante | −0,086 | 5,2 |
+
+- **La reversa es el espejo:** retrocede tan rápido como avanza. Lo que la decide es para dónde corre la onda, no qué mitad se mueve.
+- **El cuerpo entero es más rápido** en las cuatro ondas probadas, entre 1,2 y 2,8 veces, y avanza más por lo que gasta. La mitad quieta también arrastra
+  agua. Este modelo no tiene envión, como corresponde a algo tan chico; en un animal grande la cuenta puede ser otra.
+- **La mejor onda mide un largo de cuerpo:** las dos mitades doblan opuestas. Es la S.
