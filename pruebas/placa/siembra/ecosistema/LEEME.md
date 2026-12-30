@@ -87,3 +87,16 @@ De los nados que cumplió una sola de las dos, 51 fueron de la nueva y 26 de la 
 gratis: en las franjas la alcanzan más, y en agua mansa retrocede un 1,7 % más lento (30087 contra 30610), aunque ahí conserva las cuatro bien en todos los nados.
 
 Tiene 687 genes contra 692: perdió 6, sumó 1 y cambió la dosis de 13. Sus genes están en `jefa_camada29.txt`. `pares8.js` cuenta los nados que cumplió una sola.
+
+## La mesa en la camada 60
+
+Las tres mesas en los mismos lugares, dos sorteos de 32 comienzos:
+
+| Mesa | Nota media | Las 5 mejores |
+|---|---|---|
+| Al comienzo | 81511 | 109355 |
+| Camada 30 | 81877 | 110631 |
+| Camada 60 | 82881 | 113890 |
+
+Sube, pero apenas: 1,7 % en 60 camadas. Entraron 20 crías y sólo 6 de las que hoy están en la mesa son distintas de las del comienzo, sin contar a la jefa. La mejor
+de esas 6 saca 127334, casi lo mismo que la jefa de la camada 29 (126544). `correrr.sh` y `leemesasr.js` repiten la medición.
