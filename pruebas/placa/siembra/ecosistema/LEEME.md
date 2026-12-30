@@ -41,3 +41,18 @@ Con 16 comienzos en cada lugar, sin cazadores:
 | Corriente de 40000 | 30534 | 28877 | 14 de 16 |
 
 Los rangos, el largo de las franjas y el 80 % de los cazadores son criterio, elegido mirando esta tabla: difíciles, pero no imposibles.
+
+## La primera corrida coronó a la de suerte
+
+En 20 camadas hubo 3 coronas y la jefa llegó a mostrar 29 de 32. En un duelo con la ganadora vieja, los mismos 216 nados y los mismos cazadores, la vieja
+cumplió 136 y la nueva 128, y a la nueva la alcanzaron 69 veces contra 52. No había aprendido nada.
+
+De un comienzo a otro, la diferencia entre dos gusanas baila unos 6000 puntos en agua mansa y hasta 78000 en las franjas espesas. Con dos exámenes
+alcanzaba con tener suerte. Ahora:
+
+- **La corona** suma todos los exámenes que la rival rindió junto a la jefa, buenos y malos, comparando comienzo por comienzo. Tiene que ganar por tres veces
+  lo que bailan los números. Con 29 rivales, exigir dos veces daría una corona de suerte en dos de cada tres exámenes.
+- **Una cría** entra a la mesa si le gana a su parienta por dos veces lo que bailan.
+- La siembra volvió a empezar con la ganadora vieja como jefa. Los combos aprendidos se conservan.
+
+`duelo8.sh` pone a la jefa de una camada contra la ganadora vieja en los mismos lugares.

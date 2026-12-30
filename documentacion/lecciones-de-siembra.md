@@ -112,3 +112,10 @@ por segundo. Todo sale de la familia del positro-Nico, el 2026-12-29: lo que dic
 - **Apagar lo que uno mismo programó, no sólo los genes.** La palanca hacía casi toda la reversa y se festejó durante cien camadas como logro del
   gusano. Cada ayuda nueva se apaga el mismo día que se pone.
 - **Una ayuda puede servir para aprender y después sobrar.** La pausa era imprescindible al principio y la familia ganadora la llevó a cero. Se pudo porque era un gen.
+
+## El ecosistema
+
+- **Cuanto más variado es el mundo, más pesa la suerte.** En agua mansa alcanzaban dos exámenes para coronar. Con barro y corrientes, la diferencia entre dos
+  gusanas baila trece veces más, y la corona cayó tres veces en quien no era mejor. Hay que medir cuánto bailan los números y ganar por más que eso.
+- **Un total que se sortea en cada camada no muestra avances.** Pasó de 24 a 29 y a 25 de 32 sin que nadie aprendiera. El avance se mide en un duelo: los mismos
+  lugares para la nueva y para la de antes.

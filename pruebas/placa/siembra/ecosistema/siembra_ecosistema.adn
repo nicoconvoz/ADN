@@ -1127,7 +1127,8 @@ FI masatr INT A
 FI masbien INT A
 FI masmansa INT A
 FI masnota INT A
-Z azar 86 A
+FI baile INT A
+Z azar 87 A
 FI hcambio INT A
 FI hclase INT A
 FI hmodo INT A
@@ -1495,7 +1496,7 @@ G ronda H>= 0
             TAA
             Z q 1 A
             G q H<= hasta
-                Z comienzo 360000000 BJ ronda BO 50 BJ (etapa JB 1) BO 2 BJ q A
+                Z comienzo 370000000 BJ ronda BO 50 BJ (etapa JB 1) BO 2 BJ q A
                 Z j (w JB 1) BO hasta BJ q A
                 FB fila MI nado (fuerza, oye, moye, codo, nariz, mcodo, mlado, LF hlazos i OJ 100, comienzo, 250 BJ (comienzo BO 97) OJ 150, LF hlazos i JO 100, LF lado q, LF espeso q, LF franja q, LF corre q) A
                 S j OJ 157 H== sorteo T
@@ -1645,6 +1646,8 @@ G ronda H>= 0
     FI lugares INT A
     FI comida INT A
     FI nota INT A
+    # lo que valió cada comienzo, para comparar de a uno
+    FI valor INT A
     Z j 1 A
     G j H<= FH van
         Z sv 0 A
@@ -1682,12 +1685,15 @@ G ronda H>= 0
             Z sa sa BJ pa A
             Z sb sb BJ pb A
             Z comen comen BJ k A
+            Z vale pa BJ pb A
             S k H== 0 C LF nados (u BJ 1) H> 0 C LF nados (u BJ 3) H> LF nados (u BJ 2) C LF nados (u BJ 4) H> 0 C LF nados (u BJ 5) H> 0 T
                 Z st st BJ 1 A
                 S q H<= 8 T Z tranquila tranquila BJ 1 A TAA
                 Z donde donde BJ 1 A
                 Z doble doble BJ pa BJ pb A
+                Z vale vale BO 2 A
             TAA
+            FB valor vale A
             Z q q BJ 1 A
         TAA
         FB da sv A
@@ -1724,33 +1730,36 @@ G ronda H>= 0
             FB masbien 0 A
             FB masmansa 0 A
             FB masnota 0 A
+            FB baile 0 A
         TAA
         FZ fijas j fija A
         FZ fv j LF da j JO 32 A
         FZ fm j LF dm j JO 32 A
         FZ fp j LF dp j JO 32 A
-        S j P jefe C fija H> LF nota jefe T
+        # se suman todos los exámenes que rindió junto a esta jefa, los buenos y los malos, y cuánto bailan de un comienzo a otro
+        S j P jefe T
             FZ gano j LF gano j BJ 1 A
             FZ masade j LF masade j BJ LF ade j JB LF ade jefe A
             FZ masatr j LF masatr j BJ LF atr j JB LF atr jefe A
             FZ masbien j LF masbien j BJ LF bien j JB LF bien jefe A
             FZ masmansa j LF masmansa j BJ LF mansa j JB LF mansa jefe A
             FZ masnota j LF masnota j BJ LF nota j JB LF nota jefe A
-        Y
-            FZ gano j 0 A
-            FZ masade j 0 A
-            FZ masatr j 0 A
-            FZ masbien j 0 A
-            FZ masmansa j 0 A
-            FZ masnota j 0 A
+            Z junta 0 A
+            Z cual 1 A
+            G cual H<= 32
+                Z dif LF valor ((j JB 1) BO 32 BJ cual) JB LF valor ((jefe JB 1) BO 32 BJ cual) A
+                Z junta junta BJ dif BO dif A
+                Z cual cual BJ 1 A
+            TAA
+            FZ baile j LF baile j BJ junta A
         TAA
         Z j j BJ 1 A
     TAA
-    # la corona: ganarle a la jefa en dos exámenes seguidos, y entre los dos no haber hecho menos ni hacia adelante, ni hacia atrás, ni en las cuatro bien, ni en las cuatro bien en agua mansa
+    # la corona: ganarle a la jefa, en dos exámenes o más, por tres veces lo que bailan los números (con 29 rivales, dos veces daría coronas de suerte), y entre los dos no haber hecho menos ni hacia adelante, ni hacia atrás, ni en las cuatro bien, ni en las cuatro bien en agua mansa
     Z primera 0 A
     Z j 1 A
     G j H<= sillas
-        S LF gano j H>= 2 C LF masade j H>= 0 C LF masatr j H>= 0 C LF masbien j H>= 0 C LF masmansa j H>= 0 T
+        S LF gano j H>= 2 C LF masade j H>= 0 C LF masatr j H>= 0 C LF masbien j H>= 0 C LF masmansa j H>= 0 C LF masnota j H> 0 C LF masnota j BO LF masnota j H> 9 BO LF baile j T
             S primera H== 0 T Z primera j A Y S LF masnota j BO LF gano primera H> LF masnota primera BO LF gano j T Z primera j A TAA TAA
         TAA
         Z j j BJ 1 A
@@ -1779,6 +1788,7 @@ G ronda H>= 0
             FZ masbien j 0 A
             FZ masmansa j 0 A
             FZ masnota j 0 A
+            FZ baile j 0 A
             Z j j BJ 1 A
         TAA
     TAA
@@ -1809,7 +1819,18 @@ G ronda H>= 0
                 TAA
                 Z k k BJ 1 A
             TAA
-            S LF fijas sitio H>= fija T Z sitio 0 A TAA
+            # y tiene que ganarle por el doble de lo que bailan los números entre las dos
+            Z gana fija JB LF fijas sitio A
+            S gana H<= 0 T Z sitio 0 A Y
+                Z junta 0 A
+                Z cual 1 A
+                G cual H<= 32
+                    Z dif LF valor ((j JB 1) BO 32 BJ cual) JB LF valor ((sitio JB 1) BO 32 BJ cual) A
+                    Z junta junta BJ dif BO dif A
+                    Z cual cual BJ 1 A
+                TAA
+                S gana BO gana H< 4 BO junta T Z sitio 0 A TAA
+            TAA
         TAA
         S sitio H> 0 T
             # sus genes por escrito, y aparte los que usan letras
@@ -1880,6 +1901,7 @@ G ronda H>= 0
                 FB masbien 0 A
                 FB masmansa 0 A
                 FB masnota 0 A
+                FB baile 0 A
                 # la silla nueva trae su lugar para los genes y para la pausa
                 FB plazos 0 A
                 Z k 1 A
@@ -1900,13 +1922,24 @@ G ronda H>= 0
             FZ masbien sitio 0 A
             FZ masmansa sitio 0 A
             FZ masnota sitio 0 A
-            S fija H> LF fijas jefe T
-                FZ gano sitio 1 A
-                FZ masade sitio LF ade j JB LF ade jefe A
-                FZ masatr sitio LF atr j JB LF atr jefe A
-                FZ masbien sitio LF bien j JB LF bien jefe A
-                FZ masmansa sitio LF mansa j JB LF mansa jefe A
-                FZ masnota sitio LF nota j JB LF nota jefe A
+            FZ gano sitio 1 A
+            FZ masade sitio LF ade j JB LF ade jefe A
+            FZ masatr sitio LF atr j JB LF atr jefe A
+            FZ masbien sitio LF bien j JB LF bien jefe A
+            FZ masmansa sitio LF mansa j JB LF mansa jefe A
+            FZ masnota sitio LF nota j JB LF nota jefe A
+            Z junta 0 A
+            Z cual 1 A
+            G cual H<= 32
+                Z dif LF valor ((j JB 1) BO 32 BJ cual) JB LF valor ((jefe JB 1) BO 32 BJ cual) A
+                Z junta junta BJ dif BO dif A
+                Z cual cual BJ 1 A
+            TAA
+            FZ baile sitio junta A
+            Z cual 1 A
+            G cual H<= 32
+                FZ valor ((sitio JB 1) BO 32 BJ cual) LF valor ((j JB 1) BO 32 BJ cual) A
+                Z cual cual BJ 1 A
             TAA
             FB "entraron.txt" ronda OB " " OB fija JO 32 OB " " OB LF dm j JO 32 OB " " OB LF dp j JO 32 OB " " OB LF da j JO 32 OB " " OB genes OB q OB v A
             FB "modos.txt" ronda OB " " OB LF hmodo i OB " " OB LF hclase i OB " " OB fija JO 32 OB " " OB LF da j JO 32 OB " " OB LF dm j JO 32 OB " " OB LF dp j JO 32 A
