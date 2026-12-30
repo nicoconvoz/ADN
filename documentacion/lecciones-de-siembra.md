@@ -102,3 +102,13 @@ por segundo. Todo sale de la familia del positro-Nico, el 2026-12-29: lo que dic
   los mismos que las que la desafían.
 - **Una suma deja que una sola cosa enorme tape a las demás.** En el cuerpo entero, el rebote contra la pared llegó a 0,091 sin saber nadar. Agrupar lo que
   se parece y que cada grupo valga lo que su peor mitad. Se vio por mirar la mesa, no la corona.
+
+## El cuerpo entero
+
+- **Si algo se mide y no se premia, se pierde.** "Las cuatro bien" se mostraba en cada parte y no contaba en la nota: bajó a cero. Al darle valor, llegó a 31 de 32 en
+  cinco camadas. Lo vio Nicolás.
+- **Dos familias no se cruzan por mitades.** Con 478 genes distintos, los hijos por mitades no nadan; con uno de cada 64, sí. Y hay que buscar la pareja
+  afuera: sorteando entre pocas, la mesa se llenó de hermanas.
+- **Apagar lo que uno mismo programó, no sólo los genes.** La palanca hacía casi toda la reversa y se festejó durante cien camadas como logro del
+  gusano. Cada ayuda nueva se apaga el mismo día que se pone.
+- **Una ayuda puede servir para aprender y después sobrar.** La pausa era imprescindible al principio y la familia ganadora la llevó a cero. Se pudo porque era un gen.

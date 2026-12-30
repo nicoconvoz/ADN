@@ -16,3 +16,6 @@ pruebas/embrion/siembra/*.txt
 tierra.txt
 viajeros.txt
 camada.txt
+# corridas enteras de las siembras, guardadas sólo en esta PC
+respaldo/
+pruebas/placa/siembra/entero/ganadora/salida.txt

@@ -1,0 +1,6 @@
+// node grande.js name starts base variant < one line of casa: prepares one exam folder
+const fs=require('fs'),D=__dirname+'/';const [,,n,N,base,vario]=process.argv;let c=fs.readFileSync(D+'cola3/cola.adn','utf8');const ed=(a,b)=>{if(c.split(a).length!==2)throw Error((c.split(a).length-1)+': '+a);c=c.split(a).join(b)};
+ed('G q H<= 32\n                Z comienzo 720000000','G q H<= '+N+'\n                Z comienzo '+base);ed('S i H== 3 T TGA TAA','S i H== 1 T TGA TAA');
+if(vario==='sinnariz')ed('MI nado (fuerza, oye, moye, codo, nariz, mcodo, mlado, LF hlazos i OJ 100, comienzo, 250 BJ (comienzo BO 97) OJ 150, LF hlazos i JO 100) A\n                V "@r"','MI nado (fuerza, oye, moye, codo, sorda, mcodo, mlado, LF hlazos i OJ 100, comienzo, 250 BJ (comienzo BO 97) OJ 150, LF hlazos i JO 100) A\n                V "@r"'),ed('            Z q 1 A\n            G q H<= '+N+'\n','            FI sorda (FH nariz) Z 0 A\n            Z q 1 A\n            G q H<= '+N+'\n');
+if(vario==='sinpalanca')ed('Z marcha JB punta A','Z marcha 1 A');
+const d=D+'ex_'+n;fs.mkdirSync(d,{recursive:true});fs.writeFileSync(d+'/cola.adn',c);fs.writeFileSync(d+'/casa.txt',fs.readFileSync(0,'utf8').trim()+'\n');fs.copyFileSync(D+'cola2/libro.txt',d+'/libro.txt');

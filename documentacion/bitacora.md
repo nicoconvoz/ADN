@@ -2,6 +2,16 @@
 
 Antes de sembrar, premiar o cruzar: [lecciones de siembra](lecciones-de-siembra.md).
 
+## El positro-Nico de cuerpo entero (2026-12-30)
+
+- **Las ideas son de Nicolás:** músculos de punta a punta, la S, dos narices, la palanca de marchas con su pausa, el juez de las cuatro bien y el cruce de las
+  dos familias.
+- **La ganadora** cumple las cuatro en 507 de 512 comienzos nuevos. Avanza 29250, 3 % menos que el gusano anterior, y retrocede 30562.
+- **La reversa la ordena la palanca, no las neuronas.** Se vio recién al final, apagando la nariz. Hasta ahí se la comparaba con el gusano anterior como si
+  los dos la decidieran.
+
+La siembra queda detenida acá. Los números están en el [informe para Yui](informe-yui-positro-nico.md).
+
 ## El positro-Nico con letras: dónde quedó (2026-12-29)
 
 - **Los genes usan las letras de ADN** mientras se arma el cuerpo, antes de nadar (idea de Nicolás). Apagándolas una por una, una `P` en el músculo

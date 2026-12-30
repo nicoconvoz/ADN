@@ -117,3 +117,11 @@ la veloz. Los mestizos morían en el primer examen. `mestizo.js` crió 45 a mano
 
 Mezclar por mitades junta media máquina con otra media. En dosis chicas el hijo sigue nadando. Ahora cada una cruza con la que menos se le parece de toda la
 mesa, en los dos sentidos, y toma de uno de cada 8 a uno de cada 128 genes, sueltos, por grupo de neuronas o de un solo rasgo.
+
+## La ganadora
+
+Se detuvo en la camada 55 del cruce por dosis, por decisión de Nicolás. En 512 comienzos que no se usaron para criarla avanza 29250, escapa con la cola
+tocada a 29487, retrocede 30562 en el agua y 49036 contra la pared, con las cuatro bien en 507. Está en `ganadora/`, y el estudio completo en
+[el informe para Yui](../../../../documentacion/informe-yui-positro-nico.md).
+
+La reversa la ordena la palanca. Con las narices apagadas retrocede 29208; sin palanca, si la tocan adelante, sigue para adelante a 30106.
