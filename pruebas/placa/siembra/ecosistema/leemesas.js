@@ -1,0 +1,4 @@
+const fs=require('fs');const E=process.argv.slice(2).map(d=>fs.readFileSync(__dirname+'/'+d+'/v.txt','utf8').split(/\r?\n/).filter(l=>/^\s+\d+ \| ronda/.test(l)).map(l=>({n:+l.match(/nota (-?\d+)/)[1],a:+l.match(/avanza (-?\d+)/)[1],m:+l.match(/musculo (-?\d+)/)[1]})));
+const me=a=>a.reduce((x,y)=>x+y,0)/a.length,N=['comienzo','puerta floja','puerta dura'];const T=[0,1,2].map(k=>E.map(e=>e.slice(1+30*k,31+30*k)));
+T.forEach((t,k)=>{const w=[...Array(30).keys()].map(i=>me(t.map(e=>e[i].n)));const s=[...w].sort((a,b)=>b-a);console.log(N[k].padEnd(13),'media por sorteo',t.map(e=>Math.round(me(e.map(x=>x.n)))).join(' '),'| media',Math.round(me(w)),'| las 5 mejores',Math.round(me(s.slice(0,5))),'| las 5 peores',Math.round(me(s.slice(-5))),'| avanza mansa',Math.round(me(t.flat().map(x=>x.a))),'agua',Math.round(me(t.flat().map(x=>x.m))))});
+console.log('ganadora',E.map(e=>e[0].n).join(' '),'media',Math.round(me(E.map(e=>e[0].n))));

@@ -56,3 +56,17 @@ alcanzaba con tener suerte. Ahora:
 - La siembra volvió a empezar con la ganadora vieja como jefa. Los combos aprendidos se conservan.
 
 `duelo8.sh` pone a la jefa de una camada contra la ganadora vieja en los mismos lugares.
+
+## La puerta de la mesa no era el problema
+
+Con la regla firme entraron 4 crías en 20 camadas; con la anterior, 113. Antes de aflojarla se pusieron en los mismos lugares, en tres sorteos de 32
+comienzos, la mesa del principio y las dos mesas de la camada 20:
+
+| Mesa | Entraron | Nota media | Las 5 mejores |
+|---|---|---|---|
+| Al comienzo | — | 79530 | 109224 |
+| Puerta anterior | 113 | 79487 | 113374 |
+| Puerta firme | 4 | 80180 | 112599 |
+
+La ganadora vieja saca 124327 en esos mismos sorteos. Las 113 entradas no mejoraron la media de la mesa: era recambio, no avance. Con la puerta firme tampoco hay
+avance probado. La regla queda como está. `correrm.sh` arma y corre un sorteo, y `leemesas.js` los junta.

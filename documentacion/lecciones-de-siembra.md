@@ -119,3 +119,5 @@ por segundo. Todo sale de la familia del positro-Nico, el 2026-12-29: lo que dic
   gusanas baila trece veces más, y la corona cayó tres veces en quien no era mejor. Hay que medir cuánto bailan los números y ganar por más que eso.
 - **Un total que se sortea en cada camada no muestra avances.** Pasó de 24 a 29 y a 25 de 32 sin que nadie aprendiera. El avance se mide en un duelo: los mismos
   lugares para la nueva y para la de antes.
+- **Que entren muchas crías no quiere decir que la mesa mejore.** Entraron 113 y la nota media quedó igual. Antes de aflojar o apretar una puerta, hay que
+  comparar las mesas en los mismos lugares.

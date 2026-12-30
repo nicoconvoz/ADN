@@ -1,0 +1,6 @@
+// the three tables side by side in the same places: node mesas.js folder seed base camada
+const fs=require('fs'),D=__dirname+'/',[,,o,az,b,r]=process.argv;const P=(s,r)=>fs.readFileSync(D+s+'/pileta.txt','utf8').trim().split(/\r?\n/).map(l=>l.trim().split(/\s+/)).filter(l=>l[0]===r).map(l=>l.slice(5).join(' '));
+const A=[P('siembra8','0'),P('siembra7',r),P('siembra8',r)];const g=fs.readFileSync(D+'cand1.txt','utf8').trim();if(A.some(a=>a.length!==30))throw Error('mesa incompleta');
+let c=fs.readFileSync(D+'siembra8/entero.adn','utf8');const ed=(a,b)=>{if(c.split(a).length!==2)throw Error((c.split(a).length-1)+': '+a);c=c.split(a).join(b)};ed('Z azar 87 A','Z azar '+az+' A');ed('comienzo 370000000 BJ','comienzo '+b+' BJ');
+fs.mkdirSync(D+o,{recursive:true});fs.writeFileSync(D+o+'/entero.adn',c);fs.writeFileSync(D+o+'/casa.txt',[g,...A.flat()].join('\n')+'\n');fs.copyFileSync(D+'siembra8/libro.txt',D+o+'/libro.txt');
+const S=A.map(a=>new Set(a));console.log('de la mesa del comienzo quedan: puerta floja',A[1].filter(x=>S[0].has(x)).length,'| puerta dura',A[2].filter(x=>S[0].has(x)).length);
