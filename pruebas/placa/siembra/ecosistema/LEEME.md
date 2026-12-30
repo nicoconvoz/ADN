@@ -70,3 +70,20 @@ comienzos, la mesa del principio y las dos mesas de la camada 20:
 
 La ganadora vieja saca 124327 en esos mismos sorteos. Las 113 entradas no mejoraron la media de la mesa: era recambio, no avance. Con la puerta firme tampoco hay
 avance probado. La regla queda como está. `correrm.sh` arma y corre un sorteo, y `leemesas.js` los junta.
+
+## La primera jefa que ganó de verdad
+
+En la camada 29 hubo una corona con la regla firme. En dos duelos con la ganadora vieja, en 432 nados que ninguna había visto y con los mismos cazadores:
+
+| Lugar | Vieja, las cuatro bien | Nueva | A la vieja la alcanzan | A la nueva |
+|---|---|---|---|---|
+| Agua mansa y gel | 96 de 96 | 96 de 96 | 0 | 0 |
+| Espesos parejos | 39 de 96 | 51 de 96 | 32 | 20 |
+| Franjas espesas | 62 de 144 | 73 de 144 | 33 | 47 |
+| Corrientes | 64 de 96 | 66 de 96 | 31 | 30 |
+| Total | 261 | 286 | 96 | 97 |
+
+De los nados que cumplió una sola de las dos, 51 fueron de la nueva y 26 de la vieja: 2,8 veces lo que baila ese conteo por azar. La mejora está en lo espeso. No es
+gratis: en las franjas la alcanzan más, y en agua mansa retrocede un 1,7 % más lento (30087 contra 30610), aunque ahí conserva las cuatro bien en todos los nados.
+
+Tiene 687 genes contra 692: perdió 6, sumó 1 y cambió la dosis de 13. Sus genes están en `jefa_camada29.txt`. `pares8.js` cuenta los nados que cumplió una sola.
