@@ -97,3 +97,6 @@ por segundo. Todo sale de la familia del positro-Nico, el 2026-12-29: lo que dic
   0,4 % menos de músculo, y otra con 1,4 % más de pared y dos puntos menos de músculo sobre 9.567. Exigir que no baje nada, ni un punto, las dejó sin corona.
   Contar siempre las mejores en cada meta.
 - **Que una letra esté, crezca o sea fuerte no prueba que trabaje.** Se sabe apagándola, en más de un gusano y con comienzos nuevos.
+- **No se corona con el examen que ya estudiaron.** Elegir siempre con los mismos 32 comienzos premió a las que andan bien en ésos: la pared pareció
+  subir de 28.209 a 28.939, y con 144 comienzos nuevos todas dan cerca de 25.400. Lo sospechó Nicolás. Los comienzos tienen que cambiar, y la reina rendir
+  los mismos que las que la desafían.

@@ -64,3 +64,20 @@ Para saber qué hace cada letra se le saca una sola a la reina y a la de más pa
 
 La `P` da fuerza y la `BJ` cambia nado por pared, en las dos. La `C` parece ayudar, en el límite de lo que se puede medir. Las demás mueven poco o
 nada: el `no` con fuerza 158 no hace nada útil, y dos `H==` de fuerza mayor a 100 no cambian ni un número. La fuerza de un gen no dice cuánto trabaja.
+
+## El examen que nadie había visto
+
+«Me cuestiono si la jefa actual es la más fuerte» (Nicolás). No lo es. La nota sale siempre de los mismos 32 comienzos, así que la siembra elige a las que
+andan bien en ésos. Con 144 comienzos que ninguna conocía (`examen_arma.js` y `examen_mira.js`), la diferencia con la reina y dos errores de margen:
+
+| | Con los 32 | Con los 144 | Músculo contra la reina | Pared contra la reina |
+|---|---|---|---|---|
+| Reina del final | 9567 / 28318 | 9477 / 25406 | | |
+| Casi reina | 9565 / 28701 | 9549 / 25384 | +72 ± 44 | −22 ± 734 |
+| Cría de la camada 104 | 9571 / 27790 | 9525 / 25257 | +48 ± 26 | −149 ± 627 |
+| La de más pared | 9530 / 28939 | 9462 / 25487 | −15 ± 19 | +81 ± 387 |
+| Jefa 33 | 9489 / 28209 | 9407 / 25330 | −70 ± 16 | −76 ± 150 |
+
+- La reina ganó músculo de verdad desde la jefa 33, y hay dos más fuertes que ella.
+- **La pared verdadera ronda 25.400, no 28.000, y ninguna mostró una mejora.** Lo ganado en pared era conocer el examen.
+- La tabla de las letras apagadas usa 48 comienzos, 32 de ellos conocidos: lo que dice de la pared hay que volver a medirlo con comienzos nuevos.
