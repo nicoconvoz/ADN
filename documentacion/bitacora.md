@@ -2,6 +2,18 @@
 
 Antes de sembrar, premiar o cruzar: [lecciones de siembra](lecciones-de-siembra.md).
 
+## El positro-Nico con letras: dónde quedó (2026-12-29)
+
+- **Los genes usan las letras de ADN** mientras se arma el cuerpo, antes de nadar (idea de Nicolás). Apagándolas una por una, una `P` en el músculo
+  da fuerza en los dos gusanos probados; la mayoría no hace nada medible.
+- **La más fuerte** es la que tiene 9565 de músculo y 28701 de pared con los 32 comienzos de siempre: con 144 nuevos da 9549 y 25384. Está en
+  `pruebas/placa/siembra/letras/casa.txt`.
+- **La pared no mejoró.** La siembra elegía siempre con los mismos 32 comienzos y las crías los aprendieron. Lo destapó una duda de Nicolás.
+- **Si se retoma:** comienzos nuevos en cada camada, los mismos para la reina y sus rivales. Con la pared real cerca de 25400, la meta de 30000 está más
+  lejos de lo que parecía.
+
+La siembra queda detenida acá, por decisión de Nicolás, para tomar otro rumbo. El detalle está en `pruebas/placa/siembra/letras/LEEME.md`.
+
 ## 1.21.1: la lista del vecino (2026-12-29)
 
 **La 1.21.0 podía contestar mal con `FP`, sin aviso.** Si dos trabajos seguidos recibían listas distintas del mismo largo, de menos de 256 números,
