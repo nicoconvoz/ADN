@@ -65,3 +65,27 @@ A otras dos les convino menos, así que la pausa es un gen que cambia de a poco 
 cabeza le quitaba velocidad (de 16560 a 3029 con 75): ahí no hay pausa.
 
 La siembra sin palanca se detuvo en la camada 30: la jefa avanzaba 17978, tocada atrás 17420, y retrocedía 4319 en el agua y 13802 contra la pared.
+
+## La siembra con palanca
+
+| Camada | Avanza | Le tocan la cola | Retrocede en el agua | Contra la pared | Las cuatro bien |
+|---|---|---|---|---|---|
+| 0 | 17846 | 17181 | 6486 | 15619 | 6 de 32 |
+| 30 | 21787 | 21090 | 12940 | 25870 | 0 de 32 |
+| 60 | 22861 | 23120 | 14931 | 34131 | 4 de 32 |
+| 70 | 26722 | 25571 | 16231 | 33773 | 4 de 32 |
+| 100 | 27407 | 27460 | 18131 | 37611 | 6 de 32 |
+| 125 | 27893 | 28121 | 18647 | 39415 | 3 de 32 |
+
+El gusano viejo hacía cerca de 30100 suelto, 9500 en el agua y 25400 contra la pared. Se detuvo en la camada 125, con 51 coronas y ninguna en las
+últimas diez.
+
+## El juez de las cuatro bien
+
+«¿Por qué no te concentrás en el juez de las cuatro bien?» (Nicolás).
+
+Un nado tiene las cuatro bien si avanza suelto, si el toque en la cola lo acelera, si retrocede en el agua y si retrocede contra la pared. En 32
+comienzos nuevos la jefa de la camada 115 cumplió siempre tres. Sólo falló la cola: 5 de 32. El toque la frenaba entre 1 y 4 %.
+
+Ahora **un nado con las cuatro bien vale doble**, tanto al elegir crías como en el examen, y la corona tampoco puede bajar en esa cuenta. La velocidad
+sigue pesando: un gusano lento que acelera no le gana a uno rápido sólo por eso. Que valga doble es criterio, no medición.

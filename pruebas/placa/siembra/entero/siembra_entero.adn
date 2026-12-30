@@ -1096,7 +1096,9 @@ FI dueno INT A
 FI gano INT A
 FI masade INT A
 FI masatr INT A
-Z azar 82 A
+FI masbien INT A
+FI masnota INT A
+Z azar 83 A
 FI hcambio INT A
 FI hclase INT A
 Z ronda 0 A
@@ -1357,7 +1359,7 @@ G ronda H>= 0
             TAA
             Z q 1 A
             G q H<= hasta
-                Z comienzo 320000000 BJ ronda BO 50 BJ (etapa JB 1) BO 2 BJ q A
+                Z comienzo 330000000 BJ ronda BO 50 BJ (etapa JB 1) BO 2 BJ q A
                 Z j (w JB 1) BO hasta BJ q A
                 FB fila MI nado (fuerza, oye, moye, codo, nariz, mcodo, mlado, LF hlazos i OJ 100, comienzo, 250 BJ (comienzo BO 97) OJ 150, LF hlazos i JO 100) A
                 S j OJ 157 H== sorteo T
@@ -1398,15 +1400,17 @@ G ronda H>= 0
                 Z sc 0 A
                 Z sm 0 A
                 Z sp 0 A
+                Z doble 0 A
                 G q H< 2
                     Z u ((i JB 1) BO 2 BJ q) BO 5 A
                     Z sv sv BJ LF nados (u BJ 1) A
                     Z sc sc BJ LF nados (u BJ 3) A
                     Z sm sm BJ LF nados (u BJ 4) A
                     Z sp sp BJ LF nados (u BJ 5) A
+                    S LF nados (u BJ 1) H> 0 C LF nados (u BJ 3) H> LF nados (u BJ 2) C LF nados (u BJ 4) H> 0 C LF nados (u BJ 5) H> 0 T Z doble doble BJ MI peor (LF nados (u BJ 1), LF nados (u BJ 3)) BJ MI peor (LF nados (u BJ 4), LF nados (u BJ 5)) A TAA
                     Z q q BJ 1 A
                 TAA
-                FZ notas i MI peor (sv, sc) BJ MI peor (sm, sp) A
+                FZ notas i MI peor (sv, sc) BJ MI peor (sm, sp) BJ doble A
                 Z i i BJ 1 A
             TAA
             FI siguen INT A
@@ -1445,6 +1449,8 @@ G ronda H>= 0
     FI dm INT A
     FI dp INT A
     FI bien INT A
+    # el juez de las cuatro bien: el nado que las tiene vale doble
+    FI nota INT A
     Z j 1 A
     G j H<= FH van
         Z sv 0 A
@@ -1452,6 +1458,7 @@ G ronda H>= 0
         Z sm 0 A
         Z sp 0 A
         Z st 0 A
+        Z doble 0 A
         Z q 1 A
         G q H<= 32
             Z u ((j JB 1) BO 32 BJ q JB 1) BO 5 A
@@ -1459,7 +1466,10 @@ G ronda H>= 0
             Z sc sc BJ LF nados (u BJ 3) A
             Z sm sm BJ LF nados (u BJ 4) A
             Z sp sp BJ LF nados (u BJ 5) A
-            S LF nados (u BJ 1) H> 0 C LF nados (u BJ 3) H> LF nados (u BJ 2) C LF nados (u BJ 4) H> 0 C LF nados (u BJ 5) H> 0 T Z st st BJ 1 A TAA
+            S LF nados (u BJ 1) H> 0 C LF nados (u BJ 3) H> LF nados (u BJ 2) C LF nados (u BJ 4) H> 0 C LF nados (u BJ 5) H> 0 T
+                Z st st BJ 1 A
+                Z doble doble BJ MI peor (LF nados (u BJ 1), LF nados (u BJ 3)) BJ MI peor (LF nados (u BJ 4), LF nados (u BJ 5)) A
+            TAA
             Z q q BJ 1 A
         TAA
         FB da sv A
@@ -1469,19 +1479,20 @@ G ronda H>= 0
         FB bien st A
         FB ade MI peor (sv, sc) A
         FB atr MI peor (sm, sp) A
+        FB nota MI peor (sv, sc) BJ MI peor (sm, sp) BJ doble A
         Z j j BJ 1 A
     TAA
     S ronda H== 0 T
         Z j 2 A
         G j H<= sillas
-            S LF ade j BJ LF atr j H> LF ade jefe BJ LF atr jefe T Z jefe j A TAA
+            S LF nota j H> LF nota jefe T Z jefe j A TAA
             Z j j BJ 1 A
         TAA
     TAA
     # la mesa: su nota de este examen, y si le ganó a la jefa
     Z j 1 A
     G j H<= sillas
-        Z fija LF ade j BJ LF atr j A
+        Z fija LF nota j A
         S ronda H== 0 T
             FB fijas fija A
             FB fv 0 A
@@ -1492,28 +1503,34 @@ G ronda H>= 0
             FB gano 0 A
             FB masade 0 A
             FB masatr 0 A
+            FB masbien 0 A
+            FB masnota 0 A
         TAA
         FZ fijas j fija A
         FZ fv j LF da j JO 32 A
         FZ fm j LF dm j JO 32 A
         FZ fp j LF dp j JO 32 A
-        S j P jefe C fija H> LF ade jefe BJ LF atr jefe T
+        S j P jefe C fija H> LF nota jefe T
             FZ gano j LF gano j BJ 1 A
             FZ masade j LF masade j BJ LF ade j JB LF ade jefe A
             FZ masatr j LF masatr j BJ LF atr j JB LF atr jefe A
+            FZ masbien j LF masbien j BJ LF bien j JB LF bien jefe A
+            FZ masnota j LF masnota j BJ LF nota j JB LF nota jefe A
         Y
             FZ gano j 0 A
             FZ masade j 0 A
             FZ masatr j 0 A
+            FZ masbien j 0 A
+            FZ masnota j 0 A
         TAA
         Z j j BJ 1 A
     TAA
-    # la corona: ganarle a la jefa en dos exámenes seguidos, y entre los dos no haber hecho menos ni hacia adelante ni hacia atrás
+    # la corona: ganarle a la jefa en dos exámenes seguidos, y entre los dos no haber hecho menos ni hacia adelante, ni hacia atrás, ni en las cuatro bien
     Z primera 0 A
     Z j 1 A
     G j H<= sillas
-        S LF gano j H>= 2 C LF masade j H>= 0 C LF masatr j H>= 0 T
-            S primera H== 0 T Z primera j A Y S (LF masade j BJ LF masatr j) BO LF gano primera H> (LF masade primera BJ LF masatr primera) BO LF gano j T Z primera j A TAA TAA
+        S LF gano j H>= 2 C LF masade j H>= 0 C LF masatr j H>= 0 C LF masbien j H>= 0 T
+            S primera H== 0 T Z primera j A Y S LF masnota j BO LF gano primera H> LF masnota primera BO LF gano j T Z primera j A TAA TAA
         TAA
         Z j j BJ 1 A
     TAA
@@ -1538,6 +1555,8 @@ G ronda H>= 0
             FZ gano j 0 A
             FZ masade j 0 A
             FZ masatr j 0 A
+            FZ masbien j 0 A
+            FZ masnota j 0 A
             Z j j BJ 1 A
         TAA
     TAA
@@ -1545,7 +1564,7 @@ G ronda H>= 0
     Z j sillas BJ 1 A
     G j H<= FH van
         Z i LF van j A
-        Z fija LF ade j BJ LF atr j A
+        Z fija LF nota j A
         Z sitio FH fijas BJ 1 A
         Z k 1 A
         G k H<= FH fijas
@@ -1636,6 +1655,8 @@ G ronda H>= 0
                 FB gano 0 A
                 FB masade 0 A
                 FB masatr 0 A
+                FB masbien 0 A
+                FB masnota 0 A
             TAA
             FZ fijas sitio fija A
             FZ fv sitio LF da j JO 32 A
@@ -1646,10 +1667,14 @@ G ronda H>= 0
             FZ gano sitio 0 A
             FZ masade sitio 0 A
             FZ masatr sitio 0 A
+            FZ masbien sitio 0 A
+            FZ masnota sitio 0 A
             S fija H> LF fijas jefe T
                 FZ gano sitio 1 A
                 FZ masade sitio LF ade j JB LF ade jefe A
                 FZ masatr sitio LF atr j JB LF atr jefe A
+                FZ masbien sitio LF bien j JB LF bien jefe A
+                FZ masnota sitio LF nota j JB LF nota jefe A
             TAA
             FB "entraron.txt" ronda OB " " OB fija JO 32 OB " " OB LF dm j JO 32 OB " " OB LF dp j JO 32 OB " " OB LF da j JO 32 OB " " OB genes OB q OB v A
             FZ plazos sitio LF hlazos i A
