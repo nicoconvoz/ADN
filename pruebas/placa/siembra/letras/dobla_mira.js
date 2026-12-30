@@ -1,0 +1,5 @@
+const L=require('fs').readFileSync('v.txt','utf8').split(/\r?\n/),P=l=>l.replace(/[()\[\],]/g,' ').trim().split(/\s+/).slice(1).map(Number),G=n=>P(L.find(l=>l.startsWith('@'+n+' ')));
+const mc=G('mcodo'),mo=G('moye'),co=G('codo'),na=G('nariz'),fu=G('fuerza');const cuenta=Array(24).fill(0),vivos=Array(24).fill(0),neu=Array(24).fill(0),nar=Array(24).fill(0);mc.forEach((k,i)=>{cuenta[k]++;if([0,1,2].some(z=>fu[(mo[i*3+z]-1)*9+6]!==0))vivos[k]++});co.forEach((k,i)=>{neu[k]++;if(na[i])nar[k]++});
+const S=[[]];for(const l of L){if(l.startsWith('@d '))S[S.length-1].push(P(l));if(l.startsWith('@fin'))S.push([])}
+console.log('musculos',mc.length,'neuronas',co.length,'de la nariz',na.filter(x=>x).length);console.log('art neuronas nariz musculos conectados | cuanto se dobla (grados, promedio), la mas fuerte y la 33');
+for(let k=1;k<=23;k++){const r=S.slice(0,2).map(s=>s.length?Math.sqrt(s.reduce((a,d)=>a+d[k-1]**2,0)/s.length)/1e6*180/Math.PI:0);console.log(String(k).padStart(2),String(neu[k]).padStart(3),String(nar[k]).padStart(3),String(cuenta[k]).padStart(3),String(vivos[k]).padStart(3),r.map(x=>x.toFixed(2).padStart(6)).join(' '),'#'.repeat(Math.round(r[0]*3)))}

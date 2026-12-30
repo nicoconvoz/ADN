@@ -81,3 +81,13 @@ andan bien en ésos. Con 144 comienzos que ninguna conocía (`examen_arma.js` y 
 - La reina ganó músculo de verdad desde la jefa 33, y hay dos más fuertes que ella.
 - **La pared verdadera ronda 25.400, no 28.000, y ninguna mostró una mejora.** Lo ganado en pared era conocer el examen.
 - La tabla de las letras apagadas usa 48 comienzos, 32 de ellos conocidos: lo que dice de la pared hay que volver a medirlo con comienzos nuevos.
+
+## Un tercio del cuerpo va duro
+
+«Sólo movía la cola, pero los gusanos que observo mueven la parte de adelante y la de atrás» (Nicolás). Se midió cuánto se dobla cada una de las 23
+articulaciones mientras nada (`dobla_arma.js` y `dobla_mira.js`), desde un comienzo, en la más fuerte y en la jefa 33:
+
+- **De la 1 a la 8 no hay ningún músculo** y casi no se doblan: menos de un grado. Los 81 músculos van de la 9 a la 23.
+- La que más se dobla es la 14, unos 13 grados. No es sólo la cola: trabajan el medio y la parte de atrás.
+- Ningún gen podía arreglarlo: los genes cambian cómo se habla con los músculos, no dónde están. Eso lo decide el embrión.
+- Las 45 neuronas que sienten el toque están todas adelante, de la 1 a la 6. Atrás no siente nada.
