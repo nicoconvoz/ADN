@@ -45,3 +45,23 @@ cuerpo en la misma agua, sin neuronas, con una onda de hasta 20 grados por artic
 - **El cuerpo entero es más rápido** en las cuatro ondas probadas, entre 1,2 y 2,8 veces, y avanza más por lo que gasta. La mitad quieta también arrastra
   agua. Este modelo no tiene envión, como corresponde a algo tan chico; en un animal grande la cuenta puede ser otra.
 - **La mejor onda mide un largo de cuerpo:** las dos mitades doblan opuestas. Es la S.
+
+## La palanca
+
+«Teje también la marcha inversa con la inversa de la marcha delantera, y acordate de que una se queda quieta y luego se da impulso» (Nicolás).
+
+- **La reversa usa las mismas neuronas y los mismos músculos**, con cada cable cruzado a la otra punta: lo que valía en la articulación 3 vale en la 21, y
+  escuchar adelante pasa a ser escuchar atrás. No hace falta un segundo motor.
+- **La nariz de adelante es la palanca.** Si la tocan, entra la reversa.
+- **Al cambiar de marcha, la cola se queda quieta un rato** y sólo empuja la mitad de adelante; después entra todo el cuerpo.
+
+Con la palanca puesta y sin criar nada, la mejor nadadora de la camada 20 retrocede en el agua, según cuánto se queda quieta la cola:
+
+| Quieta (cincuentavos de segundo) | 0 | 10 | 25 | 40 | 75 | 125 |
+|---|---|---|---|---|---|---|
+| Retrocede en el agua | −3064 | −3211 | −3169 | −1973 | **5760** | −652 |
+
+A otras dos les convino menos, así que la pausa es un gen que cambia de a poco o mucho. Si le tocan la cola no hay cambio de marcha, y frenar la
+cabeza le quitaba velocidad (de 16560 a 3029 con 75): ahí no hay pausa.
+
+La siembra sin palanca se detuvo en la camada 30: la jefa avanzaba 17978, tocada atrás 17420, y retrocedía 4319 en el agua y 13802 contra la pared.
