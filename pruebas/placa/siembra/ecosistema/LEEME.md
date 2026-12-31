@@ -100,3 +100,13 @@ Las tres mesas en los mismos lugares, dos sorteos de 32 comienzos:
 
 Sube, pero apenas: 1,7 % en 60 camadas. Entraron 20 crías y sólo 6 de las que hoy están en la mesa son distintas de las del comienzo, sin contar a la jefa. La mejor
 de esas 6 saca 127334, casi lo mismo que la jefa de la camada 29 (126544). `correrr.sh` y `leemesasr.js` repiten la medición.
+
+## Una sólo del barro
+
+«Armá una sola del barro y después cruzala con la mejor del agua mansa» (Nicolás).
+
+La siembra del río se paró en la camada 70, con la jefa de la 29 todavía en la corona. Su mesa está en `casa_camada70.txt` y es la fundadora de ésta.
+
+`barro.js` arma `siembra_barro.adn`: 16 comienzos en un líquido parejo de una a cuatro veces más espeso que el agua y 16 en franjas espesas. Conserva los cazadores,
+las cuatro bien y la corona firme, pero acá nadie cuida el agua mansa: de eso se ocupa la ganadora vieja, que se cruza después. En el primer examen de puro barro la
+jefa cumplió 17 de 32.
