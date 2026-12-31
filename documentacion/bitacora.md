@@ -2,6 +2,16 @@
 
 Antes de sembrar, premiar o cruzar: [lecciones de siembra](lecciones-de-siembra.md).
 
+## El ecosistema del positro-Nico (2026-12-30)
+
+- **Salió de la pileta** (Nicolás): otros líquidos, lugares espesos, corrientes y cazadores, sin soltar las cuatro bien en agua mansa.
+- **La suerte coronaba.** Las primeras tres jefas del río no eran mejores que la de antes. Desde entonces hay que ganar por más de lo que bailan los números, y cada
+  corona se prueba en un duelo con lugares nuevos.
+- **La del barro** (Nicolás: «armá una sola del barro y después cruzala con la mejor del agua mansa»). En 29 camadas le ganó a su fundadora 157 a 118.
+- **La mestiza** cumple 511 de 512 en agua mansa, contra 507 de la ganadora anterior, y 383 de 512 en el río, contra 315.
+- **Corrección:** se había anotado que con la puerta floja entraron 113 crías en 20 camadas. Eran 85; las 113 son hasta la 24.
+- El detalle está en `pruebas/placa/siembra/ecosistema/` y en `informe-yui-positro-nico.md`.
+
 ## El positro-Nico de cuerpo entero (2026-12-30)
 
 - **Las ideas son de Nicolás:** músculos de punta a punta, la S, dos narices, la palanca de marchas con su pausa, el juez de las cuatro bien y el cruce de las

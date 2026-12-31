@@ -59,16 +59,16 @@ alcanzaba con tener suerte. Ahora:
 
 ## La puerta de la mesa no era el problema
 
-Con la regla firme entraron 4 crías en 20 camadas; con la anterior, 113. Antes de aflojarla se pusieron en los mismos lugares, en tres sorteos de 32
+Con la regla firme entraron 4 crías en 20 camadas; con la anterior, 85. Antes de aflojarla se pusieron en los mismos lugares, en tres sorteos de 32
 comienzos, la mesa del principio y las dos mesas de la camada 20:
 
 | Mesa | Entraron | Nota media | Las 5 mejores |
 |---|---|---|---|
 | Al comienzo | — | 79530 | 109224 |
-| Puerta anterior | 113 | 79487 | 113374 |
+| Puerta anterior | 85 | 79487 | 113374 |
 | Puerta firme | 4 | 80180 | 112599 |
 
-La ganadora vieja saca 124327 en esos mismos sorteos. Las 113 entradas no mejoraron la media de la mesa: era recambio, no avance. Con la puerta firme tampoco hay
+La ganadora vieja saca 124327 en esos mismos sorteos. Las 85 entradas no mejoraron la media de la mesa: era recambio, no avance. Con la puerta firme tampoco hay
 avance probado. La regla queda como está. `correrm.sh` arma y corre un sorteo, y `leemesas.js` los junta.
 
 ## La primera jefa que ganó de verdad
@@ -167,3 +167,13 @@ Nació en la camada 21 y se coronó en la 22. Los mismos 192 comienzos nuevos pa
 
 A la mestiza anterior la mejora un poco: 8 nados contra 1 de los que cumplió una sola. Con la del barro sigue empatando en el total (14 a 17). Nada más rápido que ella en
 agua clara (en agua mansa 5 % adelante y 6 % atrás), pero en el espeso parejo la del barro todavía cumple más. Sus genes están en `mestiza_camada22.txt`.
+
+### La campeona
+
+La siembra se paró en la camada 35 del cruce, con la segunda mestiza en la corona. Medida en comienzos que nadie había visto:
+
+- **Agua mansa, 512 comienzos:** avanza 30144, escapa 30591, retrocede 30666, con pared 47429, y cumple las cuatro bien en 511. La ganadora vieja, en los mismos, 507.
+- **El río, 64 comienzos en cada uno de 8 lugares,** con los cazadores a la medida de la ganadora vieja: 383 de 512. La vieja cumple 315 y la del barro 373.
+
+`campeona/` tiene sus genes y los dos exámenes, que corren sin placa. `casa_mestizas35.txt` y `libro.txt` son la mesa y los combos para seguir desde acá.
+[El informe para Yui](../../../../documentacion/informe-yui-positro-nico.md) lo cuenta entero.

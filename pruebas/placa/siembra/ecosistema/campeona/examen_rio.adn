@@ -1,0 +1,1840 @@
+# El positro-Nico con las letras de ADN. Una idea de Nicolás Astorga: primero la genética, y recién con el cuerpo armado se mueven las neuronas.
+# Hasta acá un gen sólo sumaba un número. Ahora también resta, multiplica, compara, pregunta y copia, con las letras del lenguaje, mientras se arma.
+#
+# Lee "casa.txt", la familia, y "libro.txt", sus combos. Deja en "entraron.txt" a los que se ganaron una silla, en "pileta.txt" la mesa entera cada
+# cinco camadas, y en "combos.txt" lo que trajo cada uno. Un gen dice dónde, marca, qué y cuánto. Qué va de 1 a 9 si suma en un rasgo; si es más
+# grande lleva cuatro cosas de dos cifras: la letra, el rasgo que cambia y las dos cosas que mira.
+
+M suerte
+L azar INT A
+TAG (azar BO 1103515245 BJ 12345) OJ 2147483648 A
+
+# las neuronas a las que les habla un gen: las que tienen esa marca en su camino, todas, o una sola si va del 17 en adelante
+M quienes
+L donde INT, bit INT, marca FI INT, cuantas INT A
+FI r INT A
+Z ia 0 A
+S donde H> 16 T
+    FB r donde JB 17 A
+    Z ia cuantas A
+TAA
+G ia H< cuantas
+    S donde H== 0 NQ LF marca (ia BO 17 BJ donde BJ 1) H== bit T FB r ia A TAA
+    Z ia ia BJ 1 A
+TAA
+TAG r A
+
+# en qué lugar está un gen, o cero si nadie lo tiene
+M busca
+L claves FI INT, donde INT, bit INT, que INT A
+Z j 1 A
+G j H< FH claves
+    S LF claves (j BJ 2) H== que C LF claves j H== donde C LF claves (j BJ 1) H== bit T TAG (j BJ 2) JO 3 A TAA
+    Z j j BJ 3 A
+TAA
+TAG 0 A
+
+# la misma tabla con una columna más, en cero
+M ensancha
+L tabla FI INT, ancho INT A
+FI r INT A
+Z k 1 A
+G k H<= FH tabla
+    FB r LF tabla k A
+    S k OJ ancho H== 0 T FB r 0 A TAA
+    Z k k BJ 1 A
+TAA
+TAG r A
+
+M seno
+L grados INT A
+Z g (grados OJ 360 BJ 360) OJ 360 A
+Z signo 1 A
+S g H> 180 T
+    Z g g JB 180 A
+    Z signo JB 1 A
+TAA
+Z m g BO (180 JB g) A
+TAG signo BO 40000 BO m JO (40500 JB m) A
+
+M raiz
+L n INT A
+S n H< 1 T TAG 0 A TAA
+Z r n A
+Z s (n BJ 1) JO 2 A
+G s H< r
+    Z r s A
+    Z s (r BJ n JO r) JO 2 A
+TAA
+TAG r A
+
+# en millonésimas de radián
+M onda
+L giro INT A
+Z g giro JB giro JO 6283186 BO 6283186 A
+S g H> 3141593 T Z g g JB 6283186 A TAA
+S g H< JB 3141593 T Z g g BJ 6283186 A TAA
+S g H> 1570796 T Z g 3141593 JB g A TAA
+S g H< JB 1570796 T Z g JB 3141593 JB g A TAA
+Z q g BO g JO 1000000 A
+Z r 1000000 JB q JO 72 A
+Z r 1000000 JB q BO r JO 42000000 A
+Z r 1000000 JB q BO r JO 20000000 A
+Z r 1000000 JB q BO r JO 6000000 A
+TAG g BO r JO 1000000 A
+
+# una neurona no manda más que uno ni menos que menos uno, en millonésimas
+M aprieta
+L cuanto INT A
+S cuanto H>= 3000000 T TAG 1000000 A TAA
+S cuanto H<= JB 3000000 T TAG JB 1000000 A TAA
+Z y cuanto JO 1000 A
+TAG y BO (27000000 BJ y BO y) BO 1000 JO (27000000 BJ 9 BO y BO y) A
+
+# la raíz de un número de hasta 2 a la 46, sin dividir: prueba cada bit, del más grande al más chico
+M raicita
+L n INT A
+Z r 0 A
+Z b 4194304 A
+G b H> 0
+    Z q r BJ b A
+    S q BO q H<= n T Z r q A TAA
+    Z b b JO 2 A
+TAA
+TAG r A
+
+# lo que hace una letra con dos cosas, en centésimos. Una que tendría que dividir por cero se queda callada
+M letra
+L cual INT, x INT, y INT A
+Z z 0 A
+S cual H== 1 T Z z x BJ y A TAA
+S cual H== 2 T Z z x JB y A TAA
+S cual H== 3 T Z z x BO y JO 100 A TAA
+S cual H== 4 C y P 0 T Z z x BO 100 JO y A TAA
+S cual H== 5 C y P 0 T Z z x OJ y A TAA
+S cual H== 6 C x H< y T Z z 100 A TAA
+S cual H== 7 C x H> y T Z z 100 A TAA
+S cual H== 8 C x H== y T Z z 100 A TAA
+S cual H== 9 C x P y T Z z 100 A TAA
+S cual H== 10 C x H> 0 C y H> 0 T Z z 100 A TAA
+S cual H== 11 C (x H> 0 NQ y H> 0) T Z z 100 A TAA
+S cual H== 12 C x H<= 0 T Z z 100 A TAA
+S cual H== 13 C x H> 0 T Z z y A TAA
+S cual H== 15 C x H> 0 T Z z MI raicita (x BO 100) A TAA
+TAG z A
+
+# lo que puede mirar un gen mientras se arma el cuerpo: uno, los nueve rasgos de esa neurona, en qué parte del cuerpo está, si está en la nariz,
+# de qué costado, y del 21 al 29 los rasgos de su parienta más cercana
+M mira
+L que INT, ia INT, r FI INT, codo FI INT, nariz FI INT, marca FI INT, oye FI INT, fila INT A
+S que H== 0 T TAG 100 A TAA
+S que H< 10 T TAG LF r (ia BO 9 BJ que) A TAA
+S que H== 10 T TAG LF codo (ia BJ 1) BO 100 JO 23 A TAA
+S que H== 11 T TAG LF nariz (ia BJ 1) BO 100 A TAA
+S que H== 12 T TAG LF marca (ia BO 17 BJ 16) BO 200 JB 100 A TAA
+TAG LF r ((LF oye (ia BO fila BJ 1) JB 1) BO 9 BJ que JB 20) A
+
+# un gusano nada desde un comienzo; al tocarlo se copia y sigue por cuatro lados: suelto, tocado adelante en el agua, tocado adelante contra la
+# pared y tocado atrás. Devuelve en un solo número, en millonésimas de su largo por segundo: cuánto avanza, cuánto avanza suelto desde el toque,
+# cuánto avanza si le tocan la cola, y cuánto retrocede si le tocan la nariz, en el agua y contra la pared
+M nado
+L rasgo FI INT, oye FI INT, moye FI INT, codo FI INT, nariz FI INT, mcodo FI INT, mlado FI INT, lazos INT, comienzo INT, toque INT, quieta INT, costado INT, espesor INT, grumo INT, corriente INT A
+Z cuantas FH codo A
+Z fibras FH mcodo A
+Z junto MI raiz (lazos BO 1000000) A
+Z fila FH oye JO cuantas A
+FI vida INT A
+FI manda INT A
+FI habla INT A
+FI fijo INT A
+FI freno INT A
+FI tira INT A
+FI dobla (23) Z 0 A
+FI pide (23) Z 0 A
+FI ang (24) Z 0 A
+FI cose (24) Z 0 A
+FI sene (24) Z 0 A
+FI cenx INT A
+FI ceny (24) Z 0 A
+FI eraa (24) Z 0 A
+FI erax (24) Z 0 A
+FI eray (24) Z 0 A
+Z ia 1 A
+G ia H<= cuantas
+    FB vida (((ia JB 1) BO 7919 BJ comienzo BO 104729) OJ 2001 JB 1000) BO 100 A
+    FB manda 0 A
+    FB habla 0 A
+    FB fijo LF rasgo (ia BO 9 JB 4) BO 1000000 A
+    Z k LF rasgo (ia BO 9 JB 1) A
+    S k H< 0 T Z k JB k A TAA
+    FB freno 5 BO (40 BJ k) A
+    Z ia ia BJ 1 A
+TAA
+# al que no habla no se lo escucha, y la neurona que nadie necesita no se calcula: el nado es el mismo
+FI sirve (cuantas) Z 0 A
+FI fibra INT A
+FI moyen INT A
+FI mhasta INT A
+Z ia 1 A
+G ia H<= cuantas
+    S LF rasgo (ia BO 9 JB 8) P 0 T FZ sirve ia 1 A TAA
+    Z ia ia BJ 1 A
+TAA
+Z ia 1 A
+G ia H<= fibras
+    FB tira 0 A
+    Z van FH moyen A
+    Z k ia BO 3 JB 2 A
+    G k H<= ia BO 3
+        Z ja LF moye k A
+        S LF rasgo (ja BO 9 JB 2) P 0 T
+            FB moyen ja A
+            FZ sirve ja 1 A
+        TAA
+        Z k k BJ 1 A
+    TAA
+    S FH moyen H> van T
+        FB fibra ia A
+        FB mhasta FH moyen A
+    TAA
+    Z ia ia BJ 1 A
+TAA
+FI viva INT A
+FI oyen INT A
+FI ohasta INT A
+FI grita (cuantas) Z 0 A
+Z ia 1 A
+G ia H<= cuantas
+    S LF sirve ia H== 1 T
+        FB viva ia A
+        Z k (ia JB 1) BO fila BJ 1 A
+        Z hasta k BJ lazos A
+        G k H< hasta
+            Z ja LF oye k A
+            S ja H> 0 C LF rasgo (ja BO 9 JB 8) P 0 T FB oyen ja A TAA
+            Z k k BJ 1 A
+        TAA
+        FB ohasta FH oyen A
+    TAA
+    Z ia ia BJ 1 A
+TAA
+Z vivas FH viva A
+Z firmes FH fibra A
+# si ningún músculo oye a nadie, el cuerpo no se dobla nunca
+S firmes H== 0 T TAG (((5000000 BO 10000000 BJ 5000000) BO 10000000 BJ 5000000) BO 10000000 BJ 5000000) BO 10000000 BJ 5000000 A TAA
+Z ca MI onda (1570796) A
+Z ma 0 A
+Z k 1 A
+G k H<= 24
+    FB cenx (2 BO k JB 1) BO ca JO 48 A
+    Z ma ma BJ LF cenx k A
+    Z k k BJ 1 A
+TAA
+Z k 1 A
+G k H<= 24
+    FZ cenx k LF cenx k JB ma JO 24 A
+    Z k k BJ 1 A
+TAA
+Z pasos 0 A
+# al que tocan tiene una pared adelante, sienta o no sienta: siempre se mira dos veces
+Z final 500 A
+Z va 1 A
+G va H<= vivas
+    Z ia LF viva va A
+    S toque H< 500 T Z final 525 A TAA
+    Z va va BJ 1 A
+TAA
+Z meneo 0 A
+Z meneado 0 A
+# primero nada suelto, después lo tocan en el agua y al final lo tocan contra la pared, siempre desde el mismo instante
+Z vez 0 A
+Z musculo 0 A
+Z jx 0 A
+Z jy 0 A
+Z jr 0 A
+Z tocado no A
+Z lejosx 0 A
+Z lejosy 0 A
+Z rumbo 0 A
+# lo que hace falta para seguir desde el toque
+Z vidab vida A
+Z tirab tira A
+Z doblab dobla A
+Z angb ang A
+Z cenxb cenx A
+Z cenyb ceny A
+Z lejosxb 0 A
+Z lejosyb 0 A
+Z rumbob 0 A
+# dónde estaba y hacia dónde miraba: al empezar a medir el nado y al empezar a medir la huida
+Z nx 0 A
+Z ny 0 A
+Z nr 0 A
+Z hx 0 A
+Z hy 0 A
+Z hr 0 A
+# la pared: por dónde pasa y hacia dónde mira
+Z wx 0 A
+Z wy 0 A
+Z wc 0 A
+Z ws 0 A
+Z nadado 0 A
+Z suelto 0 A
+Z apurado 0 A
+Z empujon 0 A
+Z punta 1 A
+# la palanca: 1 adelante y -1 atrás. La reversa es la marcha de adelante tejida al revés, con cada cable cruzado a la otra punta. Al cambiar, la
+# mitad que no empuja se queda quieta un rato y después entra (ideas de Nicolás)
+Z marcha 1 A
+# el mundo (ideas de Nicolás): cuánto frena el líquido de costado por cada 10 de punta, y cuánto tarda el cuerpo en doblarse en él. Las franjas
+# espesas y las corrientes van y vienen cada largo de gusano, y cada comienzo las tiene para otro lado
+Z giro costado BO 144675925 A
+Z filo costado JB 10 A
+Z medio espesor BO 15 A
+Z sesgo (comienzo BO 104729) OJ 6283 BO 1000 A
+Z fase (comienzo BO 7919) OJ 6283 BO 1000 A
+Z sesgoc MI onda (sesgo BJ 1570796) A
+Z sesgos MI onda (sesgo) A
+FI barro (24) Z 100 A
+FI lleva (24) Z 0 A
+G pasos H< final
+    S grumo BJ corriente H> 0 T
+        Z ca MI onda (rumbo JO 1000 BJ 1570796) A
+        Z sa MI onda (rumbo JO 1000) A
+        Z k 1 A
+        G k H<= 24
+            Z tx lejosx JO 1000 BJ (ca BO LF cenx k JB sa BO LF ceny k) JO 1000000 A
+            Z ty lejosy JO 1000 BJ (sa BO LF cenx k BJ ca BO LF ceny k) JO 1000000 A
+            Z q (tx BO sesgoc BJ ty BO sesgos) JO 1000000 BO 6283 JO 1000 A
+            FZ barro k 100 BJ grumo BO (1000000 BJ MI onda (q BJ fase)) JO 2000000 A
+            FZ lleva k corriente BO MI onda (q BJ fase BO 2) JO 50000000 A
+            Z k k BJ 1 A
+        TAA
+    TAA
+    Z va 1 A
+    G va H<= vivas
+        Z ia LF viva va A
+        Z ra ia BO 9 A
+        Z q MI aprieta (LF vida ia) A
+        FZ manda ia q A
+        FZ habla ia LF rasgo (ra JB 8) BO q A
+        FZ grita ia LF rasgo (ra JB 2) BO q A
+        Z va va BJ 1 A
+    TAA
+    Z va 1 A
+    Z k 1 A
+    G va H<= vivas
+        Z ia LF viva va A
+        Z ra (ia JB 1) BO 9 A
+        Z ca LF codo ia A
+        S marcha H< 0 T Z ca 24 JB ca A TAA
+        Z sale 0 A
+        Z hasta LF ohasta va A
+        G k H<= hasta
+            Z sale sale BJ LF habla (LF oyen k) A
+            Z k k BJ 1 A
+        TAA
+        Z ad ca JB 4 BO marcha A
+        S ad H< 1 T Z ad 1 A TAA
+        S ad H> 23 T Z ad 23 A TAA
+        Z at ca BJ 4 BO marcha A
+        S at H< 1 T Z at 1 A TAA
+        S at H> 23 T Z at 23 A TAA
+        Z sale sale BO 1000 JO junto BJ LF fijo ia BJ LF rasgo (ra BJ 9) BO LF manda ia BJ 3 BO (LF rasgo (ra BJ 2) BO LF dobla ca BJ LF rasgo (ra BJ 3) BO LF dobla ad BJ LF rasgo (ra BJ 4) BO LF dobla at) A
+        S tocado C pasos H< toque BJ 25 C LF nariz ia H== punta T Z sale sale BJ LF rasgo (ra BJ 6) BO 4000000 A TAA
+        FZ vida ia LF vida ia BJ (sale JO 40 JB LF vida ia) BO 40 JO LF freno ia A
+        Z va va BJ 1 A
+    TAA
+    Z k 1 A
+    G k H<= 23
+        FZ pide k 0 A
+        Z k k BJ 1 A
+    TAA
+    Z va 1 A
+    Z ja 1 A
+    G va H<= firmes
+        Z ia LF fibra va A
+        Z sale 0 A
+        Z hasta LF mhasta va A
+        G ja H<= hasta
+            Z sale sale BJ LF grita (LF moyen ja) A
+            Z ja ja BJ 1 A
+        TAA
+        Z sale MI aprieta (sale JO 40) A
+        S sale H< 0 T Z sale 0 A TAA
+        Z sale LF tira ia BJ (sale JB LF tira ia) JO 5 A
+        FZ tira ia sale A
+        Z k LF mcodo ia A
+        S marcha H< 0 T Z k 24 JB k A TAA
+        S marcha H< 0 C pasos H< toque BJ quieta C (k JB 12) BO punta H> 0 T Z sale 0 A TAA
+        FZ pide k LF pide k BJ LF mlado ia BO sale A
+        Z va va BJ 1 A
+    TAA
+    Z k 1 A
+    G k H<= 23
+        Z ad k JB 1 A
+        S ad H< 1 T Z ad 1 A TAA
+        Z at k BJ 1 A
+        S at H> 23 T Z at 23 A TAA
+        Z q LF dobla k A
+        Z u LF pide k A
+        S u H> 2000000 T Z u 2000000 A TAA
+        S u H< JB 2000000 T Z u JB 2000000 A TAA
+        Z u q BJ (u BO 18 JO 100 JB q BJ ((LF dobla ad BJ LF dobla at) JO 2 JB q)) BO 20000 JO (medio BO (LF barro k BJ LF barro (k BJ 1)) JO 2) A
+        S u H> 350000 T Z u 350000 A TAA
+        S u H< JB 350000 T Z u JB 350000 A TAA
+        S u H> q T Z meneo meneo BJ u JB q A Y Z meneo meneo BJ q JB u A TAA
+        FZ dobla k u A
+        Z k k BJ 1 A
+    TAA
+    Z k 1 A
+    G k H<= 24
+        FZ eraa k LF ang k A
+        FZ erax k LF cenx k A
+        FZ eray k LF ceny k A
+        Z k k BJ 1 A
+    TAA
+    Z q 0 A
+    Z u 0 A
+    FZ ang 1 0 A
+    Z k 2 A
+    G k H<= 24
+        Z q q BJ LF dobla (k JB 1) A
+        FZ ang k q A
+        Z u u BJ q A
+        Z k k BJ 1 A
+    TAA
+    Z u u JO 24 A
+    Z pa 0 A
+    Z pb 0 A
+    Z ma 0 A
+    Z mb 0 A
+    Z k 1 A
+    G k H<= 24
+        Z q LF ang k JB u A
+        FZ ang k q A
+        Z ca MI onda (q BJ 1570796) A
+        Z sa MI onda (q) A
+        FZ cose k ca A
+        FZ sene k sa A
+        FZ cenx k (2 BO pa BJ ca) JO 48 A
+        FZ ceny k (2 BO pb BJ sa) JO 48 A
+        Z ma ma BJ LF cenx k A
+        Z mb mb BJ LF ceny k A
+        Z pa pa BJ ca A
+        Z pb pb BJ sa A
+        Z k k BJ 1 A
+    TAA
+    # y el agua: frena 14 de costado por cada 10 de punta, y todo lo que empuja tiene que sumar cero
+    Z a11 0 A
+    Z a12 0 A
+    Z a13 0 A
+    Z a22 0 A
+    Z a23 0 A
+    Z a33 0 A
+    Z b1 0 A
+    Z b2 0 A
+    Z b3 0 A
+    # hacia dónde lleva la corriente, visto desde el gusano
+    Z q MI onda (sesgo JB rumbo JO 1000) A
+    Z u MI onda (sesgo JB rumbo JO 1000 BJ 1570796) A
+    Z k 1 A
+    G k H<= 24
+        FZ cenx k LF cenx k JB ma JO 24 A
+        FZ ceny k LF ceny k JB mb JO 24 A
+        Z ca LF cose k A
+        Z sa LF sene k A
+        Z hondo LF barro k A
+        Z fxx (costado BO 1000000 JB filo BO ca BO ca JO 1000000) BO hondo JO 100 A
+        Z fxy JB ((filo BO ca BO sa JO 1000000) BO hondo JO 100) A
+        Z fyy (costado BO 1000000 JB filo BO sa BO sa JO 1000000) BO hondo JO 100 A
+        Z pa LF cenx k A
+        Z pb LF ceny k A
+        Z ua pa JB LF erax k BJ LF lleva k BO q JO 1000000 A
+        Z ub pb JB LF eray k JB LF lleva k BO u JO 1000000 A
+        Z tx fxy BO pa JB fxx BO pb A
+        Z ty fyy BO pa JB fxy BO pb A
+        Z ea fxx BO ua BJ fxy BO ub A
+        Z eb fxy BO ua BJ fyy BO ub A
+        Z a11 a11 BJ fxx A
+        Z a12 a12 BJ fxy A
+        Z a22 a22 BJ fyy A
+        Z a13 a13 BJ tx A
+        Z a23 a23 BJ ty A
+        Z a33 a33 BJ ty BO pa JB tx BO pb BJ giro BO 10000 BO hondo A
+        Z b1 b1 JB ea A
+        Z b2 b2 JB eb A
+        Z b3 b3 JB (eb BO pa JB ea BO pb BJ giro BO hondo JO 100 BO (LF ang k JB LF eraa k)) A
+        Z k k BJ 1 A
+    TAA
+    Z m1 a22 BO a33 JB a23 BO a23 A
+    Z m2 a12 BO a33 JB a23 BO a13 A
+    Z m3 a12 BO a23 JB a22 BO a13 A
+    Z de a11 BO m1 JB a12 BO m2 BJ a13 BO m3 A
+    Z ua 1000 BO (b1 BO m1 JB a12 BO (b2 BO a33 JB a23 BO b3) BJ a13 BO (b2 BO a23 JB a22 BO b3)) JO de A
+    Z ub 1000 BO (a11 BO (b2 BO a33 JB b3 BO a23) JB b1 BO m2 BJ a13 BO (a12 BO b3 JB b2 BO a13)) JO de A
+    Z uc 1000000000 BO (a11 BO (a22 BO b3 JB a23 BO b2) JB a12 BO (a12 BO b3 JB b2 BO a13) BJ b1 BO m3) JO de A
+    Z ca MI onda (rumbo JO 1000 BJ 1570796) A
+    Z sa MI onda (rumbo JO 1000) A
+    S vez H== 2 T
+        # adónde iría la punta de la nariz; si atraviesa la pared, la pared empuja justo lo que falta para que no pase, y nunca tira
+        Z pa LF cenx 1 A
+        Z pb LF ceny 1 A
+        Z q MI onda ((rumbo BJ uc) JO 1000 BJ 1570796) A
+        Z u MI onda ((rumbo BJ uc) JO 1000) A
+        Z tx lejosx BJ (ca BO ua JB sa BO ub) JO 1000000 BJ (q BO pa JB u BO pb) JO 1000 A
+        Z ty lejosy BJ (sa BO ua BJ ca BO ub) JO 1000000 BJ (u BO pa BJ q BO pb) JO 1000 A
+        Z hueco ((tx JB wx) BO wc BJ (ty JB wy) BO ws) JO 1000000 A
+        S hueco H< 0 T
+            Z ea (wc BO ca BJ ws BO sa) JO 1000000 A
+            Z eb (ws BO ca JB wc BO sa) JO 1000000 A
+            Z b1 ea BO 1000000 A
+            Z b2 eb BO 1000000 A
+            Z b3 pa BO b2 JB pb BO b1 A
+            Z tx 1000 BO (b1 BO m1 JB a12 BO (b2 BO a33 JB a23 BO b3) BJ a13 BO (b2 BO a23 JB a22 BO b3)) JO de A
+            Z ty 1000 BO (a11 BO (b2 BO a33 JB b3 BO a23) JB b1 BO m2 BJ a13 BO (a12 BO b3 JB b2 BO a13)) JO de A
+            Z q 1000000000 BO (a11 BO (a22 BO b3 JB a23 BO b2) JB a12 BO (a12 BO b3 JB b2 BO a13) BJ b1 BO m3) JO de A
+            Z u (ea BO (tx JB pb BO q JO 1000000) BJ eb BO (ty BJ pa BO q JO 1000000)) JO 1000000 A
+            Z ua ua JB tx BO hueco JO u A
+            Z ub ub JB ty BO hueco JO u A
+            Z uc uc JB q BO hueco JO u A
+        TAA
+    TAA
+    Z lejosx lejosx BJ (ca BO ua JB sa BO ub) JO 1000000 A
+    Z lejosy lejosy BJ (sa BO ua BJ ca BO ub) JO 1000000 A
+    Z rumbo rumbo BJ uc A
+    Z pasos pasos BJ 1 A
+    S pasos H== 150 T
+        Z nx lejosx A
+        Z ny lejosy A
+        Z nr rumbo A
+    TAA
+    S pasos H== toque T
+        Z hx lejosx A
+        Z hy lejosy A
+        Z hr rumbo A
+    TAA
+    S pasos H== 500 C tocado H== no T
+        Z meneado meneo A
+        Z nadado JB ((lejosx JB nx) BO MI onda (nr JO 1000 BJ 1570796) BJ (lejosy JB ny) BO MI onda (nr JO 1000)) JO 7000000000 A
+    TAA
+    S pasos H== toque BJ 125 T
+        Z q ((lejosx JB hx) BO MI onda (hr JO 1000 BJ 1570796) BJ (lejosy JB hy) BO MI onda (hr JO 1000)) JO 2500000000 A
+        S vez H== 0 T Z suelto JB q A TAA
+        S vez H== 2 T Z apurado JB q A TAA
+        S vez H== 3 T Z empujon JB q A TAA
+        S vez H== 1 T
+            # el músculo se mide como siempre: los dos segundos que siguen al toque
+            Z musculo ((lejosx JB jx) BO MI onda (jr JO 1000 BJ 1570796) BJ (lejosy JB jy) BO MI onda (jr JO 1000)) JO 2000000000 A
+        TAA
+    TAA
+    S vez H== 1 C pasos H== toque BJ 25 T
+        Z jx lejosx A
+        Z jy lejosy A
+        Z jr rumbo A
+    TAA
+    Z otravez no A
+    S (vez H== 1 NQ vez H== 2) C pasos H== toque BJ 125 T Z otravez si A TAA
+    S tocado H== no T
+        S pasos H== toque T
+            Z vidab vida A
+            Z tirab tira A
+            Z doblab dobla A
+            Z angb ang A
+            Z cenxb cenx A
+            Z cenyb ceny A
+            Z lejosxb lejosx A
+            Z lejosyb lejosy A
+            Z rumbob rumbo A
+        TAA
+        S pasos H== 525 T Z otravez si A TAA
+    TAA
+    S otravez T
+        Z vez vez BJ 1 A
+        S vez H== 3 T Z punta JB 1 A TAA
+        Z marcha JB punta A
+        Z tocado si A
+        Z pasos toque A
+        Z final toque BJ 125 A
+        Z vida vidab A
+        Z tira tirab A
+        Z dobla doblab A
+        Z ang angb A
+        Z cenx cenxb A
+        Z ceny cenyb A
+        Z lejosx lejosxb A
+        Z lejosy lejosyb A
+        Z rumbo rumbob A
+        Z wc MI onda (rumbo JO 1000 BJ 1570796) A
+        Z ws MI onda (rumbo JO 1000) A
+        Z wx lejosx BJ (wc BO LF cenx 1 JB ws BO LF ceny 1) JO 1000 A
+        Z wy lejosy BJ (ws BO LF cenx 1 BJ wc BO LF ceny 1) JO 1000 A
+    TAA
+TAA
+TAG (((((nadado BJ 5000000) BO 10000000 BJ suelto BJ 5000000) BO 10000000 BJ empujon BJ 5000000) BO 10000000 BJ musculo BJ 5000000) BO 10000000 BJ (JB apurado) BJ 5000000) A
+
+# de dos cosas, la que hizo menos
+M peor
+L x INT, y INT A
+S x H< y T TAG x A TAA
+TAG y A
+
+M principal
+FI familia 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 2 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 3 0 0 0 0 0 0 0 4 0 0 0 0 0 0 0 0 0 0 0 5 0 6 0 0 0 0 1 A
+FI parte 2 1 1 1 2 2 2 2 2 2 2 2 1 1 2 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 3 1 3 1 1 3 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 3 1 1 1 1 1 1 1 1 1 1 1 1 1 1 2 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 2 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 2 1 2 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 2 1 1 2 1 1 3 1 1 1 1 1 3 1 1 1 1 1 1 1 1 1 1 1 A
+FI una 1003 1001 1 1001 4 3 1004 1001 7 1004 1003 10 9 6 1001 15 1001 16 1003 1001 1003 21 21 20 18 14 21 27 1001 22 29 28 1001 33 1003 35 36 34 32 26 1005 1005 41 1001 42 43 41 1002 41 47 46 1003 52 1003 54 53 1001 57 42 58 56 51 20 19 64 63 1004 19 1003 69 68 1003 21 72 21 35 74 71 66 62 40 44 47 1002 41 47 83 1001 88 89 47 91 87 43 94 1002 21 54 97 99 95 93 1004 1004 103 104 105 48 107 1001 21 111 52 112 109 1004 1002 116 118 119 115 102 81 1002 124 1003 35 125 128 114 69 110 1009 132 52 1002 136 1001 1002 135 134 108 141 130 1003 35 19 146 1004 35 150 148 35 1009 154 153 145 1009 158 157 156 152 54 4 163 35 166 167 165 35 116 170 145 1001 158 173 172 169 162 144 78 181 35 183 184 35 153 156 185 145 1009 191 190 172 169 189 182 180 123 1003 41 200 41 202 47 204 42 41 208 1006 210 41 209 206 69 1001 215 158 218 217 1001 158 222 220 214 59 59 226 210 209 228 216 232 220 231 225 1007 237 238 239 1007 237 242 240 236 1002 21 108 211 249 248 1002 48 108 254 251 211 257 1008 258 256 245 199 A
+FI otra 1001 1004 2 1003 4 5 1003 1004 8 1001 1004 11 12 13 1003 2 2 17 1004 19 1001 1003 22 23 24 25 19 23 22 19 30 31 21 27 1003 22 30 37 38 39 1005 1001 42 1005 44 45 41 1002 48 49 50 1002 42 4 4 55 42 41 41 59 60 61 17 19 36 65 1001 67 1003 33 70 1001 1001 73 35 75 76 77 78 79 80 1001 82 1005 84 85 86 1005 1005 41 90 91 92 59 60 1001 96 35 98 65 100 101 1004 1004 104 1001 106 48 108 35 110 48 48 113 114 1002 35 117 108 119 120 121 122 1004 19 21 126 127 108 129 1003 131 1002 133 1002 1003 1001 137 138 139 140 112 142 143 1009 145 22 147 1001 149 127 151 35 1003 35 155 1001 1009 145 159 160 161 1001 35 164 1003 35 153 168 166 1001 171 158 1002 174 175 176 177 178 179 129 143 154 147 151 158 186 187 188 154 1006 174 192 193 194 195 196 197 198 1003 1005 201 44 203 44 205 1005 207 59 1006 210 211 212 213 1006 1009 216 1006 210 219 1006 221 211 223 224 47 1001 227 211 229 230 221 211 233 234 235 1007 1007 237 239 237 241 242 243 244 1003 246 247 211 249 250 1002 252 253 250 255 229 257 1008 259 260 261 262 A
+FI horas 0 18 41 68 140 17 35 51 71 104 134 172 226 301 393 480 58 85 119 150 189 253 319 370 58 113 168 235 365 70 97 133 179 242 324 115 165 205 272 350 A
+FI empieza 1 6 17 25 30 36 A
+# en centésimos de micrón: el huevo mide 50 por 30, y cada división deja dos células de la mitad del volumen
+Z largo 2500 A
+Z ancho 1500 A
+FI radio 1533 A
+G FH radio H< 18 FB radio LF radio (FH radio) BO 7937 JO 10000 A TAA
+# los siete genes del cuerpo: no los eligió nadie. La suerte sembró 1.249 embriones y quedó el que más se parecía al gusano
+Z empuje 685 A
+Z sesgo 78 A
+Z paso 239 A
+Z vueltas 4 A
+Z separa 806 A
+Z casca 224 A
+Z junta 18 A
+FI x 0 A
+FI y 0 A
+FI z 0 A
+FI lleva 0 A
+FI regla 263 A
+FI fam 1 A
+FI gen 0 A
+FI nace 0 A
+FI camino 1 A
+FI orden 1 A
+Z nacidas 1 A
+Z t 0 A
+G t H<= 481
+    Z n FH x A
+    S t H<= 480 T
+        # las que llegaron a su hora se parten: una hija queda en su lugar y la otra va al final
+        Z i 1 A
+        G i H<= n
+            Z k LF regla i A
+            S k H< 1000 T
+                Z hora LF horas (LF empieza (LF fam i) BJ LF gen i) A
+                S hora H<= t T
+                    Z nacidas nacidas BJ 1 A
+                    Z r LF radio (LF lleva i BJ 1) BO separa JO 1000 A
+                    # apenas torcida, para que no queden todas en fila
+                    Z u r BO MI seno (nacidas BO paso BJ 90) BO sesgo JO 100000000 A
+                    Z w r BO MI seno (nacidas BO paso) BO sesgo JO 100000000 A
+                    Z dx JB r A
+                    Z dy u A
+                    Z dz w A
+                    S LF parte k H== 2 T
+                        Z dx 0 A
+                        Z dy r A
+                    TAA
+                    S LF parte k H== 3 T
+                        Z dx 0 A
+                        Z dz r A
+                    TAA
+                    FB x LF x i JB dx A
+                    FB y LF y i JB dy A
+                    FB z LF z i JB dz A
+                    FZ x i LF x i BJ dx A
+                    FZ y i LF y i BJ dy A
+                    FZ z i LF z i BJ dz A
+                    Z lle LF lleva i BJ 1 A
+                    FZ lleva i lle A
+                    FB lleva lle A
+                    FZ nace i t A
+                    FB nace t A
+                    # el camino desde P0: a cada paso, 0 para una hija y 1 para la otra
+                    Z va LF camino i BO 2 A
+                    FZ camino i va A
+                    FB camino va BJ 1 A
+                    Z fa LF fam i A
+                    Z ge LF gen i BJ 1 A
+                    Z hija LF una k A
+                    FZ regla i hija A
+                    FZ gen i ge A
+                    S hija H< 1000 C LF familia hija H> 0 T
+                        FZ fam i LF familia hija A
+                        FZ gen i 0 A
+                    TAA
+                    Z hija LF otra k A
+                    FB regla hija A
+                    S hija H< 1000 C LF familia hija H> 0 T
+                        FB fam LF familia hija A
+                        FB gen 0 A
+                    Y
+                        FB fam fa A
+                        FB gen ge A
+                    TAA
+                    FB orden FH x A
+                TAA
+            TAA
+            Z i i BJ 1 A
+        TAA
+    TAA
+    # las que tenían que morir se van; la última ocupa su número
+    Z i FH x A
+    G i H> 0
+        S LF regla i H== 1001 C t JB LF nace i H> 40 T
+            Z n FH x A
+            FZ x i LF x n A
+            FZ y i LF y n A
+            FZ z i LF z n A
+            FZ lleva i LF lleva n A
+            FZ regla i LF regla n A
+            FZ fam i LF fam n A
+            FZ gen i LF gen n A
+            FZ nace i LF nace n A
+            FZ camino i LF camino n A
+            FJ x A
+            FJ y A
+            FJ z A
+            FJ lleva A
+            FJ regla A
+            FJ fam A
+            FJ gen A
+            FJ nace A
+            FJ camino A
+            # su lugar en la fila también
+            Z k 1 A
+            Z q 0 A
+            G k H<= n
+                Z e LF orden k A
+                S e H== i T
+                    Z q q BJ 1 A
+                Y
+                    S e H== n T Z e i A TAA
+                    FZ orden (k JB q) e A
+                TAA
+                Z k k BJ 1 A
+            TAA
+            FJ orden A
+        TAA
+        Z i i JB 1 A
+    TAA
+    Z n FH x A
+    S t H<= 480 T
+        Z mayor 0 A
+        Z i 1 A
+        G i H<= n
+            S LF radio (LF lleva i BJ 1) H> mayor T Z mayor LF radio (LF lleva i BJ 1) A TAA
+            Z i i BJ 1 A
+        TAA
+        Z v 1 A
+        G v H<= vueltas
+            # en fila de adelante hacia atrás: así cada una mira sólo a las que tiene cerca
+            Z k 2 A
+            G k H<= n
+                Z i LF orden k A
+                Z xi LF x i A
+                Z q k JB 1 A
+                G q H> 0 C LF x (LF orden q) H> xi
+                    FZ orden (q BJ 1) LF orden q A
+                    Z q q JB 1 A
+                TAA
+                FZ orden (q BJ 1) i A
+                Z k k BJ 1 A
+            TAA
+            # las que se encimen se empujan
+            Z a 1 A
+            G a H< n
+                Z i LF orden a A
+                Z xi LF x i A
+                Z yi LF y i A
+                Z zi LF z i A
+                Z ri LF radio (LF lleva i BJ 1) A
+                Z tope xi BJ (ri BJ mayor) BO 13 JO 10 A
+                Z b a BJ 1 A
+                G b H<= n
+                    Z j LF orden b A
+                    Z xj LF x j A
+                    S xj H> tope T
+                        Z b n A
+                    Y
+                        Z dx xj JB xi A
+                        Z dy LF y j JB yi A
+                        Z dz LF z j JB zi A
+                        Z m ri BJ LF radio (LF lleva j BJ 1) A
+                        Z m m BO m A
+                        Z q dx BO dx BJ dy BO dy BJ dz BO dz A
+                        Z k 0 A
+                        S q H< m C q H> 0 T Z k (m JB q) BO empuje JO (m BJ q) A TAA
+                        # las de una misma familia, si están casi pegadas, se tiran un poco
+                        S q H>= m C q BO 100 H< m BO 169 C LF fam i H== LF fam j T Z k JB ((q JB m) BO junta JO (m BJ q)) A TAA
+                        S k P 0 T
+                            Z dx dx BO k JO 1000 A
+                            Z dy dy BO k JO 1000 A
+                            Z dz dz BO k JO 1000 A
+                            Z xi xi JB dx A
+                            Z yi yi JB dy A
+                            Z zi zi JB dz A
+                            FZ x j xj BJ dx A
+                            FZ y j LF y j BJ dy A
+                            FZ z j LF z j BJ dz A
+                        TAA
+                    TAA
+                    Z b b BJ 1 A
+                TAA
+                FZ x i xi A
+                FZ y i yi A
+                FZ z i zi A
+                Z a a BJ 1 A
+            TAA
+            # y ninguna se sale de la cáscara
+            Z i 1 A
+            G i H<= n
+                Z r LF radio (LF lleva i BJ 1) BO casca JO 1000 A
+                Z a largo JB r A
+                Z b ancho JB r A
+                Z e LF x i BO LF x i BO 1000 JO (a BO a) BJ (LF y i BO LF y i BJ LF z i BO LF z i) BO 1000 JO (b BO b) A
+                S e H> 1000 T
+                    Z e 1000 BJ e A
+                    FZ x i LF x i BO 2000 JO e A
+                    FZ y i LF y i BO 2000 JO e A
+                    FZ z i LF z i BO 2000 JO e A
+                TAA
+                Z i i BJ 1 A
+            TAA
+            Z v v BJ 1 A
+        TAA
+    TAA
+    Z t t BJ 1 A
+TAA
+# quién es neurona y quién es músculo, y qué dejó en cada neurona su camino: para cada escucha posible, un 0, un 1 o un 2 si no la tiene
+Z n FH x A
+FI neu INT A
+FI musc INT A
+Z i 1 A
+G i H<= n
+    S LF regla i H== 1003 T FB neu i A TAA
+    S LF regla i H== 1006 T FB musc i A TAA
+    Z i i BJ 1 A
+TAA
+FI marca INT A
+FI codo INT A
+FI nariz INT A
+FI oye INT A
+Z ia 1 A
+G ia H<= FH neu
+    Z i LF neu ia A
+    FB marca 0 A
+    Z donde 1 A
+    G donde H<= 16
+        Z va LF camino i A
+        Z tiene 0 A
+        S donde H== 15 C LF z i H> 0 T Z tiene 1 A TAA
+        S donde H== 16 C LF x i H< 0 T Z tiene 1 A TAA
+        S donde H<= 8 T
+            Z k 1 A
+            G k H< donde
+                Z va va JO 2 A
+                Z k k BJ 1 A
+            TAA
+            Z tiene va OJ 2 A
+            S va H< 2 T Z tiene 2 A TAA
+        TAA
+        S donde H> 8 C donde H< 15 T
+            Z tope 1 A
+            Z k 9 A
+            G k H<= donde
+                Z tope tope BO 2 A
+                Z k k BJ 1 A
+            TAA
+            G va H>= tope BO 2
+                Z va va JO 2 A
+            TAA
+            Z tiene va OJ 2 A
+            S va H< tope T Z tiene 2 A TAA
+        TAA
+        FB marca tiene A
+        Z donde donde BJ 1 A
+    TAA
+    Z k ((LF x i BJ 2500) BO 48 JB 5000) JO 10000 BJ 1 A
+    S k H< 1 T Z k 1 A TAA
+    S k H> 23 T Z k 23 A TAA
+    FB codo k A
+    Z k 0 A
+    S LF x i H< JB 1250 T Z k 1 A TAA
+    FB nariz k A
+    # todas las demás, de la más parienta a la menos; cada gusano escucha a las primeras
+    Z todas FH neu JB 1 A
+    FI mejor (todas) Z 999999999999999 A
+    FI cual (todas) Z 0 A
+    Z ja 1 A
+    G ja H<= FH neu
+        S ja P ia T
+            Z j LF neu ja A
+            Z a LF camino i A
+            Z b LF camino j A
+            Z dx LF x j JB LF x i A
+            Z dy LF y j JB LF y i A
+            Z dz LF z j JB LF z i A
+            Z q dx BO dx BJ dy BO dy BJ dz BO dz A
+            G a P b
+                S a H> b T Z a a JO 2 A Y Z b b JO 2 A TAA
+                Z q q BJ 1000000000000 A
+            TAA
+            Z k todas A
+            G k H> 0 C LF mejor k H> q
+                S k H< todas T
+                    FZ mejor (k BJ 1) LF mejor k A
+                    FZ cual (k BJ 1) LF cual k A
+                TAA
+                Z k k JB 1 A
+            TAA
+            S k H< todas T
+                FZ mejor (k BJ 1) q A
+                FZ cual (k BJ 1) ja A
+            TAA
+        TAA
+        Z ja ja BJ 1 A
+    TAA
+    Z k 1 A
+    G k H<= todas
+        FB oye LF cual k A
+        Z k k BJ 1 A
+    TAA
+    Z ia ia BJ 1 A
+TAA
+FI moye INT A
+FI mcodo INT A
+FI mlado INT A
+Z ia 1 A
+G ia H<= FH musc
+    Z i LF musc ia A
+    FI mejor (3) Z 999999999999999 A
+    FI cual (3) Z 0 A
+    Z ja 1 A
+    G ja H<= FH neu
+        Z j LF neu ja A
+        Z dx LF x j JB LF x i A
+        Z dy LF y j JB LF y i A
+        Z dz LF z j JB LF z i A
+        Z q dx BO dx BJ dy BO dy BJ dz BO dz A
+        Z k 3 A
+        G k H> 0 C LF mejor k H> q
+            S k H< 3 T
+                FZ mejor (k BJ 1) LF mejor k A
+                FZ cual (k BJ 1) LF cual k A
+            TAA
+            Z k k JB 1 A
+        TAA
+        S k H< 3 T
+            FZ mejor (k BJ 1) q A
+            FZ cual (k BJ 1) ja A
+        TAA
+        Z ja ja BJ 1 A
+    TAA
+    Z k 1 A
+    G k H<= 3
+        FB moye LF cual k A
+        Z k k BJ 1 A
+    TAA
+    Z k ((LF x i BJ 2500) BO 48 JB 5000) JO 10000 BJ 1 A
+    S k H< 1 T Z k 1 A TAA
+    S k H> 23 T Z k 23 A TAA
+    FB mcodo k A
+    Z k JB 1 A
+    S LF z i H> 0 T Z k 1 A TAA
+    FB mlado k A
+    Z ia ia BJ 1 A
+TAA
+# el cuerpo entero (ideas de Nicolás): los músculos se reparten de la cabeza a la cola con su cable puesto, cada neurona siente el lugar
+# adonde fueron los suyos, y la mitad de adelante tira para el otro lado: así el cuerpo hace una S y no se enrosca
+Z ia 1 A
+G ia H<= FH musc
+    Z i LF musc ia A
+    Z q 0 A
+    Z u 0 A
+    Z ja 1 A
+    G ja H<= FH musc
+        Z j LF musc ja A
+        S (LF z i H> 0) H== (LF z j H> 0) T
+            Z u u BJ 1 A
+            S LF x j H< LF x i NQ (LF x j H== LF x i C ja H<= ia) T Z q q BJ 1 A TAA
+        TAA
+        Z ja ja BJ 1 A
+    TAA
+    FZ mcodo ia ((2 BO q JB 1) BO 23 JO (2 BO u) BJ 1) A
+    Z ia ia BJ 1 A
+TAA
+Z ia 1 A
+G ia H<= FH neu
+    Z q 0 A
+    Z ja 1 A
+    G ja H<= FH musc
+        S LF x (LF musc ja) H< LF x (LF neu ia) T Z q q BJ 1 A TAA
+        Z ja ja BJ 1 A
+    TAA
+    Z k q BO 23 JO FH musc BJ 1 A
+    S k H> 23 T Z k 23 A TAA
+    FZ codo ia k A
+    Z ia ia BJ 1 A
+TAA
+Z ia 1 A
+G ia H<= FH musc
+    S LF mcodo ia H< 12 T FZ mlado ia JB LF mlado ia A TAA
+    Z ia ia BJ 1 A
+TAA
+# dos narices: las neuronas que sienten el toque se toman por parentesco, y una de cada dos teje su cable hasta la cola (idea de Nicolás)
+FI linaje INT A
+Z ia 1 A
+G ia H<= FH neu
+    Z va LF camino (LF neu ia) A
+    G va H< 1048576
+        Z va va BO 2 A
+    TAA
+    FB linaje va BO 1000 BJ ia A
+    Z ia ia BJ 1 A
+TAA
+FI teje INT A
+Z ia 1 A
+G ia H<= FH neu
+    Z q 0 A
+    Z ja 1 A
+    G ja H<= FH neu
+        S LF nariz ja H== 1 C LF linaje ja H< LF linaje ia T Z q q BJ 1 A TAA
+        Z ja ja BJ 1 A
+    TAA
+    Z k LF nariz ia A
+    S k H== 1 C q OJ 2 H== 1 T Z k JB 1 A TAA
+    FB teje k A
+    Z ia ia BJ 1 A
+TAA
+Z nariz teje A
+# cada renglón de la casa es un gusano: cuántas parientas escucha, cuántos genes tiene, y de cada gen dónde, marca, qué y cuánto
+Z casa LF "casa.txt" (INT) A
+FI claves INT A
+Z k 1 A
+G k H< FH casa
+    Z q 0 A
+    G q H< LF casa (k BJ 1)
+        Z u k BJ 2 BJ q BO 4 A
+        Z j 1 A
+        G j H< FH claves C (LF claves j P LF casa u NQ LF claves (j BJ 1) P LF casa (u BJ 1) NQ LF claves (j BJ 2) P LF casa (u BJ 2))
+            Z j j BJ 3 A
+        TAA
+        S j H> FH claves T
+            FB claves LF casa u A
+            FB claves LF casa (u BJ 1) A
+            FB claves LF casa (u BJ 2) A
+        TAA
+        Z q q BJ 1 A
+    TAA
+    Z k k BJ 2 BJ LF casa (k BJ 1) BO 4 A
+TAA
+# cada renglón de la biblioteca es un combo: cuántos genes, y de cada uno dónde, marca, qué y cuánto
+Z libreta LF "libro.txt" (INT) A
+Z k 1 A
+G k H<= FH libreta
+    Z q 0 A
+    G q H< LF libreta k
+        Z u k BJ 1 BJ q BO 4 A
+        S MI busca (claves, LF libreta u, LF libreta (u BJ 1), LF libreta (u BJ 2)) H== 0 T
+            FB claves LF libreta u A
+            FB claves LF libreta (u BJ 1) A
+            FB claves LF libreta (u BJ 2) A
+        TAA
+        Z q q BJ 1 A
+    TAA
+    Z k k BJ 1 BJ LF libreta k BO 4 A
+TAA
+Z kk FH claves JO 3 A
+FI padres INT A
+FI plazos INT A
+Z k 1 A
+G k H< FH casa
+    FI filas (kk) Z 0 A
+    Z q 0 A
+    G q H< LF casa (k BJ 1)
+        Z u k BJ 2 BJ q BO 4 A
+        FZ filas (MI busca (claves, LF casa u, LF casa (u BJ 1), LF casa (u BJ 2))) LF casa (u BJ 3) A
+        Z q q BJ 1 A
+    TAA
+    Z j 1 A
+    G j H<= kk
+        FB padres LF filas j A
+        Z j j BJ 1 A
+    TAA
+    FB plazos LF casa k A
+    Z k k BJ 2 BJ LF casa (k BJ 1) BO 4 A
+TAA
+FI libro INT A
+Z k 1 A
+G k H<= FH libreta
+    FI filas (kk) Z 0 A
+    Z q 0 A
+    G q H< LF libreta k
+        Z u k BJ 1 BJ q BO 4 A
+        FZ filas (MI busca (claves, LF libreta u, LF libreta (u BJ 1), LF libreta (u BJ 2))) LF libreta (u BJ 3) A
+        Z q q BJ 1 A
+    TAA
+    Z j 1 A
+    G j H<= kk
+        FB libro LF filas j A
+        Z j j BJ 1 A
+    TAA
+    Z k k BJ 1 BJ LF libreta k BO 4 A
+TAA
+# a qué neuronas les habla cada gen
+FI mini 1 A
+FI miem INT A
+Z j 1 A
+G j H<= kk
+    Z quien MI quienes (LF claves (j BO 3 JB 2), LF claves (j BO 3 JB 1), marca, FH neu) A
+    Z k 1 A
+    G k H<= FH quien
+        FB miem LF quien k A
+        Z k k BJ 1 A
+    TAA
+    FB mini FH miem BJ 1 A
+    Z j j BJ 1 A
+TAA
+FI nombre "BJ" "JB" "BO" "JO" "OJ" "H<" "H>" "H==" "P" "C" "NQ" "no" "S" "Z" "RZ" A
+FI sentido "uno" "habla" "dobla" "adelante" "atras" "fijo" "toque" "musculo" "freno" "propia" "parte" "nariz" "costado" A
+FI miras 0 1 2 3 4 5 6 7 8 9 10 11 12 A
+Z k 1 A
+G k H<= 9
+    FB miras 20 BJ k A
+    Z k k BJ 1 A
+TAA
+G FH sentido H< 21 FB sentido "-" A TAA
+FB sentido "parienta.habla" A
+FB sentido "parienta.dobla" A
+FB sentido "parienta.adelante" A
+FB sentido "parienta.atras" A
+FB sentido "parienta.fijo" A
+FB sentido "parienta.toque" A
+FB sentido "parienta.musculo" A
+FB sentido "parienta.freno" A
+FB sentido "parienta.propia" A
+V "genes de la familia", kk, "| combos", FH libro JO kk A
+Z caben 30 A
+FI fijas INT A
+FI fv INT A
+FI fm INT A
+FI fp INT A
+FI camada INT A
+FI dueno INT A
+# en cuántos exámenes seguidos le ganó a la jefa, y por cuánto hacia adelante y hacia atrás
+FI gano INT A
+FI masade INT A
+FI masatr INT A
+Z azar 82 A
+FI hcambio INT A
+FI hclase INT A
+Z ronda 0 A
+Z jefe 1 A
+Z entran 0 A
+Z conletras 0 A
+Z cambios 0 A
+Z revisados 0 A
+Z peleas 0 A
+G ronda H>= 0
+    FI hijos INT A
+    FI hlazos INT A
+    FI hnini 1 A
+    FI hnue INT A
+    Z hcambio LF hcambio (1, 0) A
+    Z hclase LF hclase (1, 0) A
+    Z total 1280 A
+    S ronda H== 0 T Z total FH padres JO kk A TAA
+    # las primeras son la mesa entera, tal cual: todas rinden el mismo examen, y cada camada es uno nuevo
+    Z sillas FH padres JO kk A
+    Z i 1 A
+    G i H<= total
+        Z azar MI suerte (azar) A
+        Z p1 azar JO 32768 OJ (FH padres JO kk) A
+        Z azar MI suerte (azar) A
+        Z p2 azar JO 32768 OJ (FH padres JO kk) A
+        Z azar MI suerte (azar) A
+        Z p3 azar JO 32768 OJ (FH padres JO kk) A
+        Z azar MI suerte (azar) A
+        Z p4 azar JO 32768 OJ (FH padres JO kk) A
+        Z azar MI suerte (azar) A
+        Z raya 4 A
+        Z k azar JO 65536 OJ 6 A
+        S k H== 3 T Z raya 8 A TAA
+        S k H== 4 T Z raya 16 A TAA
+        S k H== 5 T Z raya 48 A TAA
+        S i H<= sillas T
+            Z p1 i JB 1 A
+            Z p2 p1 A
+            Z p3 p1 A
+            Z p4 p1 A
+        TAA
+        # cuánto se queda quieta la cola al pasar a la reversa, en cincuentavos de segundo: una de cada cuatro crías la cambia, de a poco o mucho
+        Z espera LF plazos (p1 BJ 1) A
+        S i H> sillas T
+            Z azar MI suerte (azar) A
+            Z k azar JO 65536 OJ 32 A
+            S k H< 7 T
+                Z v 1 A
+                G k H> 0
+                    Z v v BO 2 A
+                    Z k k JB 1 A
+                TAA
+                Z azar MI suerte (azar) A
+                S azar JO 65536 OJ 2 H== 0 T Z v JB v A TAA
+                Z v espera JO 100 BJ v A
+                S v H< 0 T Z v 0 A TAA
+                S v H> 125 T Z v 125 A TAA
+                Z espera v BO 100 BJ espera OJ 100 A
+            TAA
+        TAA
+        FB hlazos espera A
+        # la mitad trae letras que no existían; la otra mitad mezcla gen por gen, lleva combos nuevos o combos de la biblioteca
+        Z clase 0 A
+        Z fuerte 10 A
+        S ronda H> 0 C i H> 214 T Z clase 3 A TAA
+        S clase H> 0 C i H> 427 C FH libro H> 0 T Z clase 1 A TAA
+        S ronda H> 0 C i H> 640 T Z clase 200 A TAA
+        FI filas INT A
+        Z j 1 A
+        G j H<= kk
+            Z q p1 A
+            S clase H== 0 T
+                Z azar MI suerte (azar) A
+                Z k azar JO 65536 OJ raya A
+                S k H== 1 T Z q p2 A TAA
+                S k H== 2 T Z q p3 A TAA
+                S k H== 3 T Z q p4 A TAA
+            TAA
+            FB filas LF padres (q BO kk BJ j) A
+            Z j j BJ 1 A
+        TAA
+        S clase H== 200 T
+            # de a una, tres, cinco o diez; las de igual carga van seguidas, que en la placa cuestan menos
+            Z veces 1 A
+            S i H> 800 T Z veces 3 A TAA
+            S i H> 960 T Z veces 5 A TAA
+            S i H> 1120 T Z veces 10 A TAA
+            G veces H> 0
+                Z azar MI suerte (azar) A
+                Z donde azar JO 65536 OJ 17 A
+                Z bit azar JO 16777216 OJ 2 A
+                S donde H== 0 T Z bit 0 A TAA
+                Z azar MI suerte (azar) A
+                Z que (azar JO 32768 OJ 15 BJ 1) BO 100 A
+                Z azar MI suerte (azar) A
+                Z que (que BJ azar JO 32768 OJ 9 BJ 1) BO 100 A
+                Z azar MI suerte (azar) A
+                Z q LF miras (azar JO 32768 OJ FH miras BJ 1) A
+                Z azar MI suerte (azar) A
+                Z que (que BJ q) BO 100 BJ LF miras (azar JO 32768 OJ FH miras BJ 1) A
+                # la fuerza, pareja entre chicas y grandes: de 1 a 255
+                Z azar MI suerte (azar) A
+                Z k azar JO 65536 OJ 8 A
+                Z v 1 A
+                G k H> 0
+                    Z v v BO 2 A
+                    Z k k JB 1 A
+                TAA
+                Z azar MI suerte (azar) A
+                Z v v BJ azar JO 32768 OJ v A
+                Z azar MI suerte (azar) A
+                S azar JO 65536 OJ 2 H== 0 T Z v JB v A TAA
+                Z j MI busca (claves, donde, bit, que) A
+                S j H> 0 T FZ filas j LF filas j BJ v A Y
+                    FB hnue donde A
+                    FB hnue bit A
+                    FB hnue que A
+                    FB hnue v A
+                TAA
+                Z veces veces JB 1 A
+            TAA
+        TAA
+        S clase H> 0 C clase H< 200 T
+            Z azar MI suerte (azar) A
+            Z k azar JO 65536 OJ 6 A
+            S k H== 0 T Z fuerte JB 10 A TAA
+            S k H== 1 T Z fuerte 5 A TAA
+            S k H== 2 T Z fuerte 15 A TAA
+            S k H== 3 T Z fuerte 20 A TAA
+        TAA
+        S clase H== 3 T
+            Z azar MI suerte (azar) A
+            Z k azar JO 65536 OJ 3 A
+            S k H== 1 T Z clase 5 A TAA
+            S k H== 2 T Z clase 10 A TAA
+            FI difieren INT A
+            Z j 1 A
+            G j H<= kk
+                S LF padres (p1 BO kk BJ j) P LF padres (p2 BO kk BJ j) T FB difieren j A TAA
+                Z j j BJ 1 A
+            TAA
+            Z k 0 A
+            G k H< clase C FH difieren H> 0
+                Z azar MI suerte (azar) A
+                Z q azar JO 32768 OJ FH difieren BJ 1 A
+                Z j LF difieren q A
+                FZ filas j LF padres (p1 BO kk BJ j) BJ (LF padres (p2 BO kk BJ j) JB LF padres (p1 BO kk BJ j)) BO fuerte JO 10 A
+                Z k k BJ 1 A
+            TAA
+        TAA
+        S clase H== 1 T
+            Z azar MI suerte (azar) A
+            Z veces azar JO 65536 OJ 3 BJ 1 A
+            Z clase 100 BJ veces A
+            G veces H> 0
+                Z azar MI suerte (azar) A
+                Z q azar JO 32768 OJ (FH libro JO kk) A
+                Z j 1 A
+                G j H<= kk
+                    Z v LF libro (q BO kk BJ j) A
+                    S v P 0 T FZ filas j LF filas j BJ v BO fuerte JO 10 A TAA
+                    Z j j BJ 1 A
+                TAA
+                Z veces veces JB 1 A
+            TAA
+        TAA
+        FB hnini FH hnue BJ 1 A
+        FB hclase clase A
+        Z j 1 A
+        G j H<= kk
+            Z v LF filas j A
+            FB hijos v A
+            FB hcambio v JB LF padres (p1 BO kk BJ j) A
+            Z j j BJ 1 A
+        TAA
+        Z i i BJ 1 A
+    TAA
+    # primero todas desde dos comienzos nuevos; después la mesa y las 43 mejores crías, desde otros 32 que tampoco vio nadie
+    FI van INT A
+    Z i 1 A
+    G i H<= total
+        FB van i A
+        Z i i BJ 1 A
+    TAA
+    FI nados INT A
+    Z etapa 1 A
+    S ronda H== 0 T Z etapa 2 A TAA
+    G etapa H<= 2
+        Z hasta 2 A
+        S etapa H== 2 T Z hasta 32 A TAA
+        Z azar MI suerte (azar) A
+        Z sorteo azar JO 32768 OJ 157 A
+        FP fila INT A
+        FR exactos INT A
+        FI cuales INT A
+        Z w 1 A
+        G w H<= FH van
+            Z i LF van w A
+            # lo que le dicen sus genes a cada neurona: los de siempre suman en sus nueve rasgos y los de letras van aparte
+            FI fuerza (FH neu BO 9) Z 0 A
+            FI toca INT A
+            Z k 1 A
+            G k H<= kk
+                Z v LF hijos ((i JB 1) BO kk BJ k) A
+                S v P 0 T
+                    Z que LF claves (k BO 3) A
+                    Z u LF mini k A
+                    Z e LF mini (k BJ 1) A
+                    S que H> 9 T
+                        FB toca k A
+                        FB toca que A
+                        FB toca v A
+                        Z u e A
+                    TAA
+                    G u H< e
+                        Z ia LF miem u A
+                        FZ fuerza (ia BO 9 BJ que) LF fuerza (ia BO 9 BJ que) BJ v A
+                        Z u u BJ 1 A
+                    TAA
+                TAA
+                Z k k BJ 1 A
+            TAA
+            # las letras miran el cuerpo que dejaron las sumas, todas el mismo: así no importa cuál va primero
+            Z antes fuerza A
+            Z k 1 A
+            G k H<= FH toca BJ (LF hnini (i BJ 1) JB LF hnini i) JO 4 BO 3
+                Z quien LF miem (1, 0) A
+                Z que 0 A
+                Z v 0 A
+                S k H< FH toca T
+                    Z quien LF miem (LF mini (LF toca k), LF mini (LF toca k BJ 1) JB LF mini (LF toca k)) A
+                    Z que LF toca (k BJ 1) A
+                    Z v LF toca (k BJ 2) A
+                Y
+                    Z e LF hnini i BJ (k JB FH toca JB 1) JO 3 BO 4 A
+                    Z quien MI quienes (LF hnue e, LF hnue (e BJ 1), marca, FH neu) A
+                    Z que LF hnue (e BJ 2) A
+                    Z v LF hnue (e BJ 3) A
+                TAA
+                Z cambia (que JO 10000) OJ 100 A
+                Z cual que JO 1000000 A
+                Z u 1 A
+                G u H<= FH quien
+                    Z ia LF quien u A
+                    Z miro MI mira (que JO 100 OJ 100, ia, antes, codo, nariz, marca, oye, FH oye JO FH neu) A
+                    Z otro MI mira (que OJ 100, ia, antes, codo, nariz, marca, oye, FH oye JO FH neu) A
+                    Z sale 0 A
+                    S cual H== 14 T
+                        S otro H> 0 T Z sale miro JB LF antes (ia BO 9 BJ cambia) A TAA
+                    Y
+                        Z sale MI letra (cual, miro, otro) A
+                    TAA
+                    FZ fuerza (ia BO 9 BJ cambia) LF fuerza (ia BO 9 BJ cambia) BJ sale BO v JO 100 A
+                    Z u u BJ 1 A
+                TAA
+                Z k k BJ 3 A
+            TAA
+            Z q 1 A
+            G q H<= 64
+                Z comienzo 993000000 BJ q A
+                Z visto MI nado (fuerza, oye, moye, codo, nariz, mcodo, mlado, LF hlazos i OJ 100, comienzo, 250 BJ (comienzo BO 97) OJ 150, LF hlazos i JO 100, 14, 60, 0, 0) A
+                V "@r", 1, visto A
+                Z q q BJ 1 A
+            TAA
+            Z q 1 A
+            G q H<= 64
+                Z comienzo 993000000 BJ q A
+                Z visto MI nado (fuerza, oye, moye, codo, nariz, mcodo, mlado, LF hlazos i OJ 100, comienzo, 250 BJ (comienzo BO 97) OJ 150, LF hlazos i JO 100, 30, 100, 0, 0) A
+                V "@r", 2, visto A
+                Z q q BJ 1 A
+            TAA
+            Z q 1 A
+            G q H<= 64
+                Z comienzo 993000000 BJ q A
+                Z visto MI nado (fuerza, oye, moye, codo, nariz, mcodo, mlado, LF hlazos i OJ 100, comienzo, 250 BJ (comienzo BO 97) OJ 150, LF hlazos i JO 100, 14, 100, 0, 20000) A
+                V "@r", 3, visto A
+                Z q q BJ 1 A
+            TAA
+            Z q 1 A
+            G q H<= 64
+                Z comienzo 993000000 BJ q A
+                Z visto MI nado (fuerza, oye, moye, codo, nariz, mcodo, mlado, LF hlazos i OJ 100, comienzo, 250 BJ (comienzo BO 97) OJ 150, LF hlazos i JO 100, 14, 100, 0, 40000) A
+                V "@r", 4, visto A
+                Z q q BJ 1 A
+            TAA
+            Z q 1 A
+            G q H<= 64
+                Z comienzo 993000000 BJ q A
+                Z visto MI nado (fuerza, oye, moye, codo, nariz, mcodo, mlado, LF hlazos i OJ 100, comienzo, 250 BJ (comienzo BO 97) OJ 150, LF hlazos i JO 100, 14, 200, 0, 0) A
+                V "@r", 5, visto A
+                Z q q BJ 1 A
+            TAA
+            Z q 1 A
+            G q H<= 64
+                Z comienzo 993000000 BJ q A
+                Z visto MI nado (fuerza, oye, moye, codo, nariz, mcodo, mlado, LF hlazos i OJ 100, comienzo, 250 BJ (comienzo BO 97) OJ 150, LF hlazos i JO 100, 14, 400, 0, 0) A
+                V "@r", 6, visto A
+                Z q q BJ 1 A
+            TAA
+            Z q 1 A
+            G q H<= 64
+                Z comienzo 993000000 BJ q A
+                Z visto MI nado (fuerza, oye, moye, codo, nariz, mcodo, mlado, LF hlazos i OJ 100, comienzo, 250 BJ (comienzo BO 97) OJ 150, LF hlazos i JO 100, 14, 100, 200, 0) A
+                V "@r", 7, visto A
+                Z q q BJ 1 A
+            TAA
+            Z q 1 A
+            G q H<= 64
+                Z comienzo 993000000 BJ q A
+                Z visto MI nado (fuerza, oye, moye, codo, nariz, mcodo, mlado, LF hlazos i OJ 100, comienzo, 250 BJ (comienzo BO 97) OJ 150, LF hlazos i JO 100, 14, 100, 400, 0) A
+                V "@r", 8, visto A
+                Z q q BJ 1 A
+            TAA
+            TGA
+            Z ciega nariz A
+            Z q 1 A
+            G q H<= FH neu
+                S LF nariz q H< 0 T FZ ciega q 0 A TAA
+                Z q q BJ 1 A
+            TAA
+            Z q 0 A
+            Z u 0 A
+            Z v 0 A
+            G q H< FH neu
+                S LF nariz (q BJ 1) H< 0 T
+                    Z u u BJ 1 A
+                    S LF fuerza (q BO 9 BJ 6) P 0 T Z v v BJ 1 A TAA
+                    V "@t", i, LF fuerza (q BO 9 BJ 6) A
+                TAA
+                Z q q BJ 1 A
+            TAA
+            S i H== 3 T TGA TAA
+            Z q 1 A
+            G q H<= hasta
+                Z comienzo 320000000 BJ ronda BO 50 BJ (etapa JB 1) BO 2 BJ q A
+                Z j (w JB 1) BO hasta BJ q A
+                FB fila MI nado (fuerza, oye, moye, codo, nariz, mcodo, mlado, LF hlazos i OJ 100, comienzo, 250 BJ (comienzo BO 97) OJ 150, LF hlazos i JO 100, 14, 100, 0, 0) A
+                S j OJ 157 H== sorteo T
+                    FB cuales j A
+                    FB exactos MI nado (fuerza, oye, moye, codo, nariz, mcodo, mlado, LF hlazos i OJ 100, comienzo, 250 BJ (comienzo BO 97) OJ 150, LF hlazos i JO 100, 14, 100, 0, 0) A
+                TAA
+                Z q q BJ 1 A
+            TAA
+            Z w w BJ 1 A
+        TAA
+        # la aduana: unos cuantos al azar se rehacen en el procesador y tienen que dar igual
+        Z w 1 A
+        G w H<= FH cuales
+            Z revisados revisados BJ 1 A
+            S LF fila (LF cuales w) P LF exactos w T
+                Z peleas peleas BJ 1 A
+                V "ADUANA ronda", ronda, "etapa", etapa, "nado", LF cuales w, "| dijo", LF fila (LF cuales w), "| era", LF exactos w A
+            TAA
+            Z w w BJ 1 A
+        TAA
+        Z nados LF nados (1, 0) A
+        Z w 1 A
+        G w H<= FH fila
+            Z u LF fila w A
+            FB nados u JO 10000000000000000000000000000 JB 5000000 A
+            FB nados u JO 1000000000000000000000 OJ 10000000 JB 5000000 A
+            FB nados u JO 100000000000000 OJ 10000000 JB 5000000 A
+            FB nados u JO 10000000 OJ 10000000 JB 5000000 A
+            FB nados u OJ 10000000 JB 5000000 A
+            Z w w BJ 1 A
+        TAA
+        S etapa H== 1 T
+            FI notas (total) Z 0 A
+            Z i 1 A
+            G i H<= total
+                Z q 0 A
+                Z sv 0 A
+                Z sc 0 A
+                Z sm 0 A
+                Z sp 0 A
+                G q H< 2
+                    Z u ((i JB 1) BO 2 BJ q) BO 5 A
+                    Z sv sv BJ LF nados (u BJ 1) A
+                    Z sc sc BJ LF nados (u BJ 3) A
+                    Z sm sm BJ LF nados (u BJ 4) A
+                    Z sp sp BJ LF nados (u BJ 5) A
+                    Z q q BJ 1 A
+                TAA
+                FZ notas i MI peor (sv, sc) BJ MI peor (sm, sp) A
+                Z i i BJ 1 A
+            TAA
+            FI siguen INT A
+            FB siguen 1 A
+            FI usada (total) Z 0 A
+            Z siguen LF siguen (1, 0) A
+            Z i 1 A
+            G i H<= sillas
+                FB siguen i A
+                FZ usada i 1 A
+                Z i i BJ 1 A
+            TAA
+            G FH siguen H< sillas BJ 43
+                Z elegido 0 A
+                Z i 1 A
+                G i H<= total
+                    S LF usada i H== 0 T
+                        S elegido H== 0 T Z elegido i A Y S LF notas i H> LF notas elegido T Z elegido i A TAA TAA
+                    TAA
+                    Z i i BJ 1 A
+                TAA
+                FZ usada elegido 1 A
+                FB siguen elegido A
+            TAA
+            Z van siguen A
+        TAA
+        Z etapa etapa BJ 1 A
+    TAA
+    FI pend INT A
+    # la nota suma dos pares, y cada par vale lo que su peor mitad: adelante, suelto o si le tocan la cola; atrás, si le tocan la nariz en el agua
+    # o contra la pared. Así el que rebota en la pared sin saber nadar no gana nada
+    FI ade INT A
+    FI atr INT A
+    FI da INT A
+    FI dc INT A
+    FI dm INT A
+    FI dp INT A
+    FI bien INT A
+    Z j 1 A
+    G j H<= FH van
+        Z sv 0 A
+        Z sc 0 A
+        Z sm 0 A
+        Z sp 0 A
+        Z st 0 A
+        Z q 1 A
+        G q H<= 32
+            Z u ((j JB 1) BO 32 BJ q JB 1) BO 5 A
+            Z sv sv BJ LF nados (u BJ 1) A
+            Z sc sc BJ LF nados (u BJ 3) A
+            Z sm sm BJ LF nados (u BJ 4) A
+            Z sp sp BJ LF nados (u BJ 5) A
+            S LF nados (u BJ 1) H> 0 C LF nados (u BJ 3) H> LF nados (u BJ 2) C LF nados (u BJ 4) H> 0 C LF nados (u BJ 5) H> 0 T Z st st BJ 1 A TAA
+            Z q q BJ 1 A
+        TAA
+        FB da sv A
+        FB dc sc A
+        FB dm sm A
+        FB dp sp A
+        FB bien st A
+        FB ade MI peor (sv, sc) A
+        FB atr MI peor (sm, sp) A
+        Z j j BJ 1 A
+    TAA
+    S ronda H== 0 T
+        Z j 2 A
+        G j H<= sillas
+            S LF ade j BJ LF atr j H> LF ade jefe BJ LF atr jefe T Z jefe j A TAA
+            Z j j BJ 1 A
+        TAA
+    TAA
+    # la mesa: su nota de este examen, y si le ganó a la jefa
+    Z j 1 A
+    G j H<= sillas
+        Z fija LF ade j BJ LF atr j A
+        S ronda H== 0 T
+            FB fijas fija A
+            FB fv 0 A
+            FB fm 0 A
+            FB fp 0 A
+            FB camada 0 A
+            FB dueno 0 A
+            FB gano 0 A
+            FB masade 0 A
+            FB masatr 0 A
+        TAA
+        FZ fijas j fija A
+        FZ fv j LF da j JO 32 A
+        FZ fm j LF dm j JO 32 A
+        FZ fp j LF dp j JO 32 A
+        S j P jefe C fija H> LF ade jefe BJ LF atr jefe T
+            FZ gano j LF gano j BJ 1 A
+            FZ masade j LF masade j BJ LF ade j JB LF ade jefe A
+            FZ masatr j LF masatr j BJ LF atr j JB LF atr jefe A
+        Y
+            FZ gano j 0 A
+            FZ masade j 0 A
+            FZ masatr j 0 A
+        TAA
+        Z j j BJ 1 A
+    TAA
+    # la corona: ganarle a la jefa en dos exámenes seguidos, y entre los dos no haber hecho menos ni hacia adelante ni hacia atrás
+    Z primera 0 A
+    Z j 1 A
+    G j H<= sillas
+        S LF gano j H>= 2 C LF masade j H>= 0 C LF masatr j H>= 0 T
+            S primera H== 0 T Z primera j A Y S (LF masade j BJ LF masatr j) BO LF gano primera H> (LF masade primera BJ LF masatr primera) BO LF gano j T Z primera j A TAA TAA
+        TAA
+        Z j j BJ 1 A
+    TAA
+    S primera H> 0 NQ ronda H== 0 T
+        Z q 1 A
+        S primera H> 0 T
+            Z jefe primera A
+            Z cambios cambios BJ 1 A
+            Z q LF gano jefe BO 32 A
+        TAA
+        Z letras "" A
+        Z k 1 A
+        G k H<= kk
+            Z u LF padres ((jefe JB 1) BO kk BJ k) A
+            Z que LF claves (k BO 3) A
+            S u P 0 C que H> 9 T Z letras letras OB " [" OB LF claves (k BO 3 JB 2) OB "." OB LF claves (k BO 3 JB 1) OB " " OB LF sentido (que JO 10000 OJ 100 BJ 1) OB ": " OB LF sentido (que JO 100 OJ 100 BJ 1) OB " " OB LF nombre (que JO 1000000) OB " " OB LF sentido (que OJ 100 BJ 1) OB " x" OB u OB "]" A TAA
+            Z k k BJ 1 A
+        TAA
+        V "RECORD ronda", ronda, "| avanza", LF fv jefe, "| tocada atras", LF dc jefe JO 32, "| musculo", LF fm jefe, "| pared", LF fp jefe, "| las cuatro bien en", LF bien jefe, "de 32 | le gano a la anterior por: adelante", LF masade jefe JO q, "atras", LF masatr jefe JO q, "| de la camada", LF camada jefe, "| quieta", LF plazos jefe JO 100, "| letras:", letras A
+        Z j 1 A
+        G j H<= sillas
+            FZ gano j 0 A
+            FZ masade j 0 A
+            FZ masatr j 0 A
+            Z j j BJ 1 A
+        TAA
+    TAA
+    # entra a la mesa la cría que en este mismo examen le gana a la que más se le parece. La jefa no se toca
+    Z j sillas BJ 1 A
+    G j H<= FH van
+        Z i LF van j A
+        Z fija LF ade j BJ LF atr j A
+        Z sitio FH fijas BJ 1 A
+        Z k 1 A
+        G k H<= FH fijas
+            S LF fijas k H== fija T Z sitio JB 1 A TAA
+            Z k k BJ 1 A
+        TAA
+        S sitio H> caben T
+            Z cerca kk BJ 1 A
+            Z k 1 A
+            G k H<= FH fijas
+                Z v 0 A
+                Z q 1 A
+                G q H<= kk
+                    S LF padres ((k JB 1) BO kk BJ q) P LF hijos ((i JB 1) BO kk BJ q) T Z v v BJ 1 A TAA
+                    Z q q BJ 1 A
+                TAA
+                S v H< cerca C k P jefe T
+                    Z cerca v A
+                    Z sitio k A
+                TAA
+                Z k k BJ 1 A
+            TAA
+            S LF fijas sitio H>= fija T Z sitio 0 A TAA
+        TAA
+        S sitio H> 0 T
+            # sus genes por escrito, y aparte los que usan letras
+            Z genes "" OB LF hlazos i OB " " A
+            Z q 0 A
+            Z v "" A
+            Z letras "" A
+            Z cambio "" A
+            Z cuantos 0 A
+            Z k 1 A
+            G k H<= kk BJ (LF hnini (i BJ 1) JB LF hnini i) JO 4
+                Z donde 0 A
+                Z bit 0 A
+                Z que 0 A
+                Z u 0 A
+                Z difiere 0 A
+                S k H<= kk T
+                    Z u LF hijos ((i JB 1) BO kk BJ k) A
+                    Z donde LF claves (k BO 3 JB 2) A
+                    Z bit LF claves (k BO 3 JB 1) A
+                    Z que LF claves (k BO 3) A
+                    Z difiere LF hcambio ((i JB 1) BO kk BJ k) A
+                Y
+                    Z e LF hnini i BJ (k JB kk JB 1) BO 4 A
+                    Z donde LF hnue e A
+                    Z bit LF hnue (e BJ 1) A
+                    Z que LF hnue (e BJ 2) A
+                    Z u LF hnue (e BJ 3) A
+                    Z difiere u A
+                TAA
+                S u P 0 T
+                    Z q q BJ 1 A
+                    Z v v OB " " OB donde OB " " OB bit OB " " OB que OB " " OB u A
+                    S que H> 9 T Z letras letras OB " [" OB donde OB "." OB bit OB " " OB LF sentido (que JO 10000 OJ 100 BJ 1) OB ": " OB LF sentido (que JO 100 OJ 100 BJ 1) OB " " OB LF nombre (que JO 1000000) OB " " OB LF sentido (que OJ 100 BJ 1) OB " x" OB u OB "]" A TAA
+                TAA
+                S difiere P 0 T
+                    Z cuantos cuantos BJ 1 A
+                    Z cambio cambio OB " " OB donde OB " " OB bit OB " " OB que OB " " OB difiere A
+                TAA
+                Z k k BJ 1 A
+            TAA
+            S sitio H> 0 T
+                Z entran entran BJ 1 A
+                S letras P "" T Z conletras conletras BJ 1 A TAA
+                S LF hclase i H> 0 C cuantos H> 0 T FB "combos.txt" "" OB cuantos OB cambio A TAA
+                S LF hclase i H> 0 C LF hclase i H< 200 T
+                    Z k 1 A
+                    G k H<= kk
+                        FB libro LF hcambio ((i JB 1) BO kk BJ k) A
+                        Z k k BJ 1 A
+                    TAA
+                TAA
+                S LF hclase i H== 200 T
+                    FB pend sitio A
+                    FB pend i A
+                TAA
+            TAA
+            S sitio H> FH fijas T
+                FB fijas 0 A
+                FB fv 0 A
+                FB fm 0 A
+                FB fp 0 A
+                FB camada 0 A
+                FB dueno 0 A
+                FB gano 0 A
+                FB masade 0 A
+                FB masatr 0 A
+            TAA
+            FZ fijas sitio fija A
+            FZ fv sitio LF da j JO 32 A
+            FZ fm sitio LF dm j JO 32 A
+            FZ fp sitio LF dp j JO 32 A
+            FZ camada sitio ronda A
+            FZ dueno sitio i A
+            FZ gano sitio 0 A
+            FZ masade sitio 0 A
+            FZ masatr sitio 0 A
+            S fija H> LF fijas jefe T
+                FZ gano sitio 1 A
+                FZ masade sitio LF ade j JB LF ade jefe A
+                FZ masatr sitio LF atr j JB LF atr jefe A
+            TAA
+            FB "entraron.txt" ronda OB " " OB fija JO 32 OB " " OB LF dm j JO 32 OB " " OB LF dp j JO 32 OB " " OB LF da j JO 32 OB " " OB genes OB q OB v A
+            FZ plazos sitio LF hlazos i A
+            Z k 1 A
+            G k H<= kk
+                FZ padres ((sitio JB 1) BO kk BJ k) LF hijos ((i JB 1) BO kk BJ k) A
+                Z k k BJ 1 A
+            TAA
+        TAA
+        Z j j BJ 1 A
+    TAA
+    # las letras nuevas de los que se quedaron pasan a ser de la familia
+    Z w 1 A
+    G w H< FH pend
+        Z sitio LF pend w A
+        Z i LF pend (w BJ 1) A
+        FI pone INT A
+        Z e LF hnini i A
+        G e H< LF hnini (i BJ 1)
+            Z j MI busca (claves, LF hnue e, LF hnue (e BJ 1), LF hnue (e BJ 2)) A
+            S j H== 0 T
+                Z k 0 A
+                G k H< 3
+                    FB claves LF hnue (e BJ k) A
+                    Z k k BJ 1 A
+                TAA
+                Z padres MI ensancha (padres, kk) A
+                Z libro MI ensancha (libro, kk) A
+                Z kk kk BJ 1 A
+                Z j kk A
+                Z quien MI quienes (LF hnue e, LF hnue (e BJ 1), marca, FH neu) A
+                Z k 1 A
+                G k H<= FH quien
+                    FB miem LF quien k A
+                    Z k k BJ 1 A
+                TAA
+                FB mini FH miem BJ 1 A
+            TAA
+            FB pone j A
+            FB pone LF hnue (e BJ 3) A
+            S LF dueno sitio H== i T FZ padres ((sitio JB 1) BO kk BJ j) LF hnue (e BJ 3) A TAA
+            Z e e BJ 4 A
+        TAA
+        S FH pone H> 0 T
+            Z u FH libro A
+            Z k 1 A
+            G k H<= kk
+                FB libro 0 A
+                Z k k BJ 1 A
+            TAA
+            Z k 1 A
+            G k H< FH pone
+                FZ libro (u BJ LF pone k) LF pone (k BJ 1) A
+                Z k k BJ 2 A
+            TAA
+        TAA
+        Z w w BJ 2 A
+    TAA
+    S ronda OJ 5 H== 0 T
+        V "PARTE ronda", ronda, "| jefa: avanza", LF fv jefe, "tocada atras", LF dc jefe JO 32, "musculo", LF fm jefe, "pared", LF fp jefe, "bien en", LF bien jefe, "quieta", LF plazos jefe JO 100, "| records", cambios, "| crias que entraron", entran, "| con letras", conletras, "| genes", kk, "| combos guardados", FH libro JO kk, "| aduana: revisados", revisados, "peleas", peleas A
+        Z j 1 A
+        G j H<= FH fijas
+            Z genes "" OB LF plazos j OB " " A
+            Z q 0 A
+            Z w 0 A
+            Z v "" A
+            Z k 1 A
+            G k H<= kk
+                Z u LF padres ((j JB 1) BO kk BJ k) A
+                S u P 0 T
+                    Z q q BJ 1 A
+                    S LF claves (k BO 3) H> 9 T Z w w BJ 1 A TAA
+                    Z v v OB " " OB LF claves (k BO 3 JB 2) OB " " OB LF claves (k BO 3 JB 1) OB " " OB LF claves (k BO 3) OB " " OB u A
+                TAA
+                Z k k BJ 1 A
+            TAA
+            V "   ", j, "| ronda", LF camada j, "| nota", LF fijas j JO 32, "| musculo", LF fm j, "| pared", LF fp j, "| avanza", LF fv j, "| genes", q, "| con letras", w A
+            FB "pileta.txt" ronda OB " " OB LF fijas j JO 32 OB " " OB LF fm j OB " " OB LF fp j OB " " OB LF fv j OB " " OB genes OB q OB v A
+            Z j j BJ 1 A
+        TAA
+        V "fin del parte" A
+    TAA
+    Z ronda ronda BJ 1 A
+TAA
+TGA

@@ -1,0 +1,5 @@
+// node lee.js salida.txt : what the exam says, place by place. With a second file, that one sets the hunters and both are compared
+const fs=require('fs'),N=['agua mansa'],RIO=['liquido fino','gel','corriente 20000','corriente 40000','espeso x2','espeso x4','franjas 200','franjas 400'];
+const P=f=>{const g=[];for(const l of fs.readFileSync(f,'utf8').split(/\r?\n/)){if(!l.startsWith('@r '))continue;const[,k,v]=l.split(' '),q=BigInt(v),B=10000000n;(g[k-1]=g[k-1]||[]).push([q/B**4n,q/B**3n%B,q/B**2n%B,q/B%B,q%B].map(x=>Number(x)-5e6))}return g};
+const X=P(process.argv[2]),H=process.argv[3]&&P(process.argv[3]),n=X.length===1?N:RIO,m=(R,k)=>Math.round(R.reduce((a,r)=>a+r[k],0)/R.length),ok=r=>r[0]>0&&r[2]>r[1]&&r[3]>0&&r[4]>0;let t=0,c=0,a=0;
+X.forEach((R,i)=>{let b=0,e=0;R.forEach((r,j)=>{const h=H?Math.max(0,H[i][j][1])*.8:-Infinity,x=(r[2]<=h)+(r[3]<=h);e+=x;b+=ok(r)&&!x});t+=b;c+=e;a+=R.length;console.log(n[i].padEnd(16),'avanza',m(R,0),'cola',m(R,2),'agua',m(R,3),'pared',m(R,4),'bien',b,'de',R.length,H?'la alcanzan '+e:'')});console.log('total bien',t,'de',a,H?'la alcanzan '+c:'');
