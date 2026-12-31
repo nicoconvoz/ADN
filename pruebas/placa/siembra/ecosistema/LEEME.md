@@ -133,3 +133,22 @@ Las dos se diferencian en 40 genes: 9 que sólo tiene la del barro, 12 que sólo
 
 `mestiza.js` arma la siembra del río completo con una mesa de sólo dos: `la_de_agua_mansa.txt` y `la_del_barro.txt`. Las demás sillas las llenan sus crías.
 `duelo.sh` pone a dos gusanas cualesquiera en los mismos lugares.
+
+### La primera mestiza coronada
+
+Se coronó en la camada 10 del cruce. Dos duelos en los mismos 192 comienzos nuevos. En cada uno los cazadores nadan como la madre que se compara, por eso la mestiza no da el
+mismo número en los dos:
+
+| Las cuatro bien | De agua mansa | Mestiza | Del barro | Mestiza |
+|---|---|---|---|---|
+| Agua mansa y líquido fino | 44 de 48 | 48 de 48 | 41 de 48 | 48 de 48 |
+| Corrientes | 31 de 48 | 33 de 48 | 36 de 48 | 35 de 48 |
+| Espeso parejo | 21 de 48 | 34 de 48 | 35 de 48 | 31 de 48 |
+| Franjas | 22 de 48 | 24 de 48 | 23 de 48 | 23 de 48 |
+| Total | 118 | 139 | 135 | 137 |
+
+A la de agua mansa le gana: de los nados que cumplió una sola, 36 a 15, 2,9 veces lo que baila por azar. Con la del barro empata en el total (17 a 15), y recupera lo que
+ella había perdido en agua clara: retrocede a 30647 contra 29215, y en el líquido fino cumple 24 de 24 contra 17. En el barro no la supera.
+
+De los 40 genes en que se diferencian las madres, 35 están como en la del barro y 1 como en la de agua mansa. Otros 7 son propios de la mestiza. Sus genes están en
+`mestiza_camada10.txt`.
