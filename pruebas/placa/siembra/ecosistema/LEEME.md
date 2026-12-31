@@ -110,3 +110,26 @@ La siembra del río se paró en la camada 70, con la jefa de la 29 todavía en l
 `barro.js` arma `siembra_barro.adn`: 16 comienzos en un líquido parejo de una a cuatro veces más espeso que el agua y 16 en franjas espesas. Conserva los cazadores,
 las cuatro bien y la corona firme, pero acá nadie cuida el agua mansa: de eso se ocupa la ganadora vieja, que se cruza después. En el primer examen de puro barro la
 jefa cumplió 17 de 32.
+
+### La del barro
+
+Nació en la camada 29, sin haberse coronado todavía. Se la encontró comparando la mesa con la fundadora en dos sorteos y se la confirmó en un duelo con lugares nuevos,
+216 nados:
+
+| Barro | Fundadora, las cuatro bien | La del barro |
+|---|---|---|
+| Parejo, de 1,5 a 4 veces más espeso | 65 de 108 | 89 de 108 |
+| Franjas, hasta 1, 2, 3 y 6 veces más espesas que el agua por encima | 53 de 108 | 68 de 108 |
+| Total | 118 | 157 |
+
+A las dos las alcanzan 53 veces. De los nados que cumplió una sola, 63 fueron de la nueva y 24 de la fundadora: 4,2 veces lo que baila ese conteo por azar.
+
+Contra la ganadora de agua mansa, fuera del barro, en 192 nados: cumplió 157 contra 169. En agua mansa conserva 32 de 32, con un 5 % menos de retroceso (29059 contra
+30675). Donde pierde es en el líquido más fino que el agua: 20 de 32 contra 32 de 32, y ahí la alcanzan 12 veces.
+
+Las dos se diferencian en 40 genes: 9 que sólo tiene la del barro, 12 que sólo tiene la de agua mansa y 19 con otra dosis.
+
+### El cruce
+
+`mestiza.js` arma la siembra del río completo con una mesa de sólo dos: `la_de_agua_mansa.txt` y `la_del_barro.txt`. Las demás sillas las llenan sus crías.
+`duelo.sh` pone a dos gusanas cualesquiera en los mismos lugares.

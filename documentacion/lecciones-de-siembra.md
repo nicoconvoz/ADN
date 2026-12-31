@@ -123,3 +123,5 @@ por segundo. Todo sale de la familia del positro-Nico, el 2026-12-29: lo que dic
   comparar las mesas en los mismos lugares.
 - **Una corona se confirma con dos duelos en lugares nuevos.** La primera jefa con la regla firme ganó 143 a 130 y después 143 a 131. Las coronas de suerte
   se caían en el primero.
+- **Criar aparte lo que cuesta.** En el río completo, 70 camadas dieron una jefa con 25 nados más de 432. Viviendo sólo en el barro, 29 camadas dieron una con 39
+  más de 216, y no perdió ninguna de las cuatro bien en agua mansa. Idea de Nicolás.
