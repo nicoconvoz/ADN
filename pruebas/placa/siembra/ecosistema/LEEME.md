@@ -152,3 +152,18 @@ ella había perdido en agua clara: retrocede a 30647 contra 29215, y en el líqu
 
 De los 40 genes en que se diferencian las madres, 35 están como en la del barro y 1 como en la de agua mansa. Otros 7 son propios de la mestiza. Sus genes están en
 `mestiza_camada10.txt`.
+
+### La segunda mestiza coronada
+
+Nació en la camada 21 y se coronó en la 22. Los mismos 192 comienzos nuevos para los dos duelos (`rio.sh`):
+
+| Las cuatro bien | Mestiza anterior | Nueva | Del barro | Nueva |
+|---|---|---|---|---|
+| Agua mansa y líquido fino | 48 de 48 | 48 de 48 | 45 de 48 | 48 de 48 |
+| Corrientes | 37 de 48 | 37 de 48 | 37 de 48 | 38 de 48 |
+| Espeso parejo | 24 de 48 | 29 de 48 | 37 de 48 | 29 de 48 |
+| Franjas | 27 de 48 | 29 de 48 | 28 de 48 | 29 de 48 |
+| Total | 136 | 143 | 147 | 144 |
+
+A la mestiza anterior la mejora un poco: 8 nados contra 1 de los que cumplió una sola. Con la del barro sigue empatando en el total (14 a 17). Nada más rápido que ella en
+agua clara (en agua mansa 5 % adelante y 6 % atrás), pero en el espeso parejo la del barro todavía cumple más. Sus genes están en `mestiza_camada22.txt`.
