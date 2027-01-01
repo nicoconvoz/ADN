@@ -2,6 +2,13 @@
 
 Antes de sembrar, premiar o cruzar: [lecciones de siembra](lecciones-de-siembra.md).
 
+## El cerebro de la mosca, en ADN (2027-01-01)
+
+- **153.962 neuronas y 3 millones de cables** de una mosca de verdad, con la neurona del positro-Nico (Nicolás: «¿no lo podemos escribir en ADN a ver qué pasa?»).
+- **Al tocarle la nariz se encienden la nariz y la memoria; al tocarle las patas, las patas.** Casi no comparten neuronas. Con los cables mezclados eso desaparece.
+- **El mapa no dice quién frena.** Se sortearon los frenos y se barrieron 12 combinaciones: sin ninguno y con fuerza, se prende casi todo.
+- Está en `pruebas/mosca/`. Los datos no van en el repo.
+
 ## El ecosistema del positro-Nico (2026-12-30)
 
 - **Salió de la pileta** (Nicolás): otros líquidos, lugares espesos, corrientes y cazadores, sin soltar las cuatro bien en agua mansa.

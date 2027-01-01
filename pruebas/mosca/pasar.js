@@ -1,0 +1,10 @@
+// the wires as three plain lists ADN can read: node pasar.js in.csv.gz outdir
+// neurons are numbered 1..N by their id; the same pair in several regions is one wire with the sum of its synapses
+const fs=require('fs'),z=require('zlib'),rl=require('readline'),[,,inp,out]=process.argv;const r=rl.createInterface({input:fs.createReadStream(inp).pipe(z.createGunzip())});
+let first=true,n=0;const M=4e6,A=new Int32Array(M),B=new Int32Array(M),S=new Int32Array(M),ix=new Map,names=[];const id=x=>{let i=ix.get(x);if(i===undefined){i=names.length;ix.set(x,i);names.push(x)}return i};
+r.on('line',l=>{if(first){first=false;return}const v=l.split(',');A[n]=id(v[0]);B[n]=id(v[1]);S[n]=+v[3];n++}).on('close',()=>{
+const N=names.length,ord=names.map((x,i)=>i).sort((a,b)=>names[a]<names[b]?-1:1),pos=new Int32Array(N);ord.forEach((o,i)=>pos[o]=i);
+const key=new Float64Array(n);for(let i=0;i<n;i++)key[i]=(pos[A[i]]*N+pos[B[i]])*1024+Math.min(S[i],1023);key.sort();
+const from=new Int32Array(N+1),to=[],w=[];let last=-1,self=0,tot=0;for(let i=0;i<n;i++){const s=key[i]%1024,p=(key[i]-s)/1024,a=Math.floor(p/N),b=p%N;tot+=s;if(a===b)self++;if(p===last)w[w.length-1]+=s;else{to.push(b+1);w.push(s);from[a+1]++;last=p}}for(let i=0;i<N;i++)from[i+1]+=from[i];
+fs.mkdirSync(out,{recursive:true});fs.writeFileSync(out+'/desde.txt',Array.from(from,x=>x+1).join(' ')+'\n');fs.writeFileSync(out+'/hacia.txt',to.join(' ')+'\n');fs.writeFileSync(out+'/fuerza.txt',w.join(' ')+'\n');fs.writeFileSync(out+'/nombres.txt',ord.map(o=>names[o]).join('\n')+'\n');
+const inn=new Float64Array(N);to.forEach((t,i)=>inn[t-1]+=w[i]);const s=[...inn].sort((a,b)=>a-b),q=f=>s[Math.floor(f*(N-1))];console.log('neuronas',N,'cables',to.length,'sinapsis',tot,'a si misma',self,'| sin salida',[...Array(N).keys()].filter(i=>from[i+1]===from[i]).length,'sin entrada',s.filter(x=>x===0).length,'| sinapsis que recibe: 10%',q(.1),'mitad',q(.5),'90%',q(.9),'max',q(1));let mw=0;for(const x of w)if(x>mw)mw=x;console.log('cable mas fuerte',mw)});

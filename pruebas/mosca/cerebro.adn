@@ -1,0 +1,162 @@
+# El cerebro de la mosca de la fruta escrito en ADN. Una idea de Nicolás Astorga.
+#
+# Los cables son los de una mosca de verdad (BANC, Bates y otros, 2025). Las neuronas son las del positro-Nico: se cargan de a un quinto por paso con lo
+# que escuchan y no gritan más que uno. Acá una neurona empujada para abajo se calla, en vez de mandar al revés.
+#
+# El mapa no dice quién frena, así que los frenos se sortean. "plan.txt" trae de a cinco: si se mezclan los cables, cuántas de cada cien frenan, con cuánta
+# fuerza se escucha en centésimos, el sorteo, y cuántos pasos. En cada renglón se toca una mitad de la nariz, la otra mitad, y las patas.
+
+M suerte
+L azar INT A
+TAG (azar BO 1103515245 BJ 12345) OJ 2147483648 A
+
+# una neurona no grita más que uno, en millonésimas
+M aprieta
+L cuanto INT A
+S cuanto H>= 3000000 T TAG 1000000 A TAA
+Z y cuanto JO 1000 A
+TAG y BO (27000000 BJ y BO y) BO 1000 JO (27000000 BJ 9 BO y BO y) A
+
+M principal
+Z desde LF "datos/desde.txt" (INT) A
+Z hacia LF "datos/hacia.txt" (INT) A
+Z fuerza LF "datos/fuerza.txt" (INT) A
+Z zona LF "datos/zona.txt" (INT) A
+Z puerta LF "datos/puerta.txt" (INT) A
+Z plan LF "plan.txt" (INT) A
+Z cuantas FH zona A
+Z cables FH hacia A
+# los mismos cables con las puntas de llegada barajadas: cada neurona habla y escucha a tantas como antes, pero a cualquiera
+Z baraja hacia A
+Z azar 7 A
+Z k cables A
+G k H> 1
+    Z azar MI suerte (azar) A
+    Z alto azar JO 65536 A
+    Z azar MI suerte (azar) A
+    Z u (alto BO 32768 BJ azar JO 65536) OJ k BJ 1 A
+    Z v LF baraja k A
+    FZ baraja k LF baraja u A
+    FZ baraja u v A
+    Z k k JB 1 A
+TAA
+Z pl 1 A
+G pl H< FH plan
+    Z mezcla LF plan pl A
+    Z frenos LF plan (pl BJ 1) A
+    Z gana LF plan (pl BJ 2) A
+    Z azar LF plan (pl BJ 3) A
+    Z pasos LF plan (pl BJ 4) A
+    Z red hacia A
+    S mezcla H== 1 T Z red baraja A TAA
+    FI oido (cuantas) Z 0 A
+    Z k 1 A
+    G k H<= cables
+        FZ oido (LF red k) LF oido (LF red k) BJ LF fuerza k A
+        Z k k BJ 1 A
+    TAA
+    FI signo INT A
+    Z i 1 A
+    G i H<= cuantas
+        Z azar MI suerte (azar) A
+        S azar JO 65536 OJ 100 H< frenos C LF puerta i H== 0 T FB signo JB 1 A Y FB signo 1 A TAA
+        Z i i BJ 1 A
+    TAA
+    FI primera (cuantas) Z 0 A
+    FI segunda (cuantas) Z 0 A
+    FI tercera (cuantas) Z 0 A
+    Z toque 1 A
+    G toque H<= 3
+        FI tocada (cuantas) Z 0 A
+        Z va 0 A
+        Z tocadas 0 A
+        Z i 1 A
+        G i H<= cuantas
+            Z u 2 A
+            S toque H== 3 T Z u 5 A TAA
+            S LF puerta i H== u T
+                Z va va BJ 1 A
+                S va OJ 2 H== toque OJ 2 T
+                    FZ tocada i 1 A
+                    Z tocadas tocadas BJ 1 A
+                TAA
+            TAA
+            Z i i BJ 1 A
+        TAA
+        FI vida (cuantas) Z 0 A
+        FI habla (cuantas) Z 0 A
+        FI entra (cuantas) Z 0 A
+        Z paso 1 A
+        G paso H<= pasos
+            Z i 1 A
+            G i H<= cuantas
+                Z h LF habla i A
+                S h H> 0 T
+                    Z h h BO LF signo i A
+                    Z k LF desde i A
+                    Z hasta LF desde (i BJ 1) A
+                    G k H< hasta
+                        Z u LF red k A
+                        FZ entra u LF entra u BJ h BO LF fuerza k A
+                        Z k k BJ 1 A
+                    TAA
+                TAA
+                Z i i BJ 1 A
+            TAA
+            Z i 1 A
+            G i H<= cuantas
+                Z e LF entra i A
+                S e P 0 T
+                    Z e e BO gana JO (LF oido i BO 100) A
+                    FZ entra i 0 A
+                TAA
+                S paso H<= 25 C LF tocada i H== 1 T Z e e BJ 2000000 A TAA
+                Z v LF vida i A
+                S e P 0 NQ v P 0 T
+                    Z v v BJ (e JB v) JO 5 A
+                    FZ vida i v A
+                    S v H> 0 T FZ habla i MI aprieta (v) A Y FZ habla i 0 A TAA
+                TAA
+                Z i i BJ 1 A
+            TAA
+            S paso H== 5 NQ paso H== 25 NQ paso H== 50 NQ paso H== 200 T
+                FI luz (8) Z 0 A
+                Z todas 0 A
+                Z i 1 A
+                G i H<= cuantas
+                    S LF habla i H>= 100000 C LF tocada i H== 0 T
+                        FZ luz (LF zona i) LF luz (LF zona i) BJ 1 A
+                        Z todas todas BJ 1 A
+                        S paso H== 25 T
+                            S toque H== 1 T FZ primera i 1 A TAA
+                            S toque H== 2 T FZ segunda i 1 A TAA
+                            S toque H== 3 T FZ tercera i 1 A TAA
+                        TAA
+                    TAA
+                    Z i i BJ 1 A
+                TAA
+                V "@", mezcla, frenos, gana, LF plan (pl BJ 3), toque, tocadas, paso, todas, LF luz 1, LF luz 2, LF luz 3, LF luz 4, LF luz 5, LF luz 6, LF luz 7, LF luz 8 A
+            TAA
+            Z paso paso BJ 1 A
+        TAA
+        Z toque toque BJ 1 A
+    TAA
+    # en qué se parecen: las dos mitades de la nariz entre ellas, y la nariz con las patas
+    Z juntasa 0 A
+    Z algunaa 0 A
+    Z juntasb 0 A
+    Z algunab 0 A
+    Z i 1 A
+    G i H<= cuantas
+        Z u LF primera i BJ LF segunda i A
+        S u H== 2 T Z juntasa juntasa BJ 1 A TAA
+        S u H> 0 T Z algunaa algunaa BJ 1 A TAA
+        Z u LF primera i BJ LF tercera i A
+        S u H== 2 T Z juntasb juntasb BJ 1 A TAA
+        S u H> 0 T Z algunab algunab BJ 1 A TAA
+        Z i i BJ 1 A
+    TAA
+    V "=", mezcla, frenos, gana, LF plan (pl BJ 3), juntasa, algunaa, juntasb, algunab A
+    Z pl pl BJ 5 A
+TAA
+TGA

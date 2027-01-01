@@ -1,0 +1,8 @@
+// for every neuron, the part of the body it speaks to most, and whether it is a door: it hears almost nobody (a tenth of what it says at most) and
+// speaks to one region (four fifths at least). Order is the one of datos/nombres.txt
+const fs=require('fs'),z=require('zlib'),rl=require('readline');const Z=['ojos','nariz','memoria','boca','patas','alas','panza','resto'];
+const zona=n=>{n=n.replace(/_[LR]$/,'');if(/^(ME|LO|LOP|AME)$/.test(n))return 1;if(n==='AL')return 2;if(/^MB_/.test(n))return 3;if(/^(GNG|PRW|FLA|SAD)$/.test(n))return 4;if(/Np|Nm|mVAC/.test(n)&&/^(VNC_T|LegNp)/.test(n))return 5;if(/Tct/.test(n))return 6;if(/^(ABDNM|ANm)$/.test(n))return 7;return 8};
+const r=rl.createInterface({input:fs.createReadStream('descarga/banc_connections.csv.gz').pipe(z.createGunzip())});let f=true;const O=new Map,I=new Map;
+r.on('line',l=>{if(f){f=false;return}const v=l.split(','),s=+v[3];let o=O.get(v[0]);if(!o)O.set(v[0],o={});o[v[2]]=(o[v[2]]||0)+s;I.set(v[1],(I.get(v[1])||0)+s)}).on('close',()=>{const N=fs.readFileSync('datos/nombres.txt','utf8').trim().split('\n'),a=[],p=[];const c=Array(9).fill(0),d=Array(9).fill(0);
+for(const k of N){const o=O.get(k);if(!o){a.push(8);p.push(0);c[8]++;continue}let t=0,b='',m=0;const g=Array(9).fill(0);for(const q in o){t+=o[q];g[zona(q)]+=o[q];if(o[q]>m){m=o[q];b=q}}let w=1;for(let i=2;i<9;i++)if(g[i]>g[w])w=i;a.push(w);c[w]++;const i=I.get(k)||0,y=m>=.8*t&&i<=.1*t&&t>=20;p.push(y?zona(b):0);if(y)d[zona(b)]++}
+fs.writeFileSync('datos/zona.txt',a.join(' ')+'\n');fs.writeFileSync('datos/puerta.txt',p.join(' ')+'\n');Z.forEach((n,i)=>console.log(n,'neuronas',c[i+1],'puertas',d[i+1]))});
