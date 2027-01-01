@@ -43,7 +43,7 @@ afuera: tranquilo no mueve las alas y no hay contra qué medirlo.
 - **El viento es lo más claro.** Las mismas cuatro, con los sentidos cruzados, quedan de frente al viento (−0,97 a −1,00). O sea que lo que siente decide para dónde mira. No compensa la
   perturbación: escapa a favor. Las otras tres giran en círculos, y dos de ellas tienen un ala que tranquila empuja nueve veces o más que la otra. Con los cables mezclados, cruzarla no le
   da vuelta el rumbo.
-- **La pared le juega en contra.** Los pelos avisan a menos de un largo, las alas tardan en responder y el susto la hace ir más rápido. Gira, pero no se despega.
+- **La pared le juega en contra** con este cuerpo; con patas que agarran [se posa](pared.md). Los pelos avisan a menos de un largo, las alas tardan en responder y el susto la hace ir más rápido. Gira, pero no se despega.
 - **En la oscuridad**, la séptima llegó a la pared y ahí aceleró, así que recorrió 758.
 - **La sorpresa quedó poco probada:** pasó la mayor parte del tiempo contra las paredes, lejos de los palos.
 - Un ensayo de 100 pasos con una sola mosca parecía mostrar que iba hacia la luz. Con siete no se sostiene.

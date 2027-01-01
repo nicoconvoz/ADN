@@ -9,6 +9,7 @@ Antes de sembrar, premiar o cruzar: [lecciones de siembra](lecciones-de-siembra.
 - **El mapa no dice quién frena.** Se sortearon los frenos y se barrieron 12 combinaciones: sin ninguno y con fuerza, se prende casi todo.
 - **Con alas, se escapa del toque** (Nicolás: «¿la podemos dejar volar?»). Tocada de un lado tira para el otro: 8 de 8 sorteos, contra 3 de 8 con los cables mezclados.
 - **En un mundo que le contesta** siente con los pelos («¿no tiene pelos?», Nicolás). Con viento se pone de cola en 4 de 7, a oscuras casi no vuela, la luz le da igual, y no evita la pared.
+- **Se posa en la pared, 8 de 8,** con la regla de Nicolás: si todos los pelos de la panza tocan a la vez, se afirmó y no se asusta. Sin ella rebota sin parar. Tocada de un costado, sale.
 - Está en `pruebas/mosca/`. Los datos no van en el repo.
 
 ## El ecosistema del positro-Nico (2026-12-30)
