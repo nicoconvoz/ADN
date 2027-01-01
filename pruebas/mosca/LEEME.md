@@ -46,7 +46,7 @@ mezclados:
 | 45 | 170 | 1478 | 3672 |
 
 Son las encendidas al tocar media nariz. Sin frenos y con fuerza 3 se prenden dos de cada tres neuronas del cuerpo, y nariz y patas comparten 71 %. Con 30 o más de cada 100, nunca
-pasan de 1 %.
+llegan al 2 %.
 
 ## Cómo se sabe que la cuenta está bien
 
