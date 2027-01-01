@@ -1,0 +1,366 @@
+# La mosca en un mundo que le contesta: lo que siente depende de para dónde va. Una idea de Nicolás Astorga, y suya la de los pelos.
+#
+# El largo de la mosca es un millón. Tranquila avanza la quinta parte de su largo por paso, y el aire la frena: con cuatro veces más empuje va al doble.
+# Cada ala se mide contra lo que empujaba tranquila. Dobla según qué parte del empuje sobra de un lado, hasta 7,2 grados por paso.
+#
+# Siente con los ojos de qué lado viene la luz, y con los pelos de cada costado el viento y lo que tiene a menos de un largo. A medio largo, choca.
+#
+# Desafíos: 1 pared, 2 luz, 3 viento, 4 pared a oscuras, 5 palos que cambian de lugar. Maneras: 1 como es, 2 con los sentidos cruzados, 3 sin sentir.
+# "mundo.txt" trae de a siete: si se mezclan los cables, frenos, fuerza, sorteo, pasos, cuántos desafíos y cuántas maneras.
+
+M suerte
+L azar INT A
+TAG (azar BO 1103515245 BJ 12345) OJ 2147483648 A
+
+# una neurona no grita más que uno, en millonésimas
+M aprieta
+L cuanto INT A
+S cuanto H>= 3000000 T TAG 1000000 A TAA
+Z y cuanto JO 1000 A
+TAG y BO (27000000 BJ y BO y) BO 1000 JO (27000000 BJ 9 BO y BO y) A
+
+# en millonésimas de radián
+M onda
+L giro INT A
+Z g giro JB giro JO 6283186 BO 6283186 A
+S g H> 3141593 T Z g g JB 6283186 A TAA
+S g H< JB 3141593 T Z g g BJ 6283186 A TAA
+S g H> 1570796 T Z g 3141593 JB g A TAA
+S g H< JB 1570796 T Z g JB 3141593 JB g A TAA
+Z q g BO g JO 1000000 A
+Z r 1000000 JB q JO 72 A
+Z r 1000000 JB q BO r JO 42000000 A
+Z r 1000000 JB q BO r JO 20000000 A
+Z r 1000000 JB q BO r JO 6000000 A
+TAG g BO r JO 1000000 A
+
+# el promedio de lo que gritan las de salida de una parte, en milmillonésimas
+M empuja
+L habla FI INT, quienes FI INT A
+Z s 0 A
+Z i 1 A
+G i H<= FH quienes
+    Z s s BJ LF habla (LF quienes i) A
+    Z i i BJ 1 A
+TAA
+TAG s BO 1000 JO FH quienes A
+
+# la raíz de un número de hasta 2 a la 62: prueba cada bit, del más grande al más chico
+M raiz
+L n INT A
+Z r 0 A
+Z b 2147483648 A
+G b H> 0
+    S (r BJ b) BO (r BJ b) H<= n T Z r r BJ b A TAA
+    Z b b JO 2 A
+TAA
+TAG r A
+
+M principal
+Z desde LF "datos/desde.txt" (INT) A
+Z hacia LF "datos/hacia.txt" (INT) A
+Z fuerza LF "datos/fuerza.txt" (INT) A
+Z entrada LF "datos/entrada.txt" (INT) A
+Z salida LF "datos/salida.txt" (INT) A
+Z plan LF "mundo.txt" (INT) A
+Z cuantas FH entrada A
+Z cables FH hacia A
+FI alai INT A
+FI alad INT A
+FI siente INT A
+Z i 1 A
+G i H<= cuantas
+    Z u LF salida i A
+    S u H== 61 T FB alai i A TAA
+    S u H== 62 T FB alad i A TAA
+    # 1 y 2 los ojos, 3 y 4 los pelos: patas, alas, panza, balancines y antenas
+    Z u LF entrada i JO 10 A
+    Z s 0 A
+    S u H== 1 T Z s LF entrada i OJ 10 A TAA
+    S u H== 5 NQ u H== 6 NQ u H== 7 NQ u H== 9 NQ u H== 11 T Z s 2 BJ LF entrada i OJ 10 A TAA
+    FB siente s A
+    Z i i BJ 1 A
+TAA
+Z pl 1 A
+G pl H< FH plan
+    Z mezcla LF plan pl A
+    Z frenos LF plan (pl BJ 1) A
+    Z gana LF plan (pl BJ 2) A
+    Z sorteo LF plan (pl BJ 3) A
+    Z pasos LF plan (pl BJ 4) A
+    Z azar sorteo A
+    Z red hacia A
+    S mezcla H== 1 T
+        Z semilla azar A
+        Z k cables A
+        G k H> 1
+            Z semilla MI suerte (semilla) A
+            Z alto semilla JO 65536 A
+            Z semilla MI suerte (semilla) A
+            Z u (alto BO 32768 BJ semilla JO 65536) OJ k BJ 1 A
+            Z v LF red k A
+            FZ red k LF red u A
+            FZ red u v A
+            Z k k JB 1 A
+        TAA
+    TAA
+    FI oido (cuantas) Z 0 A
+    Z k 1 A
+    G k H<= cables
+        FZ oido (LF red k) LF oido (LF red k) BJ LF fuerza k A
+        Z k k BJ 1 A
+    TAA
+    FI signo INT A
+    Z i 1 A
+    G i H<= cuantas
+        Z azar MI suerte (azar) A
+        S azar JO 65536 OJ 100 H< frenos C LF entrada i H== 0 T FB signo JB 1 A Y FB signo 1 A TAA
+        Z i i BJ 1 A
+    TAA
+    FI vida (cuantas) Z 0 A
+    FI habla (cuantas) Z 0 A
+    FI entra (cuantas) Z 0 A
+    Z vidab vida A
+    Z hablab habla A
+    FI sordai (pasos) Z 0 A
+    FI sordad (pasos) Z 0 A
+    Z calmai 0 A
+    Z calmad 0 A
+    Z de 0 A
+    # el vuelo cero es la espera con luz pareja; el uno, sin sentir, le sirve a los tres que no sienten
+    G de H<= 5
+        Z como 3 A
+        G como H> 0
+            Z va 1 A
+            S de H== 0 C como H< 3 T Z va 0 A TAA
+            S de H> LF plan (pl BJ 5) T Z va 0 A TAA
+            S de H> 0 C como H> LF plan (pl BJ 6) T Z va 0 A TAA
+            S de H== 4 C como H> 1 T Z va 0 A TAA
+            S de H== 2 C como H== 3 T Z va 0 A TAA
+            S va H== 1 T
+                Z final pasos A
+                S de H== 0 T Z final 200 A TAA
+                S de H> 0 T
+                    Z vida vidab A
+                    Z habla hablab A
+                TAA
+                Z azar sorteo BO 7919 A
+                Z azar MI suerte (MI suerte (azar)) A
+                Z x 0 A
+                Z y 0 A
+                Z rumbo azar JO 4096 OJ 62832 BO 100 A
+                S de H== 2 NQ de H== 3 T Z rumbo 1570796 BO (1 JB 2 BO (sorteo OJ 2)) A TAA
+                FI palox (12) Z 0 A
+                FI paloy (12) Z 0 A
+                Z choques 0 A
+                Z pegada 0 A
+                Z cerca 0 A
+                Z roces 0 A
+                Z camino 0 A
+                Z pega 0 A
+                Z rozaba 0 A
+                Z mira 0 A
+                Z paso 1 A
+                G paso H<= final
+                    Z co MI onda (rumbo BJ 1570796) A
+                    Z se MI onda (rumbo) A
+                    # los doce palos saltan a otro lugar cada 75 pasos, nunca encima de ella
+                    S de H== 5 C paso OJ 75 H== 1 T
+                        Z i 1 A
+                        G i H<= 12
+                            Z azar MI suerte (azar) A
+                            Z u azar JO 4096 OJ 28000 BO 1000 JB 14000000 A
+                            Z azar MI suerte (azar) A
+                            Z w azar JO 4096 OJ 28000 BO 1000 JB 14000000 A
+                            S (u JB x) BO (u JB x) BJ (w JB y) BO (w JB y) H>= 9000000000000 T
+                                FZ palox i u A
+                                FZ paloy i w A
+                                Z i i BJ 1 A
+                            TAA
+                        TAA
+                    TAA
+                    # lo que siente cada costado, en millonésimas
+                    Z ojoi 1000000 A
+                    Z ojod 1000000 A
+                    Z peloi 0 A
+                    Z pelod 0 A
+                    S de H== 2 T
+                        # la luz está lejos, hacia donde crece la x
+                        Z ojoi 1000000 BJ se A
+                        Z ojod 1000000 JB se A
+                    TAA
+                    S de H== 4 T
+                        Z ojoi 0 A
+                        Z ojod 0 A
+                    TAA
+                    S de H== 3 T
+                        # el viento va hacia donde crece la x: le pega en el costado que le da la espalda a esa dirección
+                        S se H> 0 T Z pelod se BO 3 JO 10 A Y Z peloi JB se BO 3 JO 10 A TAA
+                    TAA
+                    Z rozando 0 A
+                    S de H== 1 NQ de H>= 4 T
+                        Z i 1 A
+                        G i H<= 16
+                            # dónde queda el borde más cercano, y a cuánto
+                            Z dx 0 A
+                            Z dy 0 A
+                            Z lejos 1000000 A
+                            S i H<= 12 T
+                                S de H== 5 T
+                                    Z u LF palox i JB x A
+                                    Z w LF paloy i JB y A
+                                    S u BO u BJ w BO w H< 4000000000000 T
+                                        Z dist MI raiz (u BO u BJ w BO w) A
+                                        S dist H< 1 T Z dist 1 A TAA
+                                        Z dx u BO 1000000 JO dist A
+                                        Z dy w BO 1000000 JO dist A
+                                        Z lejos dist JB 1000000 A
+                                    TAA
+                                TAA
+                            TAA
+                            S i H== 13 T Z dx 1000000 A Z lejos 15000000 JB x A TAA
+                            S i H== 14 T Z dx JB 1000000 A Z lejos 15000000 BJ x A TAA
+                            S i H== 15 T Z dy 1000000 A Z lejos 15000000 JB y A TAA
+                            S i H== 16 T Z dy JB 1000000 A Z lejos 15000000 BJ y A TAA
+                            S lejos H< 1000000 T
+                                Z rozando 1 A
+                                Z toca (1000000 JB lejos) BO 2 A
+                                S toca H> 1000000 T Z toca 1000000 A TAA
+                                Z lado (dy BO co JB dx BO se) JO 1000000 A
+                                Z peloi peloi BJ toca BO (1000000 JB lado) JO 2000000 A
+                                Z pelod pelod BJ toca BO (1000000 BJ lado) JO 2000000 A
+                            TAA
+                            Z i i BJ 1 A
+                        TAA
+                    TAA
+                    S como H== 2 T
+                        Z u ojoi A
+                        Z ojoi ojod A
+                        Z ojod u A
+                        Z u peloi A
+                        Z peloi pelod A
+                        Z pelod u A
+                    TAA
+                    Z li 0 A
+                    Z ld 0 A
+                    S como H< 3 NQ de H<= 1 T
+                        S como H== 3 T
+                            Z ojoi 1000000 A
+                            Z ojod 1000000 A
+                            Z peloi 0 A
+                            Z pelod 0 A
+                        TAA
+                        Z i 1 A
+                        G i H<= cuantas
+                            Z h LF habla i A
+                            S h H> 0 T
+                                Z h h BO LF signo i A
+                                Z k LF desde i A
+                                Z hasta LF desde (i BJ 1) A
+                                G k H< hasta
+                                    Z u LF red k A
+                                    FZ entra u LF entra u BJ h BO LF fuerza k A
+                                    Z k k BJ 1 A
+                                TAA
+                            TAA
+                            Z i i BJ 1 A
+                        TAA
+                        Z i 1 A
+                        G i H<= cuantas
+                            Z e LF entra i A
+                            S e P 0 T
+                                Z e e BO gana JO (LF oido i BO 100) A
+                                FZ entra i 0 A
+                            TAA
+                            Z s LF siente i A
+                            S s H> 0 T
+                                S s H== 1 T Z e e BJ ojoi A TAA
+                                S s H== 2 T Z e e BJ ojod A TAA
+                                S s H== 3 T Z e e BJ peloi A TAA
+                                S s H== 4 T Z e e BJ pelod A TAA
+                            TAA
+                            Z v LF vida i A
+                            S e P 0 NQ v P 0 T
+                                Z v v BJ (e JB v) JO 5 A
+                                FZ vida i v A
+                                S v H> 0 T FZ habla i MI aprieta (v) A Y FZ habla i 0 A TAA
+                            TAA
+                            Z i i BJ 1 A
+                        TAA
+                        Z li MI empuja (habla, alai) A
+                        Z ld MI empuja (habla, alad) A
+                        S de H== 1 C como H== 3 T
+                            FZ sordai paso li A
+                            FZ sordad paso ld A
+                        TAA
+                    Y
+                        Z li LF sordai paso A
+                        Z ld LF sordad paso A
+                    TAA
+                    S de H== 0 T
+                        # cuánto empuja tranquila, en los últimos 25 pasos de la espera
+                        S paso H> 175 T
+                            Z calmai calmai BJ li A
+                            Z calmad calmad BJ ld A
+                        TAA
+                    Y
+                        Z li li BO 25000000 JO calmai A
+                        Z ld ld BO 25000000 JO calmad A
+                        S li BJ ld H> 0 T Z rumbo rumbo BJ (li JB ld) BO 125664 JO (li BJ ld) A TAA
+                        Z anda MI raiz ((li BJ ld) BO 500000) JO 5 A
+                        Z camino camino BJ anda A
+                        Z x x BJ anda BO MI onda (rumbo BJ 1570796) JO 1000000 A
+                        Z y y BJ anda BO MI onda (rumbo) JO 1000000 A
+                        S de H== 3 T Z x x BJ 200000 A TAA
+                        # lo que no se puede atravesar
+                        Z pego 0 A
+                        S de H== 1 NQ de H>= 4 T
+                            S x H> 14500000 T Z x 14500000 A Z pego 1 A TAA
+                            S x H< JB 14500000 T Z x JB 14500000 A Z pego 1 A TAA
+                            S y H> 14500000 T Z y 14500000 A Z pego 1 A TAA
+                            S y H< JB 14500000 T Z y JB 14500000 A Z pego 1 A TAA
+                            S de H== 5 T
+                                Z i 1 A
+                                G i H<= 12
+                                    Z u x JB LF palox i A
+                                    Z w y JB LF paloy i A
+                                    S u BO u BJ w BO w H< 2250000000000 T
+                                        Z dist MI raiz (u BO u BJ w BO w) A
+                                        S dist H< 1 T Z dist 1 A TAA
+                                        Z x LF palox i BJ u BO 1500000 JO dist A
+                                        Z y LF paloy i BJ w BO 1500000 JO dist A
+                                        Z pego 1 A
+                                    TAA
+                                    Z i i BJ 1 A
+                                TAA
+                            TAA
+                        TAA
+                        S pego H== 1 C pega H== 0 T Z choques choques BJ 1 A TAA
+                        S rozando H== 1 C rozaba H== 0 T Z roces roces BJ 1 A TAA
+                        Z pegada pegada BJ pego A
+                        Z cerca cerca BJ rozando A
+                        Z pega pego A
+                        Z rozaba rozando A
+                        S paso H> final JB 50 T Z mira mira BJ MI onda (rumbo BJ 1570796) A TAA
+                    TAA
+                    Z paso paso BJ 1 A
+                TAA
+                S de H== 0 T
+                    Z vidab vida A
+                    Z hablab habla A
+                    S calmai H< 1 T Z calmai 1 A TAA
+                    S calmad H< 1 T Z calmad 1 A TAA
+                    V "=", mezcla, sorteo, calmai JO 25, calmad JO 25 A
+                Y
+                    V "@", mezcla, sorteo, de, como, choques, pegada, roces, cerca, camino, x, y, rumbo, mira JO 50 A
+                    # cada vuelo se anota apenas termina, para poder mirar mientras corre
+                    FB "avance.txt" "@ " OB mezcla OB " " OB sorteo OB " " OB de OB " " OB como OB " " OB choques OB " " OB pegada OB " " OB roces OB " " OB cerca OB " " OB camino OB " " OB x OB " " OB y OB " " OB rumbo OB " " OB mira JO 50 A
+                TAA
+            TAA
+            Z como como JB 1 A
+        TAA
+        Z de de BJ 1 A
+    TAA
+    Z pl pl BJ 7 A
+TAA
+TGA
