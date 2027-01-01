@@ -7,6 +7,7 @@ Antes de sembrar, premiar o cruzar: [lecciones de siembra](lecciones-de-siembra.
 - **153.962 neuronas y 3 millones de cables** de una mosca de verdad, con la neurona del positro-Nico (Nicolás: «¿no lo podemos escribir en ADN a ver qué pasa?»).
 - **Al tocarle la nariz se encienden la nariz y la memoria; al tocarle las patas, las patas.** Casi no comparten neuronas. Con los cables mezclados eso desaparece.
 - **El mapa no dice quién frena.** Se sortearon los frenos y se barrieron 12 combinaciones: sin ninguno y con fuerza, se prende casi todo.
+- **Con alas, se escapa del toque** (Nicolás: «¿la podemos dejar volar?»). Tocada de un lado tira para el otro: 8 de 8 sorteos, contra 3 de 8 con los cables mezclados.
 - Está en `pruebas/mosca/`. Los datos no van en el repo.
 
 ## El ecosistema del positro-Nico (2026-12-30)

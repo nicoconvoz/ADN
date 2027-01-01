@@ -1,0 +1,11 @@
+// doors in and doors out, each with its side: node lados.js
+// a door out is the mirror of a door in: it hears plenty and says a tenth of that at most, and hears mostly one part. Codes: part*10 + side (1 left, 2 right)
+const fs=require('fs'),z=require('zlib'),rl=require('readline');const Z=['','ojos','nariz','memoria','boca','patas','alas','panza','resto','balancin','cuello'];
+const zona=n=>{n=n.replace(/_[LR]$/,'');if(/^(ME|LO|LOP|AME)$/.test(n))return 1;if(n==='AL')return 2;if(/^MB_/.test(n))return 3;if(/^(GNG|PRW|FLA|SAD)$/.test(n))return 4;if(/Np|Nm|mVAC/.test(n)&&/^(VNC_T|LegNp)/.test(n))return 5;if(/WTct/.test(n))return 6;if(/HTct/.test(n))return 9;if(/NTct/.test(n))return 10;if(/^(ABDNM|ANm)$/.test(n))return 7;return 8};const side=n=>/_L$/.test(n)?1:/_R$/.test(n)?2:0;
+const r=rl.createInterface({input:fs.createReadStream('descarga/banc_connections.csv.gz').pipe(z.createGunzip())});let f=true;const O=new Map,I=new Map;const add=(M,k,n,s)=>{let o=M.get(k);if(!o)M.set(k,o={});o[n]=(o[n]||0)+s};
+r.on('line',l=>{if(f){f=false;return}const v=l.split(',');add(O,v[0],v[2],+v[3]);add(I,v[1],v[2],+v[3])}).on('close',()=>{
+const N=fs.readFileSync('datos/nombres.txt','utf8').trim().split('\n'),ins=[],outs=[],ci={},co={};const sum=o=>{let s=0;for(const k in o)s+=o[k];return s};
+// the part and the side that take most of it, and how much each one takes
+const main=o=>{const p={},q=[0,0,0];let t=0;for(const k in o){p[zona(k)]=(p[zona(k)]||0)+o[k];t+=o[k]}const w=+Object.keys(p).sort((a,b)=>p[b]-p[a])[0];for(const k in o)if(zona(k)===w)q[side(k)]+=o[k];const b=q[1]>q[2]?1:2;return{w,part:p[w]/t,b,clear:q[b]/p[w]}};
+for(const k of N){const o=O.get(k)||{},i=I.get(k)||{},so=sum(o),si=sum(i);let a=0,b=0;if(so>=20&&si<=.1*so){const m=main(o);if(m.part>=.8&&m.clear>=.8)a=m.w*10+m.b}if(si>=100&&so<=.1*si){const m=main(i);if(m.part>=.5&&m.clear>=.6)b=m.w*10+m.b}ins.push(a);outs.push(b);if(a)ci[a]=(ci[a]||0)+1;if(b){const c=co[b]=co[b]||[0,[]];c[0]++;c[1].push(si)}}
+fs.writeFileSync('datos/entrada.txt',ins.join(' ')+'\n');fs.writeFileSync('datos/salida.txt',outs.join(' ')+'\n');for(let w=1;w<11;w++)for(const b of[1,2]){const c=co[w*10+b]||[0,[0]],s=c[1].sort((x,y)=>x-y);console.log(Z[w].padEnd(8),b===1?'izq':'der','entran',ci[w*10+b]||0,'salen',c[0],'| escuchan: mitad',s[s.length>>1],'max',s[s.length-1])}});

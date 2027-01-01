@@ -1,0 +1,205 @@
+# La mosca vuela, en un mundo abstracto. Una idea de Nicolás Astorga.
+#
+# El cerebro es el de "cerebro.adn". Para que tenga con qué volar se le prende una luz pareja en los dos ojos. Las alas empujan lo que griten las neuronas
+# de salida de cada lado, las que escuchan mucho en la zona de las alas y casi no le hablan a nadie. Si una empuja más que la otra, dobla para el
+# otro lado. El cuerpo es inventado: no hay aire, ni peso, ni altura.
+#
+# "vuelo.txt" trae de a seis: si se mezclan los cables, cuántas de cada cien frenan, la fuerza en centésimos, el sorteo, la luz en milésimos, y cuántos
+# pasos vuela suelta. Con luz cero está a oscuras. Primero vuela suelta, y después, siempre desde el mismo instante, se la toca en cada lado.
+
+M suerte
+L azar INT A
+TAG (azar BO 1103515245 BJ 12345) OJ 2147483648 A
+
+# una neurona no grita más que uno, en millonésimas
+M aprieta
+L cuanto INT A
+S cuanto H>= 3000000 T TAG 1000000 A TAA
+Z y cuanto JO 1000 A
+TAG y BO (27000000 BJ y BO y) BO 1000 JO (27000000 BJ 9 BO y BO y) A
+
+# en millonésimas de radián
+M onda
+L giro INT A
+Z g giro JB giro JO 6283186 BO 6283186 A
+S g H> 3141593 T Z g g JB 6283186 A TAA
+S g H< JB 3141593 T Z g g BJ 6283186 A TAA
+S g H> 1570796 T Z g 3141593 JB g A TAA
+S g H< JB 1570796 T Z g JB 3141593 JB g A TAA
+Z q g BO g JO 1000000 A
+Z r 1000000 JB q JO 72 A
+Z r 1000000 JB q BO r JO 42000000 A
+Z r 1000000 JB q BO r JO 20000000 A
+Z r 1000000 JB q BO r JO 6000000 A
+TAG g BO r JO 1000000 A
+
+# el promedio de lo que gritan las de salida de una parte
+M empuja
+L habla FI INT, quienes FI INT A
+Z s 0 A
+Z i 1 A
+G i H<= FH quienes
+    Z s s BJ LF habla (LF quienes i) A
+    Z i i BJ 1 A
+TAA
+TAG s JO FH quienes A
+
+M principal
+Z desde LF "datos/desde.txt" (INT) A
+Z hacia LF "datos/hacia.txt" (INT) A
+Z fuerza LF "datos/fuerza.txt" (INT) A
+Z entrada LF "datos/entrada.txt" (INT) A
+Z salida LF "datos/salida.txt" (INT) A
+Z plan LF "vuelo.txt" (INT) A
+Z cuantas FH entrada A
+Z cables FH hacia A
+FI alai INT A
+FI alad INT A
+FI patai INT A
+FI patad INT A
+Z i 1 A
+G i H<= cuantas
+    Z u LF salida i A
+    S u H== 61 T FB alai i A TAA
+    S u H== 62 T FB alad i A TAA
+    S u H== 51 T FB patai i A TAA
+    S u H== 52 T FB patad i A TAA
+    Z i i BJ 1 A
+TAA
+FI toques INT A
+FB toques 0 A
+FB toques 21 A
+FB toques 22 A
+FB toques 51 A
+FB toques 52 A
+Z pl 1 A
+G pl H< FH plan
+    Z mezcla LF plan pl A
+    Z frenos LF plan (pl BJ 1) A
+    Z gana LF plan (pl BJ 2) A
+    Z azar LF plan (pl BJ 3) A
+    Z luz LF plan (pl BJ 4) BO 1000 A
+    Z red hacia A
+    Z sueltos LF plan (pl BJ 5) A
+    # los mismos cables con las puntas de llegada barajadas, distintas en cada sorteo
+    S mezcla H== 1 T
+        Z semilla azar A
+        Z k cables A
+        G k H> 1
+            Z semilla MI suerte (semilla) A
+            Z alto semilla JO 65536 A
+            Z semilla MI suerte (semilla) A
+            Z u (alto BO 32768 BJ semilla JO 65536) OJ k BJ 1 A
+            Z v LF red k A
+            FZ red k LF red u A
+            FZ red u v A
+            Z k k JB 1 A
+        TAA
+    TAA
+    FI oido (cuantas) Z 0 A
+    Z k 1 A
+    G k H<= cables
+        FZ oido (LF red k) LF oido (LF red k) BJ LF fuerza k A
+        Z k k BJ 1 A
+    TAA
+    FI signo INT A
+    Z i 1 A
+    G i H<= cuantas
+        Z azar MI suerte (azar) A
+        S azar JO 65536 OJ 100 H< frenos C LF entrada i H== 0 T FB signo JB 1 A Y FB signo 1 A TAA
+        Z i i BJ 1 A
+    TAA
+    FI vida (cuantas) Z 0 A
+    FI habla (cuantas) Z 0 A
+    FI entra (cuantas) Z 0 A
+    Z vidab vida A
+    Z hablab habla A
+    Z t 0 A
+    G t H<= FH toques
+        # el cero es el vuelo de antes: se aprende el instante del que salen todos los demás
+        Z cual 0 A
+        Z final sueltos A
+        S t H> 0 T
+            Z cual LF toques t A
+            Z final 75 A
+            Z vida vidab A
+            Z habla hablab A
+        TAA
+        Z rumbo 0 A
+        Z x 0 A
+        Z y 0 A
+        Z sumai 0 A
+        Z sd 0 A
+        Z pi 0 A
+        Z pd 0 A
+        Z paso 1 A
+        G paso H<= final
+            Z i 1 A
+            G i H<= cuantas
+                Z h LF habla i A
+                S h H> 0 T
+                    Z h h BO LF signo i A
+                    Z k LF desde i A
+                    Z hasta LF desde (i BJ 1) A
+                    G k H< hasta
+                        Z u LF red k A
+                        FZ entra u LF entra u BJ h BO LF fuerza k A
+                        Z k k BJ 1 A
+                    TAA
+                TAA
+                Z i i BJ 1 A
+            TAA
+            Z i 1 A
+            G i H<= cuantas
+                Z e LF entra i A
+                S e P 0 T
+                    Z e e BO gana JO (LF oido i BO 100) A
+                    FZ entra i 0 A
+                TAA
+                Z u LF entrada i A
+                S u H> 0 T
+                    S u JO 10 H== 1 T Z e e BJ luz A TAA
+                    S u H== cual C paso H<= 25 T Z e e BJ 2000000 A TAA
+                TAA
+                Z v LF vida i A
+                S e P 0 NQ v P 0 T
+                    Z v v BJ (e JB v) JO 5 A
+                    FZ vida i v A
+                    S v H> 0 T FZ habla i MI aprieta (v) A Y FZ habla i 0 A TAA
+                TAA
+                Z i i BJ 1 A
+            TAA
+            # el cuerpo: las dos alas empujan para adelante, y la diferencia lo hace doblar hasta 20 grados por paso
+            Z li MI empuja (habla, alai) A
+            Z ld MI empuja (habla, alad) A
+            Z rumbo rumbo BJ (li JB ld) BO 349 JO 1000 A
+            Z x x BJ (li BJ ld) JO 2 BO MI onda (rumbo BJ 1570796) JO 1000000 A
+            Z y y BJ (li BJ ld) JO 2 BO MI onda (rumbo) JO 1000000 A
+            Z sumai sumai BJ li A
+            Z sd sd BJ ld A
+            Z pi pi BJ MI empuja (habla, patai) A
+            Z pd pd BJ MI empuja (habla, patad) A
+            S paso OJ 25 H== 0 T
+                Z todas 0 A
+                Z i 1 A
+                G i H<= cuantas
+                    S LF habla i H>= 100000 T Z todas todas BJ 1 A TAA
+                    Z i i BJ 1 A
+                TAA
+                V "@", mezcla, frenos, gana, LF plan (pl BJ 3), LF plan (pl BJ 4), t, cual, paso, todas, sumai JO 25, sd JO 25, pi JO 25, pd JO 25, rumbo, x, y A
+                Z sumai 0 A
+                Z sd 0 A
+                Z pi 0 A
+                Z pd 0 A
+            TAA
+            Z paso paso BJ 1 A
+        TAA
+        S t H== 0 T
+            Z vidab vida A
+            Z hablab habla A
+        TAA
+        Z t t BJ 1 A
+    TAA
+    Z pl pl BJ 6 A
+TAA
+TGA

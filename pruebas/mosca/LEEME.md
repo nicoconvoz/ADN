@@ -6,6 +6,8 @@ Los cables son los de una mosca hembra de verdad, cerebro y médula: 153.962 neu
 [positro-Nico](../placa/siembra/entero/LEEME.md): se cargan de a un quinto por paso y no gritan más que uno. La única diferencia es que acá una neurona empujada para abajo se
 calla, en vez de mandar al revés.
 
+Después se la puso a volar: [La mosca en el aire](vuelo.md).
+
 ## Qué se hace
 
 Se toca durante 25 pasos un grupo de neuronas **puerta**, las que casi no escuchan a nadie y le hablan a una sola región, y se cuenta cuántas de las otras quedan encendidas (gritan
