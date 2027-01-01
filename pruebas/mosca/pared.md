@@ -17,7 +17,8 @@ Las patas tienen con qué: al tocarles los pelos de un costado, las de ese lado 
 
 ## Qué pasó
 
-Vuela 300 pasos en el mismo cuarto. Después se la toca 25 pasos en los pelos izquierdos. Ocho sorteos de frenos con los cables de la mosca y cuatro mezclados:
+Vuela 300 pasos en el mismo cuarto. Después se la toca 25 pasos en los pelos izquierdos. Ocho sorteos de frenos con los cables de la mosca y cuatro mezclados. Otros dos, el 44 y el 49,
+quedaron afuera: tranquilos no mueven alguna de las alas.
 
 | | Se posa | Llegadas a la pared | La tocan posada y sale |
 |---|---|---|---|
@@ -27,14 +28,17 @@ Vuela 300 pasos en el mismo cuarto. Después se la toca 25 pasos en los pelos iz
 | Asustándose de todo, sin la regla | 0 de 8 | 2 a 84 | rebotaba |
 | Cables mezclados | 4 de 4 | 1 | 0 de 4 |
 
-**El lado del toque decide para dónde gira.** En las ocho, tocada a la izquierda gira más hacia la derecha que con los sentidos cruzados, entre 146 y 383 grados en 75 pasos.
+Salir es despegarse al menos un paso. A los 75 pasos, 6 de las 8 están otra vez contra una pared.
+
+**El lado del toque corre el giro.** En las ocho, tocada a la izquierda gira más hacia la derecha que con los sentidos cruzados, entre 146 y 383 grados en 75 pasos. El giro cambia de lado
+en 4 de 8.
 
 ## Qué es de ella y qué del cuerpo
 
-- **Posarse es del cuerpo.** También se posa la que no siente nada.
-- **Salir en seguida es en parte del cuerpo.** Sale entre 1 y 3 pasos después del toque, antes de que la señal recorra el cerebro: las patas ya empujaban algo más que tranquilas y el
-  susto las suelta.
-- **El giro es de ella:** se da vuelta al cruzarle los sentidos.
+- **Posarse es del cuerpo.** Está programado que las patas agarren si no hay susto. También se posa la que no siente nada, y ésa no puede salir: sin susto el programa no la suelta.
+- **Salir es de los dos.** Se repitió soltándole las patas sin avisarle al cerebro: 3 salen igual en el primer paso, una sale en el paso 9 en vez del 2, y las otras 4 no salen. Sólo en esas
+  cinco hace falta la señal.
+- **El giro es de ella:** cruzarle los sentidos lo corre hacia el otro lado en 8 de 8.
 - La mezclada no sale, pero no es prueba limpia: tranquila ya grita cientos de veces más, y un toque casi no le suma.
 
 ## Lo que se probó antes y no alcanzó
@@ -63,5 +67,7 @@ adn.exe pared.adn
 pared.exe
 node leepared.js avance.txt
 ```
+
+`node testigo_pared.js 0 30 150 42 6` suelta las patas sin avisarle al cerebro.
 
 `pared.txt` trae un sorteo con las cinco maneras, cerca de minuto y medio. Los doce medidos están en `pared_barrido.txt`.

@@ -35,16 +35,16 @@ afuera: tranquilo no mueve las alas y no hay contra qué medirlo.
 | Desafío | Resultado | Número |
 |---|---|---|
 | Pared | **No la evita.** Acelera y queda apretada contra ella | pegada 211 de 300 pasos; sin sentir, 122 |
-| Luz | **Le da igual** | mira hacia ella −0,11 ± 0,20; cruzada, 0,12 ± 0,25 (1 es de frente, −1 de espaldas) |
+| Luz | **No se vio que la busque ni que la evite** | mira hacia ella −0,11 ± 0,20; cruzada, 0,12 ± 0,25 (1 es de frente, −1 de espaldas) |
 | Viento | **Se pone de cola y se va con él** en 4 de 7 | mira a favor 0,97 a 1,00 en esas cuatro |
-| Oscuridad | **Casi deja de volar** en 6 de 7 | recorre 6 a 52 largos; con luz y sin tocar nada, 60 a 91 |
-| Sorpresa | **No esquiva los palos** | 1,6 choques y pegada 236 pasos; sin sentir, 2,7 y 134 |
+| Oscuridad | **Vuela menos** en 6 de 7: tres casi se paran y tres siguen más despacio | recorre 6 a 52 largos; con luz y sin sentir nada, 60 a 91 |
+| Sorpresa | **No se pudo saber si esquiva los palos** | 1,6 choques y pegada 236 pasos; sin sentir, 2,7 y 134 |
 
 - **El viento es lo más claro.** Las mismas cuatro, con los sentidos cruzados, quedan de frente al viento (−0,97 a −1,00). O sea que lo que siente decide para dónde mira. No compensa la
-  perturbación: escapa a favor. Las otras tres giran en círculos, y dos de ellas tienen un ala que tranquila empuja nueve veces o más que la otra. Con los cables mezclados, cruzarla no le
-  da vuelta el rumbo.
+  perturbación: escapa a favor. De las otras tres, dos giran en círculos: son las que tienen un ala que tranquila empuja nueve veces o más que la otra. La tercera cruza el viento de costado. Con los
+  cables mezclados, ninguna de las cuatro queda clavada a favor, y cruzarlas no las pone de frente.
 - **La pared le juega en contra** con este cuerpo; con patas que agarran [se posa](pared.md). Los pelos avisan a menos de un largo, las alas tardan en responder y el susto la hace ir más rápido. Gira, pero no se despega.
-- **En la oscuridad**, la séptima llegó a la pared y ahí aceleró, así que recorrió 758.
+- **En la oscuridad** era esperable: tranquila, la luz es lo único que la mueve, y con los cables mezclados también se para. La séptima llegó a la pared y ahí aceleró, así que recorrió 758.
 - **La sorpresa quedó poco probada:** pasó la mayor parte del tiempo contra las paredes, lejos de los palos.
 - Un ensayo de 100 pasos con una sola mosca parecía mostrar que iba hacia la luz. Con siete no se sostiene.
 

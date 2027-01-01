@@ -4,12 +4,14 @@ Antes de sembrar, premiar o cruzar: [lecciones de siembra](lecciones-de-siembra.
 
 ## El cerebro de la mosca, en ADN (2027-01-01)
 
-- **153.962 neuronas y 3 millones de cables** de una mosca de verdad, con la neurona del positro-Nico (Nicolás: «¿no lo podemos escribir en ADN a ver qué pasa?»).
+- **153.962 neuronas y 3 millones de cables** de una mosca de verdad, con la neurona del positro-Nico simplificada (Nicolás: «¿no lo podemos escribir en ADN a ver qué pasa?»).
 - **Al tocarle la nariz se encienden la nariz y la memoria; al tocarle las patas, las patas.** Casi no comparten neuronas. Con los cables mezclados eso desaparece.
 - **El mapa no dice quién frena.** Se sortearon los frenos y se barrieron 12 combinaciones: sin ninguno y con fuerza, se prende casi todo.
 - **Con alas, se escapa del toque** (Nicolás: «¿la podemos dejar volar?»). Tocada de un lado tira para el otro: 8 de 8 sorteos, contra 3 de 8 con los cables mezclados.
-- **En un mundo que le contesta** siente con los pelos («¿no tiene pelos?», Nicolás). Con viento se pone de cola en 4 de 7, a oscuras casi no vuela, la luz le da igual, y no evita la pared.
+- **En un mundo que le contesta** siente con los pelos («¿no tiene pelos?», Nicolás). Con viento se pone de cola en 4 de 7, a oscuras vuela menos, no se vio que busque la luz, y no evita la pared.
 - **Se posa en la pared, 8 de 8,** con la regla de Nicolás: si todos los pelos de la panza tocan a la vez, se afirmó y no se asusta. Sin ella rebota sin parar. Tocada de un costado, sale.
+- **No hace falta el cable exacto.** Mezclando los cables sólo dentro de cada zona y lado, escapa igual en 8 de 8 y la nariz llega igual a la memoria. Mezclar todo era un control demasiado fácil de ganar.
+- **Informe para Yui** en `documentacion/informe-yui-mosca.md`: qué le dejó el gusano, qué es de la mosca y qué es del cuerpo.
 - Está en `pruebas/mosca/`. Los datos no van en el repo.
 
 ## El ecosistema del positro-Nico (2026-12-30)

@@ -31,7 +31,7 @@ Con la nariz, las alas no pasan de 0,3.
 Con otros cuatro pares de frenos y fuerza (15 y 1,5; 30 y 1,5; 30 y 2,5; 45 y 2), dos sorteos de cada uno, la comparación entre lados da otra vez 8 de 8, y dobla para el lado
 opuesto en 14 de 16 toques.
 
-- **Tocada de un lado, tiende a irse para el otro.** El ala del lado tocado empuja más. Nadie lo programó: está en los cables.
+- **Tocada de un lado, tiende a irse para el otro.** El ala del lado tocado empuja más. Nadie lo programó: sale de qué zonas y lados unen los cables. Mezclarlos [dentro de cada zona](LEEME.md#el-cable-exacto-o-el-mapa-de-zonas) no lo borra.
 - **No es parejo.** Tocada a la derecha se va siempre a la izquierda en los ocho sorteos. Tocada a la izquierda se va a la derecha sólo en cinco. En estos sorteos tira un poco hacia la
   izquierda.
 

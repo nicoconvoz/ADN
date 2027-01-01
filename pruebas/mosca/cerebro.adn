@@ -1,7 +1,7 @@
 # El cerebro de la mosca de la fruta escrito en ADN. Una idea de Nicolás Astorga.
 #
-# Los cables son los de una mosca de verdad (BANC, Bates y otros, 2025). Las neuronas son las del positro-Nico: se cargan de a un quinto por paso con lo
-# que escuchan y no gritan más que uno. Acá una neurona empujada para abajo se calla, en vez de mandar al revés.
+# Los cables son los de una mosca de verdad (BANC, Bates y otros, 2025). Las neuronas son las del positro-Nico, simplificadas: todas se cargan de a
+# un quinto por paso con lo que escuchan y no gritan más que uno. Acá una neurona empujada para abajo se calla, en vez de mandar al revés.
 #
 # El mapa no dice quién frena, así que los frenos se sortean. "plan.txt" trae de a cinco: si se mezclan los cables, cuántas de cada cien frenan, con cuánta
 # fuerza se escucha en centésimos, el sorteo, y cuántos pasos. En cada renglón se toca una mitad de la nariz, la otra mitad, y las patas.
